@@ -17,7 +17,7 @@ export default function Workers() {
 
   const addOne = async () => {
     const r = await openSheet({
-      title: 'أضف عامل',
+      title: 'ضيف عامل',
       description: 'المرتب بيتحسب مستحق كل شهر، والدفعة بتتسجل مصروف على الدورة.',
       fields: [
         { name: 'name', label: 'اسم العامل', required: true, placeholder: 'مثال: محمود' },
@@ -96,7 +96,7 @@ export default function Workers() {
       <div className="grid gap-2 px-5">
         {workers.length === 0 ? (
           <Card className="p-4 text-center">
-            <p className="text-[13.5px] font-extrabold">مفيش عمال مسجلين</p>
+            <p className="text-[13.5px] font-extrabold">مفيش عمال مسجّلين</p>
             <p className="mt-1 text-[11.5px] font-semibold text-ink-3">ضيف اسم ومرتب، والنظام يحسب اللي ليه واللي اتدفع.</p>
           </Card>
         ) : workers.map((w) => (
@@ -138,7 +138,7 @@ export default function Workers() {
       <div className="mt-3 px-5">
         <button type="button" onClick={addOne}
           className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[13px] font-bold text-ink-2">
-          <Icon name="plus" size={16} /> أضف عامل
+          <Icon name="plus" size={16} /> ضيف عامل
         </button>
       </div>
     </div>

@@ -215,7 +215,7 @@ export default function Home({ onOpen }) {
         ))}
       </div>
 
-      <SectionHead title="مستحق قريبًا" note={<Counted n={obligations.length} forms={NOUN.due} />} />
+      <SectionHead title="مستحق قريب" note={<Counted n={obligations.length} forms={NOUN.due} />} />
       <div className="grid gap-2 px-5">
         {obligations.length === 0 ? (
           <EmptyState title="مفيش استحقاقات مسجّلة" line="الإيجار والرخصة والأقساط بتتسجّل من شاشة الاستحقاقات." />

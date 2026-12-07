@@ -16,7 +16,7 @@ export default function Obligations() {
 
   const addObligation = async () => {
     const r = await openSheet({
-      title: 'أضف استحقاق',
+      title: 'ضيف استحقاق',
       description: 'إيجار، رخصة، قسط، تأمين — أي حاجة ليها تاريخ.',
       fields: [
         { name: 'title', label: 'البيان', required: true, placeholder: 'إيجار الأرض' },
@@ -82,7 +82,7 @@ export default function Obligations() {
       <div className="mt-3 px-5">
         <button type="button" onClick={addObligation}
           className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[13px] font-bold text-ink-2">
-          <Icon name="plus" size={16} /> أضف استحقاق
+          <Icon name="plus" size={16} /> ضيف استحقاق
         </button>
       </div>
     </div>

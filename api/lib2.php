@@ -99,14 +99,14 @@ function ff_break_even(array $totals): array {
     ];
 }
 
-// متوسط الوزن على الدورة بيتحدّث من آخر عينة مسجلة، ولو مفيش عينات بيتشال
+// متوسط الوزن على الدورة بيتحدّث من آخر عينة مسجّلة، ولو مفيش عينات بيتشال
 // عشان الشاشة ما تفضلش بتقرأ رقم عينة اتمسحت.
 function ff_samples_sync(PDO $pdo, int $cycleId): void {
     $st = $pdo->prepare('SELECT sample_date, avg_g FROM samples WHERE cycle_id = ? ORDER BY sample_date DESC, id DESC LIMIT 1');
     $st->execute([$cycleId]);
     $last = $st->fetch(PDO::FETCH_ASSOC) ?: null;
     // لو مفيش عينات خالص ما نمسحش المتوسط اللي على الدورة:
-    // الدورة اللي جاية من قبل السجل ده عندها متوسط مسجل ومحسوب عليه شغل
+    // الدورة اللي جاية من قبل السجل ده عندها متوسط مسجّل ومحسوب عليه شغل
     if (!$last) return;
     $pdo->prepare('UPDATE cycles SET last_sample_weight_g = ?, last_sample_date = ? WHERE id = ?')
         ->execute([(float)$last['avg_g'], $last['sample_date'], $cycleId]);

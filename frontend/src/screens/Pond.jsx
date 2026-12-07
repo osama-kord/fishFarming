@@ -191,9 +191,9 @@ export default function Pond({ pondId, onTab }) {
                             description: 'اكتب اللي عندك، وسيب الباقي فاضي.',
                             submitLabel: 'احفظ',
                             fields: [
-                              { name: 'do_mg', label: 'الأكسجين (ملجم/لتر)', type: 'number', hint: 'المعدل 4 وأعلى' },
-                              { name: 'temp_c', label: 'حرارة المية (°م)', type: 'number', hint: 'المعدل 20 إلى 32' },
-                              { name: 'ph', label: 'pH (قلوية المية)', type: 'number', hint: 'المعدل 6.5 إلى 9' },
+                              { name: 'do_mg', label: 'الأكسجين (ملجم/لتر)', type: 'number', hint: 'المعدل 4 وطالع' },
+                              { name: 'temp_c', label: 'حرارة المية (°م)', type: 'number', hint: 'المعدل من 20 لـ 32' },
+                              { name: 'ph', label: 'pH (قلوية المية)', type: 'number', hint: 'المعدل من 6.5 لـ 9' },
                               { name: 'ammonia', label: 'الأمونيا (ملجم/لتر)', type: 'number', hint: 'المعدل أقل من 0.5' },
                               { name: 'water_change_pct', label: 'تغيير المية (%)', type: 'number' },
                               { name: 'aerator_hours', label: 'ساعات الهوا', type: 'number' },
@@ -344,7 +344,7 @@ export default function Pond({ pondId, onTab }) {
                       <div key={sm.id} className="flex items-center gap-2 py-2">
                         <span className="min-w-0 flex-1 text-[11.5px] font-semibold text-ink-3"><DateText>{arDate(sm.date)}</DateText>{sm.fishCount ? <> · <Num>{sm.fishCount}</Num> سمكة</> : null}</span>
                         <span className="text-[13px] font-extrabold"><Num>{one(sm.avgG)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">جم</span></span>
-                        <button type="button" aria-label={`احذف عينة ${sm.date}`}
+                        <button type="button" aria-label={`امسح عينة ${sm.date}`}
                           onClick={async () => {
                             if (!(await askConfirm(`هنشيل عينة ${arDate(sm.date)} من سجل الوزن.`, { danger: true, confirmLabel: 'امسح' }))) return
                             try { await deleteSample(sm.id); showToast('اتمسحت العينة'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح العينة', 'error') }

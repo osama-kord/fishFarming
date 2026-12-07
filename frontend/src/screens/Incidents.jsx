@@ -20,10 +20,10 @@ export default function Incidents() {
 
   return (
     <div>
-      <SectionHead title="الكوارث والخسائر" note={<><Num>{list.length}</Num> حوادث</>} />
+      <SectionHead title="الكوارث والخساير" note={<><Num>{list.length}</Num> حوادث</>} />
       <div className="px-5">
         <Card className="bg-clay-soft/60 p-4">
-          <div className="text-[11.5px] font-semibold text-clay">خسائر الموسم</div>
+          <div className="text-[11.5px] font-semibold text-clay">خساير الموسم</div>
           <div className="mt-0.5 flex items-baseline gap-2">
             <b className="money text-[26px] font-black text-clay">{money(total)}</b>
             <span className="text-[12.5px] font-semibold text-clay/80">جنيه</span>
@@ -34,7 +34,7 @@ export default function Incidents() {
         </Card>
       </div>
 
-      <SectionHead title="الحوادث" note="الأحدث أولاً" />
+      <SectionHead title="الحوادث" note="الأحدث الأول" />
       {list.length === 0 ? (
         <EmptyState icon="alert" title="مفيش كوارث مسجّلة" line="لو حصل نفوق أو سرقة، سجّلها هنا عشان تتحسب في التكلفة." action="سجّل كارثة" />
       ) : (

@@ -36,7 +36,7 @@ $id = isset($parts[1]) ? (int)$parts[1] : null;
 
 $pdo = ff_db();
 
-// health: بيفيد المراقبة، وبيرجع الحاجات التقنية للمستخدم المسجل بس
+// health: بيفيد المراقبة، وبيرجع الحاجات التقنية للمستخدم المسجّل بس
 if ($r === 'health') {
     ff_json(ff_current_user() ? ['ok' => true, 'time' => ff_now(), 'driver' => $c['driver']] : ['ok' => true]);
 }
@@ -628,7 +628,7 @@ if ($r === 'workers' && $id) {
         // الحساب لازم يفضل مظبوط: عامل عليه دفعات بيتوقف مش بيتسحل
         $chk = $pdo->prepare('SELECT COUNT(*) FROM entries WHERE worker_id = ?');
         $chk->execute([$id]);
-        if ((int)$chk->fetchColumn() > 0) ff_fail('العامل عليه دفعات مسجلة. وقّفه بدل ما تمسحه', 409);
+        if ((int)$chk->fetchColumn() > 0) ff_fail('العامل عليه دفعات مسجّلة. وقّفه بدل ما تمسحه', 409);
         $pdo->prepare('DELETE FROM workers WHERE id = ?')->execute([$id]);
         ff_json(['workers' => ff_workers($pdo, $farmId)]);
     }
@@ -814,7 +814,7 @@ if ($r === 'reports') {
         $rows = $p ? [
             ['الشريك', $p['name']], ['نسبته', $p['share'] . '%'], ['ربح الدورة', $p['profit']],
             ['نصيبه', $p['his']], ['المسحوبات', $p['advances']], ['المتبقي ليه', $p['settle']],
-        ] : [['مفيش شريك مسجل', '']];
+        ] : [['مفيش شريك مسجّل', '']];
         ff_csv('partner-' . $cy['id'] . '.csv', ['البيان', 'القيمة'], $rows);
     }
     ff_fail('تقرير غير معروف', 404);

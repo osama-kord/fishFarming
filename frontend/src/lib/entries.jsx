@@ -224,7 +224,7 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
   if (!spec || !cycleId) { showToast('اختار الدورة الأول', 'error'); return null }
   const res = await openSheet({
     title: spec.title,
-    description: spec.description || 'الأرقام تقديرية مقبولة، تقدر تعدّلها بعدين.',
+    description: spec.description || 'الأرقام تقريبية مقبولة، تقدر تعدّلها بعدين.',
     fields: spec.fields({ workers, fishTypes }).map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
     submitLabel: 'احفظ',
     liveTotal: spec.liveTotal,

@@ -107,7 +107,7 @@ export default function CycleClose({ onTab } = {}) {
       {/* four tiles */}
       <div className="mt-2.5 grid grid-cols-2 gap-2 px-5">
         {[
-          ['التكلفة الكلية', closed.cost, 'جنيه'],
+          ['التكلفة كلها', closed.cost, 'جنيه'],
           ['المبيعات', closed.revenue, 'جنيه'],
           ['كيلو خرج للبيع', closed.kgSold, 'كجم'],
           ['علف لكل كيلو نمو', closed.fcr, 'كجم'],
@@ -154,7 +154,7 @@ export default function CycleClose({ onTab } = {}) {
           <div className="flex items-center gap-2.5">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-sky-soft text-sky"><Icon name="user" size={17} /></div>
             <div className="min-w-0">
-              <p className="text-[13.5px] font-extrabold">{partnerShare > 0 ? 'حساب الشريك' : 'الربح كله لك'}</p>
+              <p className="text-[13.5px] font-extrabold">{partnerShare > 0 ? 'حساب الشريك' : 'الربح كله ليك'}</p>
               <p className="text-[11px] font-semibold text-ink-3">{partnerShare > 0 ? 'بعد خصم كل المصاريف' : 'مفيش شريك على المزرعة'}</p>
             </div>
             {partnerShare > 0 ? <Pill tone="sky"><Num>{100 - partnerShare}%</Num> / <Num>{partnerShare}%</Num></Pill> : null}

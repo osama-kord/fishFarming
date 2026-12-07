@@ -65,11 +65,11 @@ export default function Log() {
                 <div className={`text-[14px] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
                   <Money value={e.amount} currency="" />
                 </div>
-                <button type="button" aria-label={`احذف ${e.title}`}
+                <button type="button" aria-label={`امسح ${e.title}`}
                   onClick={async (ev) => {
                     ev.stopPropagation()
                     const ok = await askConfirm(`هنشيل "${e.title}" من حساب الدورة خلاص. متأكد؟`,
-                      { title: 'احذف الحركة', danger: true, confirmLabel: 'احذف' })
+                      { title: 'امسح الحركة', danger: true, confirmLabel: 'امسح' })
                     if (!ok) return
                     try {
                       await deleteEntry(e.id)

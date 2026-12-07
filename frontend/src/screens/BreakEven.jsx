@@ -40,7 +40,7 @@ export default function BreakEven() {
             أي كيلو بتبيعه تحت الرقم ده بيخصم من ربحك، وفوقه بيضيف.
           </p>
           <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
-            والكيلو اللي يغطي المصروف = التكلفة الكلية <Num>{money(b.cost)}</Num> ÷ سعر الكيلو، مش نسبة من كل كيلو.
+            والكيلو اللي يغطي المصروف = التكلفة كلها <Num>{money(b.cost)}</Num> ÷ سعر الكيلو، مش نسبة من كل كيلو.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-2 pt-3">
             <div>

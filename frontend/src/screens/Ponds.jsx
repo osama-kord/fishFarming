@@ -11,7 +11,7 @@ export default function Ponds({ onTab }) {
 
   const addNewPond = async () => {
     const r = await openSheet({
-      title: 'أضف حوض',
+      title: 'ضيف حوض',
       fields: [
         { name: 'name', label: 'اسم الحوض', required: true, placeholder: 'حوض ٣' },
         { name: 'feddan', label: 'المساحة (فدان)', type: 'number', required: true },
@@ -54,7 +54,7 @@ export default function Ponds({ onTab }) {
       </div>
       <div className="mt-3 px-5">
         <button type="button" onClick={addNewPond} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[13px] font-bold text-ink-2">
-          <Icon name="plus" size={16} /> أضف حوض
+          <Icon name="plus" size={16} /> ضيف حوض
         </button>
       </div>
     </div>
