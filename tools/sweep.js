@@ -18,6 +18,7 @@ return await (async () => {
   const ROUTES = [
     "bootstrap", "feed", "incidents", "machines", "me", "partner", "payables",
     "power", "receivables", "users", "water", "workers",
+    "payments", "handovers", "grades", "harvests", "harvest-trucks",
   ];
 
   const looksLikeHtml = (text) => {
