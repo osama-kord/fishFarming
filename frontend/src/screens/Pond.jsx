@@ -114,6 +114,44 @@ export default function Pond({ pondId, onTab }) {
     const fresh = await bootstrap(); setD(fresh)
   }
 
+  // قسم التجفيف بيظهر للحوض اللي ليه دورة شغالة وللحوض اللي واقف فاضي، لأن الحوض الفاضي
+  // هو اللي محتاج قفلة أصلاً.
+  const dryingSection = (
+    <>
+            <SectionHead title="التجفيف" note={pondDryings.length ? <Counted n={pondDryings.length} forms={NOUN.drying} /> : 'مفيش تجفيف مسجّل'} />
+            <div className="px-5">
+              <Card className="p-3.5">
+                {pondDryings.length ? (
+                  <div className="grid gap-1.5">
+                    {pondDryings.slice(0, 3).map((x) => (
+                      <div key={x.id} className="rounded-xl border border-line-2 bg-paper-2/40 px-2.5 py-2">
+                        <div className="flex items-center gap-2">
+                          <p className="min-w-0 text-[12px] font-extrabold">
+                            من <DateText>{arDate(x.from)}</DateText>
+                            {x.ready ? <> · جاهز <DateText>{arDate(x.ready)}</DateText></> : null}
+                          </p>
+                          <span className="ms-auto flex-none">{x.empty ? <Pill tone="clay">قافل</Pill> : null}</span>
+                        </div>
+                        <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                          قعد فاضي <Counted n={x.days} forms={NOUN.day} />
+                          {x.treatments ? ` · ${x.treatments}` : ''}
+                          {x.cost ? ` · ${money(x.cost)} جنيه` : ''}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                    الحوض بين دورة ودورة بيقف فاضي. سجّل القفلة، والتطبيق يعد الأيام ويوريك الحوض قعد فاضي كام يوم.
+                  </p>
+                )}
+                <button type="button" onClick={() => onTab('dryings')}
+                  className="mt-2 min-h-10 w-full rounded-xl border border-line text-[12px] font-bold text-ink-2">شاشة التجفيف</button>
+              </Card>
+            </div>
+    </>
+  )
+
   return (
     <div>
       <div className="mt-2 flex items-center gap-2 px-5">
@@ -319,37 +357,7 @@ export default function Pond({ pondId, onTab }) {
               </div>
             </Card>
           </div>
-          <SectionHead title="التجفيف" note={pondDryings.length ? <Counted n={pondDryings.length} forms={NOUN.drying} /> : 'مفيش تجفيف مسجّل'} />
-          <div className="px-5">
-            <Card className="p-3.5">
-              {pondDryings.length ? (
-                <div className="grid gap-1.5">
-                  {pondDryings.slice(0, 3).map((x) => (
-                    <div key={x.id} className="rounded-xl border border-line-2 bg-paper-2/40 px-2.5 py-2">
-                      <div className="flex items-center gap-2">
-                        <p className="min-w-0 text-[12px] font-extrabold">
-                          من <DateText>{arDate(x.from)}</DateText>
-                          {x.ready ? <> · جاهز <DateText>{arDate(x.ready)}</DateText></> : null}
-                        </p>
-                        <span className="ms-auto flex-none">{x.empty ? <Pill tone="clay">قافل</Pill> : null}</span>
-                      </div>
-                      <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
-                        قعد فاضي <Counted n={x.days} forms={NOUN.day} />
-                        {x.treatments ? ` · ${x.treatments}` : ''}
-                        {x.cost ? ` · ${money(x.cost)} جنيه` : ''}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
-                  الحوض بين دورة ودورة بيقف فاضي. سجّل القفلة، والتطبيق يعد الأيام ويوريك الحوض قعد فاضي كام يوم.
-                </p>
-              )}
-              <button type="button" onClick={() => onTab('dryings')}
-                className="mt-2 min-h-10 w-full rounded-xl border border-line text-[12px] font-bold text-ink-2">شاشة التجفيف</button>
-            </Card>
-          </div>
+          {dryingSection}
           <SectionHead title="العلاج" note={(d.treatments || []).filter((t) => t.pondId === pond?.id).length ? 'متسجّل' : 'مفيش علاج مسجّل'} />
           <div className="px-5">
             <Card className="p-3.5">
@@ -452,6 +460,7 @@ export default function Pond({ pondId, onTab }) {
               <Icon name="plus" size={14} className="text-gold" /> ابدأ
             </button>
           </Card>
+          {dryingSection}
         </div>
       )}
 
