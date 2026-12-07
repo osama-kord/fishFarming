@@ -316,8 +316,19 @@ export async function createFarm(payload) {
   return call('farms', { method: 'POST', body: payload })
 }
 
-export async function deleteFarm(id) {
-  return call(`farms/${id}`, { method: 'DELETE' })
+// اللي هيتمسح مع المزرعة بالأرقام، قبل ما يتأكد
+export async function farmPurgePreview(id) {
+  return call(`farms/${id}/purge`)
+}
+
+// المسح نفسه: الاسم لازم يتبعت زي ما هو، والسيرفر بيراجعه تاني
+export async function deleteFarm(id, name) {
+  return call(`farms/${id}`, { method: 'DELETE', body: { name } })
+}
+
+// رجوع عن فترة شريك موقّعة: بسبب مكتوب، والفترة تفضل في التاريخ
+export async function reversePartnerPeriod(id, reason) {
+  return call(`partner-periods/${id}/reverse`, { method: 'POST', body: { reason } })
 }
 
 export async function addPond(payload) {

@@ -344,6 +344,10 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // المزرعة اللي الحساب شغال عليها دلوقتي: على الجلسة نفسها، عشان مزرعتين على نفس الحساب
     // والتبديل بينهم ما يغيّرش بيانات التانية
     try { $pdo->exec('ALTER TABLE sessions ADD COLUMN farm_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // رجوع عن فترة موقّعة: الفترة ما تتمسحش، بتتعلّم مرجّعة بسبب ومين وامتى
+    foreach (['reversed_at VARCHAR(32)', 'reversed_by INT', 'reverse_reason TEXT'] as $col) {
+        try { $pdo->exec("ALTER TABLE partner_periods ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    }
     // صورة صغيرة للصف: الصف في السجل مش محتاج الصورة الكاملة، والتقليل ده بيوفر نت ومساحة
     try { $pdo->exec('ALTER TABLE entry_photos ADD COLUMN thumb VARCHAR(160)'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }

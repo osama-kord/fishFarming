@@ -2,9 +2,9 @@ import { askConfirm, openSheet, showToast } from './ui'
 import { useState } from 'react'
 import Icon from './Icon'
 import { SheetHost } from './ui'
-import { Counted, NOUN, money, one, daysUntil } from '../lib/format'
+import { Counted, NOUN, count, money, one, daysUntil } from '../lib/format'
 import { useData } from '../lib/useData'
-import { logout, switchFarm, createFarm, deleteFarm } from '../lib/api'
+import { logout, switchFarm, createFarm, deleteFarm, farmPurgePreview } from '../lib/api'
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -26,6 +26,14 @@ const MORE = [
   { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
   { key: 'users', label: 'المستخدمين والحسابات', icon: 'user' },
 ]
+
+// عدّاد بالعامية: صفر "مفيش"، اتنين جمع مثنى، والباقي رقم + الاسم
+function countLine(n, forms) {
+  const v = Number(n) || 0
+  if (v === 0) return `مفيش ${forms.few}`
+  if (v === 2) return forms.two
+  return `${v} ${count(v, forms)}`
+}
 
 // every figure in the drawer comes from the same payload the screens read
 function moreNotes(d) {
@@ -66,13 +74,32 @@ export default function AppShell({ tab, onTab, children }) {
     try { await switchFarm(id); location.reload() }
     catch (e) { setBusyFarm(false); showToast(e?.message || 'ما قدرتش أبدّل المزرعة', 'error') }
   }
-  const removeEmptyFarm = async () => {
-    const ok = await askConfirm('المزرعة دي فاضية، هتتمسح خالص. البيانات بتاعة المزارع التانية ما تتأثرش.',
-      { title: 'مسح المزرعة', danger: true, confirmLabel: 'امسح' })
-    if (!ok) return
+  // المسح: أول حاجة الأرقام اللي هتتمسح، وبعدين الاسم مكتوب بالظبط
+  const removeFarm = async () => {
     setBusyFarm(true)
-    try { await deleteFarm(farm.id); location.reload() }
-    catch (e) { setBusyFarm(false); showToast(e?.message || 'ما قدرتش أمسح المزرعة', 'error') }
+    let c = null
+    try { c = (await farmPurgePreview(farm.id)).counts } catch (e) {
+      setBusyFarm(false)
+      showToast(e?.message || 'مش قادر أجيب بيانات المزرعة', 'error')
+      return
+    }
+    setBusyFarm(false)
+    setFarmSheet(false)
+    const r = await openSheet({
+      title: `مسح مزرعة ${farm.name}`,
+      description: `هيتشال مع المزرعة نهائي:\n${countLine(c.ponds, NOUN.pond)} · ${countLine(c.cycles, NOUN.cycle)} · ${countLine(c.entries, NOUN.entry)} (منهم ${c.sales} بيع) · ${countLine(c.photos, NOUN.photo)} · ${countLine(c.partnerMoves, NOUN.item)} في دفتر الشريك · ${countLine(c.workers, NOUN.worker)}\n\nصور المزرعة تتمسح من السيرفر كمان، والمسح ما ينفعش يترجع. عشان تتأكد، اكتب اسم المزرعة زي ما هو.`,
+      fields: [{ name: 'name', label: 'اسم المزرعة', required: true, placeholder: farm.name }],
+      submitLabel: 'امسح المزرعة',
+      tone: 'danger',
+      onSubmit: async (v) => {
+        if (String(v.name || '').trim() !== farm.name) {
+          throw Object.assign(new Error('الاسم مش مطابق'), { fieldErrors: { name: 'الاسم مش مطابق لاسم المزرعة' } })
+        }
+        await deleteFarm(farm.id, String(v.name).trim())
+        return v
+      },
+    })
+    if (r) { showToast('اتمسحت المزرعة'); setTimeout(() => location.reload(), 600) }
   }
   const addFarm = async () => {
     const r = await openSheet({
@@ -220,11 +247,11 @@ export default function AppShell({ tab, onTab, children }) {
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep"><Icon name="plus" size={15} /></span>
               <span className="text-[13px] font-extrabold">ضيف مزرعة</span>
             </button>
-            {manyFarms && Number(farm.ponds) === 0 ? (
-              <button type="button" onClick={removeEmptyFarm} disabled={busyFarm}
+            {manyFarms ? (
+              <button type="button" onClick={removeFarm} disabled={busyFarm}
                 className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start text-clay">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-clay-soft"><Icon name="x" size={15} /></span>
-                <span className="text-[13px] font-bold">امسح المزرعة الفاضية دي</span>
+                <span className="text-[13px] font-bold">امسح المزرعة دي</span>
               </button>
             ) : null}
             {!manyFarms ? (

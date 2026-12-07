@@ -114,6 +114,7 @@ if ($r === 'bootstrap') {
     ff_json(array_merge([
         'farm' => $farm,
         'farms' => $farmsList,
+        'me' => ff_current_user(),
         'ponds' => $ponds->fetchAll(PDO::FETCH_ASSOC),
         'cycles' => $cyclesOut,
         'closedCycleId' => $closed['cycle']['id'] ?? null,
@@ -153,28 +154,34 @@ if ($r === 'farms' && $method === 'POST') {
     ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC)], 201);
 }
 
-// مسح مزرعة فاضية بس: مزرعة فيها أي بيانات دي قرار صاحب المزرعة، مش قرار الكود
-if ($r === 'farms' && $id && $method === 'DELETE') {
+// مسح مزرعة: صاحب المزرعة بس، باسمها مكتوب بالظبط، وبعد ما يشوف بالأرقام اللي هيتمسح.
+// الأولوية إن غلطة تتصحح، مش إن سنة شغل تروح بضغطة.
+if ($r === 'farms' && $id && ($parts[2] ?? '') === 'purge' && $method === 'GET') {
     $me = ff_require_user();
     if (($me['role'] ?? '') !== 'owner') ff_fail('الحساب ده مش صاحب المزرعة', 403);
     $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
     $st->execute([$id]);
-    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('المزرعة مش موجودة', 404);
+    $farm = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$farm) ff_fail('المزرعة مش موجودة', 404);
+    ff_json(['farm' => ['id' => (int)$farm['id'], 'name' => $farm['name']], 'counts' => ff_farm_counts($pdo, (int)$farm['id'])]);
+}
+
+if ($r === 'farms' && $id && $method === 'DELETE') {
+    $me = ff_require_user();
+    if (($me['role'] ?? '') !== 'owner') ff_fail('الحساب ده مش صاحب المزرعة', 403);
+    $b = ff_body();
+    $typed = trim((string)($b['name'] ?? ''));
+    $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
+    $st->execute([$id]);
+    $farm = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$farm) ff_fail('المزرعة مش موجودة', 404);
     if ((int)$pdo->query('SELECT COUNT(*) FROM farms')->fetchColumn() <= 1) ff_fail('دي المزرعة الوحيدة، ما ينفعش تتمسح');
-    $scoped = ['ponds', 'cycles', 'obligations', 'machines', 'incidents', 'receivables', 'payables', 'partners',
-        'power_cuts', 'feed_moves', 'water_readings', 'treatments', 'stocking_lots', 'workers',
-        'partner_ledger', 'partner_periods'];
-    // أنواع السمك بتتزرع لوحدها لأي مزرعة جديدة، فهي مش بيانات يخاف عليها
-    foreach ($scoped as $t) {
-        $q = $pdo->prepare("SELECT COUNT(*) FROM $t WHERE farm_id = ?");
-        $q->execute([$id]);
-        if ((int)$q->fetchColumn() > 0) ff_fail('المزرعة فيها بيانات، ما تتمسحش من هنا', 409);
-    }
-    $pdo->prepare('DELETE FROM fish_types WHERE farm_id = ?')->execute([$id]);
-    $pdo->prepare('DELETE FROM farms WHERE id = ?')->execute([$id]);
+    if ($typed === '') ff_fail('اكتب اسم المزرعة زي ما هو عشان تتأكد');
+    if ($typed !== (string)$farm['name']) ff_fail('اسم المزرعة مش مطابق', 400);
+    $removedFiles = ff_farm_purge($pdo, (int)$farm['id']);
     $tok = ff_token_from_request();
-    if ($tok) $pdo->prepare('UPDATE sessions SET farm_id = NULL WHERE token = ? AND farm_id = ?')->execute([$tok, $id]);
-    ff_json(['ok' => true]);
+    if ($tok) $pdo->prepare('UPDATE sessions SET farm_id = NULL WHERE token = ? AND farm_id = ?')->execute([$tok, (int)$farm['id']]);
+    ff_json(['ok' => true, 'photosRemoved' => $removedFiles]);
 }
 
 if ($r === 'cycles' && $method === 'POST') {
@@ -987,8 +994,39 @@ if ($r === 'partner-ledger' && $method === 'POST') {
 if ($r === 'partner-ledger' && $id && $method === 'DELETE') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM partner_ledger WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$row) ff_fail('الحركة مش موجودة', 404);
+    // حركة جوّه فترة موقّعة: تتعدّل بعد ما الفترة تترجع، مش تتمسح من تحت التوقيع
+    if ($row['period_id'] !== null) {
+        $ps = $pdo->prepare('SELECT reversed_at FROM partner_periods WHERE id = ?');
+        $ps->execute([(int)$row['period_id']]);
+        $rev = $ps->fetchColumn();
+        if ($rev === false || $rev === null || $rev === '') ff_fail('الحركة دي جوّه فترة موقّعة. ارجع الفترة الأول', 409);
+    }
     $pdo->prepare('DELETE FROM partner_ledger WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
     ff_json(['ok' => true]);
+}
+
+// رجوع عن فترة موقّعة: الفترة تفضل في التاريخ، بتتعلّم مرجّعة بسبب ومين وامتى،
+// والحركات اللي جوّاها تبقى مفتوحة تاني عشان تتصحح وتتقفل من جديد
+if ($r === 'partner-periods' && $id && ($parts[2] ?? '') === 'reverse' && $method === 'POST') {
+    $me = ff_require_user();
+    if (($me['role'] ?? '') !== 'owner') ff_fail('الحساب ده مش صاحب المزرعة', 403);
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $reason = trim((string)($b['reason'] ?? ''));
+    if ($reason === '') ff_fail('اكتب سبب الرجوع');
+    $st = $pdo->prepare('SELECT * FROM partner_periods WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $period = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$period) ff_fail('الفترة مش موجودة', 404);
+    if (!empty($period['reversed_at'])) ff_fail('الفترة دي مرجّعة خلاص', 409);
+    $pdo->prepare('UPDATE partner_periods SET reversed_at = ?, reversed_by = ?, reverse_reason = ? WHERE id = ?')
+        ->execute([ff_now(), (int)$me['id'], $reason, $id]);
+    $pdo->prepare('UPDATE partner_ledger SET period_id = NULL WHERE period_id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(['ok' => true, 'id' => $id, 'reason' => $reason]);
 }
 
 // إقفال فترة: بياخد أرقام الحركات اللي جوّاها ونصيبه من الدورات اللي قفلت فيها،

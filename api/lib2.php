@@ -22,6 +22,80 @@ function ff_farm_id(PDO $pdo): int {
     return $f ? (int)$f['id'] : 0;
 }
 
+// اللي هيتمسح مع المزرعة، بالأرقام: الشاشة بتعرضهم قبل ما يتأكد، مش تحذير عام
+function ff_farm_counts(PDO $pdo, int $farmId): array {
+    $q = function (string $sql, array $args) use ($pdo): int {
+        $st = $pdo->prepare($sql);
+        $st->execute($args);
+        return (int)$st->fetchColumn();
+    };
+    $cy = 'SELECT id FROM cycles WHERE farm_id = ?';
+    $en = 'SELECT id FROM entries WHERE cycle_id IN (' . $cy . ')';
+    return [
+        'ponds' => $q('SELECT COUNT(*) FROM ponds WHERE farm_id = ?', [$farmId]),
+        'cycles' => $q('SELECT COUNT(*) FROM cycles WHERE farm_id = ?', [$farmId]),
+        'entries' => $q('SELECT COUNT(*) FROM entries WHERE cycle_id IN (' . $cy . ')', [$farmId]),
+        'sales' => $q("SELECT COUNT(*) FROM entries WHERE kind = 'sale' AND cycle_id IN (" . $cy . ')', [$farmId]),
+        'photos' => $q('SELECT COUNT(*) FROM entry_photos WHERE entry_id IN (' . $en . ')', [$farmId]),
+        'partnerMoves' => $q('SELECT COUNT(*) FROM partner_ledger WHERE farm_id = ?', [$farmId]),
+        'partnerPeriods' => $q('SELECT COUNT(*) FROM partner_periods WHERE farm_id = ?', [$farmId]),
+        'workers' => $q('SELECT COUNT(*) FROM workers WHERE farm_id = ?', [$farmId]),
+        'machines' => $q('SELECT COUNT(*) FROM machines WHERE farm_id = ?', [$farmId]),
+        'feedMoves' => $q('SELECT COUNT(*) FROM feed_moves WHERE farm_id = ?', [$farmId]),
+        'dues' => $q('SELECT COUNT(*) FROM receivables WHERE farm_id = ?', [$farmId]) + $q('SELECT COUNT(*) FROM payables WHERE farm_id = ?', [$farmId]),
+        'samples' => $q('SELECT COUNT(*) FROM samples WHERE cycle_id IN (' . $cy . ')', [$farmId]),
+        'treatments' => $q('SELECT COUNT(*) FROM treatments WHERE farm_id = ?', [$farmId]),
+        'lots' => $q('SELECT COUNT(*) FROM stocking_lots WHERE farm_id = ?', [$farmId]),
+        'incidents' => $q('SELECT COUNT(*) FROM incidents WHERE farm_id = ?', [$farmId]),
+    ];
+}
+
+// مسح مزرعة بكل اللي فيها. بيرجّع عدد ملفات الصور اللي اتشالت من الديسك.
+function ff_farm_purge(PDO $pdo, int $farmId): int {
+    $dir = dirname(__DIR__) . '/uploads';
+    $st = $pdo->prepare('SELECT p.filename, p.thumb FROM entry_photos p WHERE p.entry_id IN (SELECT e.id FROM entries e WHERE e.cycle_id IN (SELECT c.id FROM cycles c WHERE c.farm_id = ?))');
+    $st->execute([$farmId]);
+    $photos = $st->fetchAll(PDO::FETCH_ASSOC);
+    $removed = 0;
+    foreach ($photos as $ph) {
+        if (@unlink($dir . '/' . $ph['filename'])) $removed++;
+        if (!empty($ph['thumb']) && @unlink($dir . '/' . $ph['thumb'])) $removed++;
+    }
+    $cy = 'IN (SELECT id FROM cycles WHERE farm_id = ?)';
+    $en = 'IN (SELECT id FROM entries WHERE cycle_id IN (SELECT id FROM cycles WHERE farm_id = ?))';
+    $steps = [
+        ['DELETE FROM entry_photos WHERE entry_id ' . $en, [$farmId]],
+        ['DELETE FROM sale_boxes WHERE entry_id ' . $en, [$farmId]],
+        ['DELETE FROM entries WHERE cycle_id ' . $cy, [$farmId]],
+        ['DELETE FROM samples WHERE cycle_id ' . $cy, [$farmId]],
+        ['DELETE FROM water_readings WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM fuel_logs WHERE machine_id IN (SELECT id FROM machines WHERE farm_id = ?)', [$farmId]],
+        ['DELETE FROM services WHERE machine_id IN (SELECT id FROM machines WHERE farm_id = ?)', [$farmId]],
+        ['DELETE FROM settlements WHERE cycle_id ' . $cy . ' OR partner_id IN (SELECT id FROM partners WHERE farm_id = ?)', [$farmId, $farmId]],
+        ['DELETE FROM machines WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM treatments WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM stocking_lots WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM incidents WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM receivables WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM payables WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM feed_moves WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM power_cuts WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM workers WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM partner_ledger WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM partner_periods WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM partners WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM fish_types WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM obligations WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM ponds WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM cycles WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM farms WHERE id = ?', [$farmId]],
+    ];
+    foreach ($steps as [$sql, $args]) {
+        $pdo->prepare($sql)->execute($args);
+    }
+    return $removed;
+}
+
 // صف المزرعة الشغالة كامل، من مكان واحد
 function ff_farm_row(PDO $pdo): ?array {
     $fid = ff_farm_id($pdo);
@@ -187,6 +261,34 @@ function ff_partner(PDO $pdo, int $farmId, ?array $closed): ?array {
         $cp = ff_cycle_payload($cc);
         $shareAll += (float)$cp['totals']['profit'] * $pct / 100;
     }
+    // الفترات الأول: الحركة اللي جوّه فترة موقّعة وما اترجعتش تبقى مقفولة
+    $periods = [];
+    $closedPeriods = [];
+    if ($partnerId) {
+        $ps = $pdo->prepare('SELECT pp.*, u.display_name AS reversed_name FROM partner_periods pp LEFT JOIN users u ON u.id = pp.reversed_by WHERE pp.farm_id = ? ORDER BY pp.to_date ASC, pp.id ASC');
+        $ps->execute([$farmId]);
+        foreach ($ps->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $isReversed = !empty($row['reversed_at']);
+            if (!$isReversed) $closedPeriods[(int)$row['id']] = true;
+            $periods[] = [
+                'id' => (int)$row['id'],
+                'from' => $row['from_date'],
+                'to' => $row['to_date'],
+                'cash' => round((float)$row['cash'], 2),
+                'inkind' => round((float)$row['inkind'], 2),
+                'withdraw' => round((float)$row['withdraw'], 2),
+                'share' => round((float)$row['share'], 2),
+                'balance' => round((float)$row['balance'], 2),
+                'signedBy' => $row['signed_by'],
+                'signedAt' => $row['signed_at'],
+                'note' => $row['note'],
+                'reversedAt' => $row['reversed_at'],
+                'reversedBy' => $row['reversed_name'] ?: null,
+                'reverseReason' => $row['reverse_reason'],
+            ];
+        }
+    }
+
     $ledger = [];
     $cash = 0.0; $inkind = 0.0; $withdrawn = 0.0;
     if ($partnerId) {
@@ -205,26 +307,7 @@ function ff_partner(PDO $pdo, int $farmId, ?array $closed): ?array {
                 'date' => $row['entry_date'],
                 'note' => $row['note'],
                 'periodId' => $row['period_id'] !== null ? (int)$row['period_id'] : null,
-            ];
-        }
-    }
-    $periods = [];
-    if ($partnerId) {
-        $ps = $pdo->prepare('SELECT * FROM partner_periods WHERE farm_id = ? ORDER BY to_date ASC, id ASC');
-        $ps->execute([$farmId]);
-        foreach ($ps->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $periods[] = [
-                'id' => (int)$row['id'],
-                'from' => $row['from_date'],
-                'to' => $row['to_date'],
-                'cash' => round((float)$row['cash'], 2),
-                'inkind' => round((float)$row['inkind'], 2),
-                'withdraw' => round((float)$row['withdraw'], 2),
-                'share' => round((float)$row['share'], 2),
-                'balance' => round((float)$row['balance'], 2),
-                'signedBy' => $row['signed_by'],
-                'signedAt' => $row['signed_at'],
-                'note' => $row['note'],
+                'locked' => $row['period_id'] !== null && isset($closedPeriods[(int)$row['period_id']]),
             ];
         }
     }

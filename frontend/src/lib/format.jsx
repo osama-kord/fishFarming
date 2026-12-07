@@ -110,6 +110,7 @@ export const NOUN = {
   account: { one: 'حساب', two: 'حسابين', few: 'حسابات', many: 'حساب' },
   minute: { one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' },
   sack: { one: 'شوال', two: 'شوالين', few: 'شوالات', many: 'شوال' },
+  photo: { one: 'صورة', two: 'صورتين', few: 'صور', many: 'صورة' },
 }
 
 // One rule for every due date in the app. Negative days = late, 0-14 = soon, else on time.

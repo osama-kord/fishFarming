@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, today, DateText, Counted, NOUN } from '../lib/format'
-import { bootstrap, addSettlement, reportUrl, setPartnerSetting, addPartnerMove, deletePartnerMove, closePartnerPeriod } from '../lib/api'
+import { bootstrap, addSettlement, reportUrl, setPartnerSetting, addPartnerMove, deletePartnerMove, closePartnerPeriod, reversePartnerPeriod } from '../lib/api'
 import { useData } from '../lib/useData'
 
 export default function Partner() {
@@ -43,6 +43,21 @@ export default function Partner() {
         </div>
       </div>
     )
+  }
+
+  // رجوع عن فترة موقّعة: بسبب مكتوب، والفترة تفضل في التاريخ
+  const reversePeriod = async (pr) => {
+    const r = await openSheet({
+      title: 'رجّع الفترة الموقّعة',
+      description: 'الفترة هتفضل في السجل ومعاها سبب الرجوع، والحركات اللي جوّاها ترجع مفتوحة تتصحح وتتقفل تاني.',
+      fields: [
+        { name: 'reason', label: 'سبب الرجوع', required: true, placeholder: 'مثال: نصيب الشريك اتحسب على دورة غلط' },
+      ],
+      submitLabel: 'رجّع',
+      tone: 'danger',
+      onSubmit: async (v) => { await reversePartnerPeriod(pr.id, v.reason); return v },
+    })
+    if (r) { showToast('الفترة اترجعت، والحركات بقت مفتوحة'); const fresh = await bootstrap(); setD(fresh) }
   }
 
   const addAdvance = async () => {
@@ -202,10 +217,12 @@ export default function Partner() {
                 <p className={`text-[13px] font-extrabold ${row.kind === 'withdraw' ? 'text-clay' : ''}`}>
                   <Num>{money(row.amount)}</Num>
                 </p>
-                <button type="button" aria-label={`امسح حركة ${row.amount}`} onClick={() => removeMove(row)}
-                  className="grid h-9 w-9 flex-none place-items-center rounded-lg text-ink-3 active:bg-paper-2">
-                  <Icon name="x" size={14} />
-                </button>
+                {row.locked ? null : (
+                  <button type="button" aria-label={`امسح حركة ${row.amount}`} onClick={() => removeMove(row)}
+                    className="grid h-9 w-9 flex-none place-items-center rounded-lg text-ink-3 active:bg-paper-2">
+                    <Icon name="x" size={14} />
+                  </button>
+                )}
               </div>
             ))}
           </Card>
@@ -218,15 +235,29 @@ export default function Partner() {
           <Card className="divide-y divide-line-2 px-4">
             {(p.periods || []).slice().reverse().map((pr) => (
               <div key={pr.id} className="py-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <p className="text-[12.5px] font-extrabold">
                     <DateText>{arDate(pr.from)}</DateText> — <DateText>{arDate(pr.to)}</DateText>
                   </p>
-                  <p className="text-[13px] font-extrabold"><Num>{money(pr.balance)}</Num></p>
+                  <div className="flex items-center gap-2">
+                    {pr.reversedAt ? <Pill tone="clay">مرجّعة</Pill> : null}
+                    <p className="text-[13px] font-extrabold"><Num>{money(pr.balance)}</Num></p>
+                  </div>
                 </div>
                 <p className="text-[11px] font-semibold text-ink-3">
                   نصيبه {money(pr.share)} · حطّ {money(pr.cash + pr.inkind)} · خد {money(pr.withdraw)} · وقّع {pr.signedBy || '—'}
                 </p>
+                {pr.reversedAt ? (
+                  <p className="mt-1 rounded-lg bg-clay-soft px-2 py-1.5 text-[11px] font-semibold leading-5 text-clay">
+                    رجّعها {pr.reversedBy || 'صاحب المزرعة'}
+                    {pr.reverseReason ? ` · السبب: ${pr.reverseReason}` : ''}
+                  </p>
+                ) : (d.me && d.me.role === 'owner') ? (
+                  <button type="button" onClick={() => reversePeriod(pr)}
+                    className="mt-1.5 flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[11.5px] font-bold text-ink-2">
+                    <Icon name="back" size={13} /> رجّع الفترة
+                  </button>
+                ) : null}
               </div>
             ))}
           </Card>
