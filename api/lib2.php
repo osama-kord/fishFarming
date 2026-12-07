@@ -426,3 +426,79 @@ function ff_csv(string $filename, array $header, array $rows): void {
     fclose($out);
     exit;
 }
+
+// مخزن العلف: الشوالات اللي دخلت، واللي خرج لبره، واللي الأحواض أكلته من حركات العلف نفسها.
+// الفاضل = دخل − خرج − اتاكل، وبنفس وزن الشوال اللي هو بيستعمله.
+function ff_feed(PDO $pdo, int $farmId): array {
+    $names = ff_user_names($pdo);
+    $st = $pdo->prepare('SELECT * FROM feed_moves WHERE farm_id = ? ORDER BY move_date DESC, id DESC LIMIT 200');
+    $st->execute([$farmId]);
+    $moves = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $moves[] = [
+            'id' => (int)$r['id'],
+            'kind' => $r['kind'],
+            'feed' => $r['feed_name'],
+            'sacks' => (float)$r['sacks'],
+            'sackKg' => (float)$r['sack_kg'],
+            'kg' => (float)$r['kg'],
+            'price' => (float)$r['price'],
+            'who' => $r['who'],
+            'date' => $r['move_date'],
+            'note' => $r['note'],
+            'author' => !empty($r['user_id']) ? ($names[(int)$r['user_id']] ?? null) : null,
+        ];
+    }
+    // اللي الأحواض أكلته، متجمّع على نوع العلف اللي اتكتب في الحركة
+    $st = $pdo->prepare("SELECT e.category AS feed, SUM(e.kg) AS kg, COUNT(*) AS n
+        FROM entries e JOIN cycles c ON c.id = e.cycle_id
+        WHERE c.farm_id = ? AND e.kind = 'feed' AND e.kg IS NOT NULL AND e.kg > 0
+        GROUP BY e.category");
+    $st->execute([$farmId]);
+    $eaten = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $k = trim((string)$r['feed']);
+        if ($k === '') $k = 'علف';
+        $eaten[$k] = ['kg' => (float)$r['kg'], 'n' => (int)$r['n']];
+    }
+    $types = [];
+    $touch = function (string $name) use (&$types) {
+        if (!isset($types[$name])) $types[$name] = ['name' => $name, 'sacksIn' => 0.0, 'kgIn' => 0.0, 'cost' => 0.0, 'sacksOut' => 0.0, 'kgOut' => 0.0, 'eatenKg' => 0.0, 'eatenN' => 0];
+        return $name;
+    };
+    $sackRef = 25.0;
+    $lastInDate = null;
+    foreach ($moves as $m) {
+        $k = $touch($m['feed']);
+        if ($m['kind'] === 'in') {
+            $types[$k]['sacksIn'] += $m['sacks'];
+            $types[$k]['kgIn'] += $m['kg'];
+            $types[$k]['cost'] += $m['price'];
+            if ($lastInDate === null || strcmp((string)$m['date'], (string)$lastInDate) >= 0) { $lastInDate = $m['date']; $sackRef = $m['sackKg'] > 0 ? $m['sackKg'] : 25.0; }
+        } else {
+            $types[$k]['sacksOut'] += $m['sacks'];
+            $types[$k]['kgOut'] += $m['kg'];
+        }
+    }
+    foreach ($eaten as $name => $e) {
+        $k = $touch($name);
+        $types[$k]['eatenKg'] = $e['kg'];
+        $types[$k]['eatenN'] = $e['n'];
+    }
+    $tot = ['sacksIn' => 0.0, 'kgIn' => 0.0, 'cost' => 0.0, 'sacksOut' => 0.0, 'kgOut' => 0.0, 'eatenKg' => 0.0, 'eatenN' => 0];
+    $rows = [];
+    foreach ($types as $t) {
+        $t['leftKg'] = round($t['kgIn'] - $t['kgOut'] - $t['eatenKg'], 2);
+        $t['avgSackPrice'] = $t['sacksIn'] > 0 ? round($t['cost'] / $t['sacksIn'], 2) : null;
+        $rows[] = $t;
+        foreach (['sacksIn','kgIn','cost','sacksOut','kgOut','eatenKg','eatenN'] as $f) $tot[$f] += $t[$f];
+    }
+    usort($rows, function ($a, $b) { return $b['kgIn'] <=> $a['kgIn']; });
+    $leftKg = round($tot['kgIn'] - $tot['kgOut'] - $tot['eatenKg'], 2);
+    $tot['leftKg'] = $leftKg;
+    $tot['sackKgRef'] = $sackRef;
+    $tot['leftSacks'] = $sackRef > 0 ? round($leftKg / $sackRef, 1) : null;
+    $tot['eatenSacks'] = $sackRef > 0 ? round($tot['eatenKg'] / $sackRef, 1) : null;
+    $tot['avgSackPrice'] = $tot['sacksIn'] > 0 ? round($tot['cost'] / $tot['sacksIn'], 2) : null;
+    return ['moves' => $moves, 'types' => $rows, 'totals' => $tot];
+}

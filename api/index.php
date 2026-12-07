@@ -342,6 +342,37 @@ if ($r === 'power' && $id && $method === 'DELETE') {
     ff_json(['powerCuts' => ff_power_cuts($pdo, $farmId)]);
 }
 
+// ---- مخزن العلف ---------------------------------------------------------------
+if ($r === 'feed' && !$id) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if ($method === 'POST') {
+        $b = ff_body();
+        $kind = (($b['kind'] ?? 'in') === 'out') ? 'out' : 'in';
+        $sacks = round((float)($b['sacks'] ?? 0), 2);
+        $sackKg = (float)($b['sack_kg'] ?? 25);
+        if ($sacks <= 0) ff_fail('اكتب عدد الشوالات');
+        if ($sackKg <= 0) ff_fail('وزن الشوال لازم يكون أكبر من صفر');
+        $name = trim((string)($b['feed'] ?? ''));
+        if ($name === '') $name = 'علف';
+        $price = round((float)($b['price'] ?? 0), 2);
+        $who = trim((string)($b['who'] ?? ''));
+        $pdo->prepare('INSERT INTO feed_moves (farm_id, kind, feed_name, sacks, sack_kg, kg, price, who, move_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $kind, $name, $sacks, $sackKg, round($sacks * $sackKg, 2), $price,
+                $who !== '' ? $who : null,
+                (string)($b['date'] ?? date('Y-m-d')), $b['note'] ?? null, ff_uid(), ff_now()]);
+        ff_json(ff_feed($pdo, $farmId), 201);
+    }
+    ff_json(ff_feed($pdo, $farmId));
+}
+
+if ($r === 'feed' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $pdo->prepare('DELETE FROM feed_moves WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(ff_feed($pdo, $farmId));
+}
+
 // ---- قراءات المية اليومية لكل حوض ----------------------------------------------
 if ($r === 'water' && !$id) {
     ff_require_user();

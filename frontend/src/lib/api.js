@@ -411,3 +411,19 @@ export function activeCycleId(d) {
   const any = (d?.cycles || [])[0]
   return any?.cycle?.id ?? 1
 }
+
+// مخزن العلف: الشوالات اللي جاية، واللي الأحواض أكلته، والفاضل
+export async function getFeed() {
+  if (MOCK) { await wait(); return { moves: [], types: [], totals: { kgIn: 0, kgOut: 0, eatenKg: 0, leftKg: 0, sacksIn: 0, sackKgRef: 25, leftSacks: 0, cost: 0, avgSackPrice: null } } }
+  return call('feed')
+}
+
+export async function addFeedMove(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('feed', { method: 'POST', body: payload })
+}
+
+export async function deleteFeedMove(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`feed/${id}`, { method: 'DELETE' })
+}

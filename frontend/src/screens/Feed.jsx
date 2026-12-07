@@ -1,0 +1,184 @@
+import { useEffect, useState } from 'react'
+import Icon from '../components/Icon'
+import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm } from '../components/ui'
+import { Num, money, one, count, Counted, NOUN, arDate, DateText, today } from '../lib/format'
+import { getFeed, addFeedMove, deleteFeedMove } from '../lib/api'
+
+// مخزن العلف بالشوالات: الشوالات اللي جت، واللي الأحواض أكلته من حركات العلف، والفاضل.
+// الرقم الكبير شوالات، والكيلو تحتيه، والتحويل بيظهر قبل الحفظ.
+export default function Feed() {
+  const [state, setState] = useState({ loading: true, data: null, error: null })
+
+  const load = async () => {
+    try {
+      const r = await getFeed()
+      setState({ loading: false, data: r, error: null })
+    } catch (e) {
+      setState({ loading: false, data: null, error: e?.message || 'مش قادر أجيب المخزن' })
+    }
+  }
+  useEffect(() => { load() }, [])
+
+  const t = state.data?.totals || {}
+  const moves = state.data?.moves || []
+  const types = state.data?.types || []
+  const hasIn = Number(t.kgIn || 0) > 0
+  const leftKg = Number(t.leftKg || 0)
+
+  const addMove = async () => {
+    const r = await openSheet({
+      title: 'شوالات العلف',
+      description: 'الشوال اللي جاي من المورد، أو الشوال اللي خرج لبره. اللي الأحواض بتاكله بيتخصم لوحده من حركات العلف.',
+      submitLabel: 'احفظ',
+      fields: [
+        { name: 'kind', label: 'الحركة', type: 'select', options: [{ value: 'in', label: 'شوالات داخلة' }, { value: 'out', label: 'شوالات خارجة لبره' }], defaultValue: 'in' },
+        { name: 'feed', label: 'نوع العلف', type: 'text', defaultValue: 'علف', hint: 'نفس الاسم اللي بتكتبه في حركة العلف' },
+        { name: 'sacks', label: 'عدد الشوالات', type: 'number', required: true, placeholder: 'مثال 40' },
+        { name: 'sack_kg', label: 'وزن الشوال (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25' },
+        { name: 'sack_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20' },
+        { name: 'price', label: 'سعر الشوال (جنيه)', type: 'number', hint: 'اختياري، لو دافع' },
+        { name: 'who', label: 'من عند مين (اختياري)', type: 'text', placeholder: 'اسم التاجر أو المورد' },
+        { name: 'date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+        { name: 'note', label: 'ملاحظة (اختياري)', type: 'text' },
+      ],
+      liveTotal: (v) => {
+        if (!v.sacks) return null
+        const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
+        if (!w) return null
+        const kg = Math.round(Number(v.sacks) * w * 100) / 100
+        return `${v.sacks} شوال × ${w} كجم = ${kg} كجم`
+      },
+      onSubmit: async (v) => {
+        const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
+        await addFeedMove({
+          kind: v.kind === 'out' ? 'out' : 'in',
+          feed: v.feed || 'علف',
+          sacks: Number(v.sacks),
+          sack_kg: w,
+          price: v.price ? Number(v.price) : 0,
+          who: v.who || '',
+          date: v.date || today(),
+          note: v.note || null,
+        })
+        return v
+      },
+    })
+    if (r) { showToast('اتسجلت الشوالات'); load() }
+  }
+
+  const remove = async (m) => {
+    const what = `${one(m.sacks)} ${count(m.sacks, NOUN.sack)} ${m.kind === 'in' ? 'داخلة' : 'خارجة'}`
+    if (!(await askConfirm(`هنمسح ${what} يوم ${arDate(m.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deleteFeedMove(m.id); showToast('اتمسحت الحركة'); load() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  if (state.loading) return <div className="px-5 pt-6 text-[12px] font-semibold text-ink-3">بجيب المخزن…</div>
+  if (state.error) return <div className="px-5 pt-6"><EmptyState icon="sack" title="مش قادر أجيب المخزن" line={state.error} action="جرّب تاني" onAction={load} /></div>
+
+  return (
+    <div className="pb-6">
+      <SectionHead title="مخزن العلف" note={<Counted n={moves.length} forms={NOUN.entry} />} />
+
+      <div className="grid gap-2 px-5">
+        {hasIn ? (
+          <Card className="p-4">
+            <div className="text-[11.5px] font-semibold text-ink-3">فاضل في المخزن</div>
+            <div className={`mt-1 flex items-end gap-2 ${leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
+              <Num className="text-[30px] font-extrabold leading-none">{one(leftKg)}</Num>
+              <span className="pb-0.5 text-[12px] font-semibold text-ink-3">كجم</span>
+            </div>
+            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+              يعني <Num>{one(t.leftSacks)}</Num> {count(t.leftSacks, NOUN.sack)} — الشوال <Num>{one(t.sackKgRef)}</Num> كجم
+            </p>
+            {leftKg < 0 ? (
+              <p className="mt-2 rounded-xl bg-clay-soft px-3 py-2 text-[11.5px] font-bold text-clay">
+                الأحواض أكلت أكتر من اللي مسجّل إنه دخل. سجّل الشوالات اللي جبتها.
+              </p>
+            ) : null}
+            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line/70 pt-3">
+              <div>
+                <div className="text-[11px] font-semibold text-ink-3">دخل</div>
+                <div className="mt-0.5 text-[14px] font-extrabold"><Num>{one(t.kgIn)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">كجم</span></div>
+                <div className="text-[10.5px] font-semibold text-ink-3"><Num>{one(t.sacksIn)}</Num> {count(t.sacksIn, NOUN.sack)}</div>
+              </div>
+              <div>
+                <div className="text-[11px] font-semibold text-ink-3">الأحواض أكلت</div>
+                <div className="mt-0.5 text-[14px] font-extrabold"><Num>{one(t.eatenKg)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">كجم</span></div>
+                <div className="text-[10.5px] font-semibold text-ink-3"><Num>{one(t.eatenSacks)}</Num> {count(t.eatenSacks, NOUN.sack)}</div>
+              </div>
+              <div>
+                <div className="text-[11px] font-semibold text-ink-3">كلفة الشوال</div>
+                <div className="mt-0.5 text-[14px] font-extrabold">{t.avgSackPrice ? <><Num>{one(t.avgSackPrice)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">جنيه</span></> : <span className="text-ink-3">—</span>}</div>
+                <div className="text-[10.5px] font-semibold text-ink-3">{t.cost ? `${money(t.cost)} جنيه جملة` : 'مسجّلش سعر'}</div>
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <Card className="p-4">
+            <EmptyState
+              icon="sack"
+              title="لسه مسجلتش شوالات العلف"
+              line={t.eatenKg
+                ? `الأحواض أكلت ${one(t.eatenKg)} كجم لحد دلوقتي. سجّل الشوالات اللي جبتها وهتلاقي الفاضل هنا.`
+                : 'سجّل الشوالات اللي جبتها، ونطرح منها اللي الأحواض بتاكله.'}
+              action="ضيف شوالات"
+              onAction={addMove}
+            />
+          </Card>
+        )}
+
+        {types.length > 1 ? (
+          <Card className="p-4">
+            <div className="text-[12px] font-extrabold">نوع نوع</div>
+            <div className="mt-2 grid gap-2">
+              {types.map((x) => (
+                <div key={x.name} className="flex items-center justify-between gap-2 border-b border-line/60 pb-2 last:border-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12.5px] font-bold">{x.name}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                      دخل <Num>{one(x.kgIn)}</Num> كجم · أكلوا <Num>{one(x.eatenKg)}</Num> كجم
+                    </p>
+                  </div>
+                  <div className={`shrink-0 text-[13px] font-extrabold ${x.leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
+                    <Num>{one(x.leftKg)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">كجم</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        ) : null}
+
+        {moves.length ? (
+          moves.map((m) => (
+            <Card key={m.id} className="flex items-center gap-2.5 p-3.5">
+              <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${m.kind === 'in' ? 'bg-gold-soft text-deep' : 'bg-paper-2 text-ink-3'}`}>
+                <Icon name="sack" size={17} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-extrabold">
+                  <Num>{one(m.sacks)}</Num> {count(m.sacks, NOUN.sack)} {m.feed} {m.kind === 'in' ? 'داخلة' : 'خارجة'}
+                </p>
+                <p className="mt-0.5 truncate text-[11px] font-semibold text-ink-3">
+                  <Num>{one(m.kg)}</Num> كجم · الشوال <Num>{one(m.sackKg)}</Num> كجم · <DateText>{arDate(m.date)}</DateText>
+                  {m.who ? ` · ${m.who}` : ''}{m.author ? ` · ${m.author}` : ''}
+                </p>
+              </div>
+              {m.price ? <Pill>{money(m.price)} جنيه</Pill> : null}
+              <button type="button" aria-label="امسح الحركة" onClick={() => remove(m)}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-3 active:bg-paper-2">
+                <Icon name="x" size={15} />
+              </button>
+            </Card>
+          ))
+        ) : null}
+      </div>
+
+      <div className="mt-3 px-5">
+        <button type="button" onClick={addMove}
+          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-[12.5px] font-bold text-ink-2 active:bg-paper-2">
+          <Icon name="plus" size={16} /> ضيف شوالات
+        </button>
+      </div>
+    </div>
+  )
+}
