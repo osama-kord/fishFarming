@@ -16,7 +16,7 @@ export default function Login({ onDone }) {
       await login(username.trim(), password)
       onDone()
     } catch (err) {
-      showToast(err?.message || 'مش عارف أدخّلك', 'error')
+      showToast(err?.message || 'اسم المستخدم أو كلمة السر غلط', 'error')
     }
     setBusy(false)
   }
@@ -47,7 +47,7 @@ export default function Login({ onDone }) {
         </button>
       </form>
       <p className="mt-6 text-[11px] font-semibold leading-5 text-ink-3">
-        الحساب بيتعمل من إعدادات المزرعة على السيرفر. لو نسيت كلمة السر، اطلبها من اللي ظابط النظام.
+        كلمة السر بتتظبط مرة واحدة وقت التركيب. لو عايز تغيّرها، بتتغيّر من إعدادات السيرفر مش من الشاشة دي.
       </p>
     </div>
   )

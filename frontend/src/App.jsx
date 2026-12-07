@@ -14,7 +14,7 @@ import Partner from './screens/Partner'
 import Pond from './screens/Pond'
 import Login from './screens/Login'
 import { MOCK, onUnauthorized } from './lib/api'
-import { showToast } from './components/ui'
+import { showToast, ToastHost } from './components/ui'
 
 const SCREENS = {
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
@@ -28,7 +28,7 @@ export default function App() {
   useEffect(() => {
     onUnauthorized(() => { setAuthed(false); showToast('الجلسة انتهت، ادخل تاني', 'error') })
   }, [])
-  if (!authed) return <Login onDone={() => setAuthed(true)} />
+  if (!authed) return (<><Login onDone={() => setAuthed(true)} /><ToastHost /></>)
   const pondMatch = /^pond:(\d+)$/.exec(tab)
   const Screen = pondMatch ? Pond : (SCREENS[tab] || Home)
   const baseTab = pondMatch ? 'ponds' : tab

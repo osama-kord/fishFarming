@@ -10,7 +10,7 @@ export function useData() {
     setError(null)
     bootstrap()
       .then((x) => setD(x))
-      .catch((e) => setError(e?.message || 'تعذر تحميل البيانات'))
+      .catch((e) => setError(e?.message || 'مش قادر أجيب بيانات المزرعة'))
   }, [])
   useEffect(() => { load() }, [load])
   return { d, error, reload: load, setD }

@@ -29,7 +29,7 @@ export default function Machines() {
         return v
       },
     })
-    if (r) { showToast('اتسجلت التعبئة'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتسجّلت التعبئة'); const fresh = await bootstrap(); setD(fresh) }
   }
 
   return (

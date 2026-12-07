@@ -29,7 +29,7 @@ export default function Partner() {
       submitLabel: 'احفظ',
       onSubmit: async (v) => { await addSettlement(+v.advances, v.note); return v },
     })
-    if (r) { showToast('اتسجلت المسحوبات'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتسجّلت المسحوبات'); const fresh = await bootstrap(); setD(fresh) }
   }
 
   return (

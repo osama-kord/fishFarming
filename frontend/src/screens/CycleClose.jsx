@@ -21,7 +21,7 @@ export default function CycleClose() {
           <p className="text-[14.5px] font-extrabold leading-5">التقفيل · حوض ١</p>
           <p className="text-[11px] font-semibold text-ink-3">دورة بلطي مارس · قفلت 12 يوليو</p>
         </div>
-        <button type="button" aria-label="مشاركة" onClick={() => showToast('اتجهز التقرير للمشاركة')}
+        <button type="button" aria-label="مشاركة" onClick={() => showToast('التقرير جاهز للمشاركة')}
           className="ms-auto grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="share" size={16} />
         </button>
@@ -148,7 +148,7 @@ export default function CycleClose() {
           className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
           <Icon name="share" size={16} className="text-gold" /> شارك التقرير
         </button>
-        <button type="button" onClick={() => showToast('اتنزّل PDF')}
+        <button type="button" onClick={() => showToast('بيتجهّز PDF')}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[13px] font-bold text-ink-2">
           <Icon name="download" size={16} /> PDF
         </button>

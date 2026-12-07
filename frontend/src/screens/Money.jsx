@@ -26,7 +26,7 @@ export default function Money() {
       submitLabel: 'احفظ',
       onSubmit: async (v) => { await settleDue(side === 'in' ? 'receivables' : 'payables', +v.id, +v.paid_amount); return v },
     })
-    if (r) { showToast(side === 'in' ? 'اتسجل القبض' : 'اتسجل الدفع'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast(side === 'in' ? 'اتسجّل القبض' : 'اتسجّل الدفع'); const fresh = await bootstrap(); setD(fresh) }
   }
 
   return (

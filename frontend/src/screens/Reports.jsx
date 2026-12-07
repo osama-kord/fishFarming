@@ -38,11 +38,11 @@ export default function Reports() {
               <p className="text-[11px] font-semibold text-ink-3">{d.line}</p>
             </div>
             <div className="flex gap-1.5">
-              <button type="button" onClick={() => showToast('اتجهز PDF')}
+              <button type="button" onClick={() => showToast('بيتجهّز PDF')}
                 className="flex h-9 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2">
                 <Icon name="download" size={14} /> PDF
               </button>
-              <button type="button" onClick={() => showToast('اتجهز Excel')}
+              <button type="button" onClick={() => showToast('بيتجهّز Excel')}
                 className="flex h-9 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2">
                 <Icon name="download" size={14} /> XLS
               </button>

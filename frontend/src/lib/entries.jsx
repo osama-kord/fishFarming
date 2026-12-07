@@ -5,7 +5,7 @@ import { addEntry } from './api'
 import { today } from './format'
 
 const EXPENSE_CATS = ['سولار', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
-const LOSS_CAUSES = ['نفوق', 'سرقة', 'مرض', 'كهربا', 'أخرى']
+const LOSS_CAUSES = ['نفوق', 'سرقة', 'مرض', 'كهرباء', 'أخرى']
 
 const SPECS = {
   feed: {
@@ -56,7 +56,7 @@ const SPECS = {
       { name: 'note', label: 'تفاصيل', placeholder: '900 سمكة وزن 300 جم' },
       { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
     ],
-    build: (v) => ({ kind: 'loss', category: 'كارثة', title: `خسارة ${v.cause}`, amount: +v.amount, fish_count: v.fish_count ? +v.fish_count : null, note: v.note, entry_date: v.entry_date }),
+    build: (v) => ({ kind: 'loss', category: 'كارثة', title: `خسارة: ${v.cause}`, amount: +v.amount, fish_count: v.fish_count ? +v.fish_count : null, note: v.note, entry_date: v.entry_date }),
   },
   stock: {
     title: 'سجّل إصبعية',

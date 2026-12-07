@@ -42,13 +42,13 @@ export default function Home({ onOpen }) {
     }
     const r = await openSheet({
       title: labels[q.key],
-      description: 'بتتسجل على دورة سبتمبر — حوض ٢',
+      description: 'بتتسجّل على الدورة الشغالة',
       submitLabel: 'سجّل',
       fields: q.key === 'expense' ? [{ name: 'title', label: 'البيان', required: true }, { name: 'amount', label: 'المبلغ', type: 'number', required: true, hint: 'جنيه' }]
         : q.key === 'sample' ? [{ name: 'weight', label: 'وزن السمكة', type: 'number', required: true, hint: 'جرام' }]
         : [{ name: 'qty', label: q.key === 'loss' || q.key === 'stock' ? 'العدد' : 'الكمية', type: 'number', required: true, hint: q.key === 'loss' || q.key === 'stock' ? 'سمكة' : 'كجم' },
            { name: 'price', label: 'السعر', type: 'number', hint: 'جنيه' }],
-      onSubmit: async (v) => { showToast('اتسجل على دورة سبتمبر'); return v },
+      onSubmit: async (v) => { showToast('اتسجّلت العينة'); return v },
     })
     return r
   }

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import Icon from './Icon'
-import { ToastHost, SheetHost } from './ui'
-import { farm } from '../lib/fixtures'
-import { Counted, NOUN } from '../lib/format'
+import { SheetHost } from './ui'
+import { Counted, NOUN, money, one, daysUntil } from '../lib/format'
+import { useData } from '../lib/useData'
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -12,17 +12,37 @@ const TABS = [
 ]
 
 const MORE = [
-  { key: 'machines', label: 'الموتيرات والسولار', icon: 'gear', note: '3 موتيرات' },
-  { key: 'incidents', label: 'الكوارث والخسائر', icon: 'alert', note: '16,080 جنيه' },
-  { key: 'money', label: 'الفلوس — ليه وعليه', icon: 'receipt', note: '124,000 ليك' },
-  { key: 'dues', label: 'الاستحقاقات', icon: 'cal', note: 'أقربها بعد 70 يوم' },
-  { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart', note: '57.1 جنيه للكيلو' },
-  { key: 'partner', label: 'حساب الشريك', icon: 'user', note: 'نصيبه والمتبقي' },
-  { key: 'reports', label: 'التقارير والتصدير', icon: 'share', note: '4 تقارير' },
+  { key: 'machines', label: 'الموتيرات والسولار', icon: 'gear' },
+  { key: 'incidents', label: 'الكوارث والخسائر', icon: 'alert' },
+  { key: 'money', label: 'الفلوس — ليه وعليه', icon: 'receipt' },
+  { key: 'dues', label: 'الاستحقاقات', icon: 'cal' },
+  { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
+  { key: 'partner', label: 'حساب الشريك', icon: 'user' },
+  { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
 ]
+
+// every figure in the drawer comes from the same payload the screens read
+function moreNotes(d) {
+  if (!d) return {}
+  const incidents = (d.incidents || []).reduce((s, i) => s + i.value, 0)
+  const owed = (d.receivables || []).reduce((s, r) => s + r.amount, 0)
+  const next = [...(d.obligations || [])].sort((a, b) => String(a.due).localeCompare(String(b.due)))[0]
+  return {
+    machines: d.machines?.length ? `${d.machines.length} موتيرات` : '',
+    incidents: incidents ? `${money(incidents)} جنيه` : '',
+    money: owed ? `${money(owed)} ليك` : '',
+    dues: next ? `أقربها بعد ${daysUntil(next.due)} يوم` : '',
+    breakeven: d.breakEven ? `${one(d.breakEven.costPerKg)} جنيه للكيلو` : '',
+    partner: d.partner ? `${d.partner.share}%` : '',
+    reports: '4 تقارير',
+  }
+}
 
 export default function AppShell({ tab, onTab, children }) {
   const [menu, setMenu] = useState(new URLSearchParams(location.search).get('menu') === '1')
+  const { d } = useData()
+  const notes = moreNotes(d)
+  const farm = d?.farm || { name: 'مزرعتي', place: '', feddan: 0, ponds: 0 }
   const go = (k) => { setMenu(false); onTab(k) }
 
   return (
@@ -34,9 +54,11 @@ export default function AppShell({ tab, onTab, children }) {
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[16px] font-extrabold leading-6">{farm.name}</p>
-          <p className="text-[11.5px] font-semibold text-ink-3">
-            {farm.place} · <Counted n={farm.feddan} forms={NOUN.feddan} /> · <Counted n={farm.ponds} forms={NOUN.pond} />
-          </p>
+          {d ? (
+            <p className="text-[11.5px] font-semibold text-ink-3">
+              {farm.place} · <Counted n={farm.feddan} forms={NOUN.feddan} /> · <Counted n={farm.ponds} forms={NOUN.pond} />
+            </p>
+          ) : null}
         </div>
         <button type="button" aria-label="التنبيهات"
           className="relative grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink-2">
@@ -87,7 +109,7 @@ export default function AppShell({ tab, onTab, children }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={`block truncate text-[13px] ${on ? 'font-extrabold text-green' : 'font-bold'}`}>{m.label}</span>
-                      {m.note ? <span className="block text-[10.5px] font-semibold text-ink-3">{m.note}</span> : null}
+                      {notes[m.key] ? <span className="block text-[10.5px] font-semibold text-ink-3">{notes[m.key]}</span> : null}
                     </span>
                   </button>
                 )
@@ -97,7 +119,6 @@ export default function AppShell({ tab, onTab, children }) {
         </div>
       ) : null}
 
-      <ToastHost />
       <SheetHost />
     </div>
   )
