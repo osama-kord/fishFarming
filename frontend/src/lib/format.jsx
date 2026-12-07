@@ -105,6 +105,7 @@ export const NOUN = {
   incident: { one: 'حادثة', two: 'حادثتين', few: 'حوادث', many: 'حادثة' },
   worker: { one: 'عامل', two: 'عاملين', few: 'عمال', many: 'عامل' },
   lot: { one: 'تسكينة', two: 'تسكينتين', few: 'تسكينات', many: 'تسكينة' },
+  account: { one: 'حساب', two: 'حسابين', few: 'حسابات', many: 'حساب' },
   minute: { one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' },
 }
 

@@ -22,6 +22,7 @@ const MORE = [
   { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
   { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
   { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
+  { key: 'users', label: 'المستخدمين والحسابات', icon: 'user' },
 ]
 
 // every figure in the drawer comes from the same payload the screens read

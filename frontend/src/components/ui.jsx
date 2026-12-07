@@ -212,9 +212,10 @@ export function SheetHost() {
                   </div>
                 ) : (
                   <input id={`s-${f.name}`} name={f.name} value={values[f.name] ?? ''} placeholder={f.placeholder}
-                    type={f.type === 'date' ? 'date' : 'text'}
+                    type={f.type === 'date' ? 'date' : f.type === 'password' ? 'password' : 'text'}
                     inputMode={f.type === 'number' ? 'decimal' : undefined}
-                    dir={f.type === 'number' || f.type === 'date' ? 'ltr' : undefined}
+                    autoComplete={f.type === 'password' ? 'new-password' : undefined}
+                    dir={f.type === 'number' || f.type === 'date' || f.type === 'password' || f.ltr ? 'ltr' : undefined}
                     onChange={(e) => { setValues({ ...values, [f.name]: e.target.value }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }) }}
                     aria-invalid={errors[f.name] ? 'true' : undefined}
                     className={`${field} ${errors[f.name] ? 'border-clay' : ''}`} />

@@ -337,6 +337,21 @@ export async function deleteTreatment(id) {
   return call(`treatments/${id}`, { method: 'DELETE' })
 }
 
+export async function getUsers() {
+  if (MOCK) { await wait(); return { users: [{ id: 1, username: 'admin', name: 'أسامة', role: 'owner' }], me: { id: 1, role: 'owner' } } }
+  return call('users')
+}
+
+export async function addUser(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('users', { method: 'POST', body: payload })
+}
+
+export async function deleteUser(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`users/${id}`, { method: 'DELETE' })
+}
+
 export async function addLot(payload) {
   if (MOCK) { await wait(); return null }
   return call('lots', { method: 'POST', body: payload })
