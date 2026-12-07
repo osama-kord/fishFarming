@@ -114,17 +114,15 @@ export default function Feed() {
             </div>
           </Card>
         ) : (
-          <Card className="p-4">
-            <EmptyState
-              icon="sack"
-              title="لسه مسجلتش شوالات العلف"
-              line={t.eatenKg
-                ? `الأحواض أكلت ${one(t.eatenKg)} كجم لحد دلوقتي. سجّل الشوالات اللي جبتها وهتلاقي الفاضل هنا.`
-                : 'سجّل الشوالات اللي جبتها، ونطرح منها اللي الأحواض بتاكله.'}
-              action="ضيف شوالات"
-              onAction={addMove}
-            />
-          </Card>
+          <EmptyState
+            icon="sack"
+            title="لسه مسجلتش شوالات العلف"
+            line={t.eatenKg
+              ? `الأحواض أكلت ${one(t.eatenKg)} كجم لحد دلوقتي. سجّل الشوالات اللي جبتها وهتلاقي الفاضل هنا.`
+              : 'سجّل الشوالات اللي جبتها، ونطرح منها اللي الأحواض بتاكله.'}
+            action="ضيف شوالات"
+            onAction={addMove}
+          />
         )}
 
         {types.length > 1 ? (
@@ -173,12 +171,12 @@ export default function Feed() {
         ) : null}
       </div>
 
-      <div className="mt-3 px-5">
+      {hasIn ? <div className="mt-3 px-5">
         <button type="button" onClick={addMove}
           className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-[12.5px] font-bold text-ink-2 active:bg-paper-2">
           <Icon name="plus" size={16} /> ضيف شوالات
         </button>
-      </div>
+      </div> : null}
     </div>
   )
 }
