@@ -42,6 +42,7 @@ function adapt(raw) {
     diedValue: closed.totals.disasterCost,
     inPondKg: closed.totals.inPondKg,
     owedToYou: closed.totals.owedToYou,
+    entryCount: (closed.entries || []).length,
   } : null
 
   const runningTotals = running ? {
@@ -163,7 +164,12 @@ async function call(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = res.status === 204 ? {} : await readJson(res)
-  if (res.status === 401) { sessionDead(); throw new Error('الجلسة انتهت، ادخل تاني') }
+  if (res.status === 401) {
+    // 401 من الدخول معناها كلمة سر غلط، مش جلسة انتهت
+    if (path === 'login') throw new Error(data.error || 'اسم المستخدم أو كلمة السر غلط')
+    sessionDead()
+    throw new Error('الجلسة انتهت، ادخل تاني')
+  }
   if (!res.ok) throw new Error(data.error || 'حصلت مشكلة في الحفظ، جرّب تاني')
   return data
 }

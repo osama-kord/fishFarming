@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, LoadState } from '../components/ui'
-import { Num, Money, money, one } from '../lib/format'
+import { Num, Money, money, one, arDate } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 
-export default function CycleClose() {
+export default function CycleClose({ onTab } = {}) {
   const { d, error, reload, setD } = useData()
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const { closed, costBreakdown } = d
@@ -24,18 +24,31 @@ export default function CycleClose() {
     )
   }
   const costShare = closed.avgPrice > 0 ? Math.round((closed.costPerKg / closed.avgPrice) * 100) : null
+  const partnerShare = Number(d.partner?.share ?? 50)
+  const hisCut = Math.round((closed.profit * partnerShare) / 100)
+  const myCut = closed.profit - hisCut
+  const entryCount = Number(closed.entryCount || 0)
+  const countWord = entryCount >= 11 ? 'حركة' : entryCount >= 3 ? 'حركات' : 'حركة'
+  const shareReport = async () => {
+    const text = `${closed.cycle.name}${closed.pond ? ' · ' + closed.pond.name : ''}\nالربح ${money(closed.profit)} جنيه\nتكلفة الكيلو ${one(closed.costPerKg)} جنيه\nاتبيع بـ ${one(closed.avgPrice)} جنيه`
+    try {
+      if (navigator.share) { await navigator.share({ title: 'ملخص الدورة', text }); return }
+      await navigator.clipboard.writeText(text)
+      showToast('ملخص الدورة اتنسخ')
+    } catch { showToast('مش قادر أشارك دلوقتي، جرّب تاني', 'error') }
+  }
 
   return (
     <div className="pb-40">
       <div className="sticky top-[65px] z-20 flex items-center gap-2 border-b border-line/70 bg-paper/92 px-5 py-2.5 backdrop-blur">
-        <button type="button" aria-label="رجوع" className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface">
+        <button type="button" aria-label="رجوع" onClick={() => onTab && onTab('home')} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface">
           <Icon name="back" size={17} className="-scale-x-100" />
         </button>
         <div className="min-w-0">
-          <p className="text-[14.5px] font-extrabold leading-5">التقفيل · حوض ١</p>
-          <p className="text-[11px] font-semibold text-ink-3">دورة بلطي مارس · قفلت 12 يوليو</p>
+          <p className="text-[14.5px] font-extrabold leading-5">التقفيل{closed.pond ? ` · ${closed.pond.name}` : ''}</p>
+          <p className="text-[11px] font-semibold text-ink-3">{closed.cycle.name}{closed.cycle.end_date ? ` · قفلت ${arDate(closed.cycle.end_date)}` : ''}</p>
         </div>
-        <button type="button" aria-label="مشاركة" onClick={() => showToast('التقرير جاهز للمشاركة')}
+        <button type="button" aria-label="مشاركة" onClick={shareReport}
           className="ms-auto grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="share" size={16} />
         </button>
@@ -145,28 +158,28 @@ export default function CycleClose() {
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-2 pt-3">
             <div>
               <div className="text-[11px] font-semibold text-ink-3">نصيبك</div>
-              <div className="text-[17px] font-extrabold text-green"><Money value={Math.round(closed.profit / 2)} /></div>
+              <div className="text-[17px] font-extrabold text-green"><Money value={myCut} /></div>
             </div>
             <div className="border-s border-line-2 ps-3">
               <div className="text-[11px] font-semibold text-ink-3">نصيب الشريك</div>
-              <div className="text-[17px] font-extrabold"><Money value={Math.round(closed.profit / 2)} /></div>
+              <div className="text-[17px] font-extrabold"><Money value={hisCut} /></div>
             </div>
           </div>
         </Card>
       </div>
 
       <div className="mt-4 px-5 text-[11px] font-semibold leading-5 text-ink-3">
-        الأرقام محسوبة من <Num>31</Num> حركة مسجّلة على الدورة. أي تعديل بيتحفظ ويتحسب على طول.
+        الأرقام محسوبة من <Num>{money(entryCount)}</Num> {countWord} مسجّلة على الدورة.
       </div>
 
       {/* sticky actions */}
       <div className="no-print fixed inset-x-0 bottom-[62px] z-30 mx-auto flex w-full max-w-[430px] gap-2 border-t border-line bg-paper/96 px-5 py-3 backdrop-blur"
         style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
-        <button type="button" onClick={() => showToast('التقرير جاهز للمشاركة')}
+        <button type="button" onClick={shareReport}
           className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
           <Icon name="share" size={16} className="text-gold" /> شارك التقرير
         </button>
-        <button type="button" onClick={() => showToast('بيتجهّز PDF')}
+        <button type="button" onClick={() => window.print()}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[13px] font-bold text-ink-2">
           <Icon name="download" size={16} /> PDF
         </button>
