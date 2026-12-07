@@ -296,6 +296,30 @@ function ff_migrate(PDO $pdo, string $driver): void {
             sort INT NOT NULL DEFAULT 0,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS payments (
+            id $id,
+            farm_id INT NOT NULL,
+            payer VARCHAR(160) NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            paid_on VARCHAR(10) NOT NULL,
+            method VARCHAR(20) NOT NULL DEFAULT 'cash',
+            received_by VARCHAR(120) NOT NULL,
+            receivable_id INT,
+            note TEXT,
+            user_id INT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS handovers (
+            id $id,
+            farm_id INT NOT NULL,
+            from_person VARCHAR(120) NOT NULL,
+            to_person VARCHAR(120) NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            on_date VARCHAR(10) NOT NULL,
+            note TEXT,
+            user_id INT,
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS harvests (
             id $id,
             farm_id INT NOT NULL,
@@ -317,6 +341,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
             barrels REAL,
             boxes_per_barrel REAL,
             paid INT NOT NULL DEFAULT 0,
+            paid_on VARCHAR(10),
             paid_amount REAL,
             receivable_id INT,
             note VARCHAR(200),
@@ -382,7 +407,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
     }
     // الطلعة: السعر على السطر (بالكيلو أو بالبوكسة)، والعربية بتتحسب مدفوعة ولا عليها فلوس
     foreach ([['harvest_lines', 'price REAL'], ['harvest_lines', 'price_basis VARCHAR(8)'], ['harvest_lines', 'amount REAL'],
-              ['harvest_trucks', 'paid INT NOT NULL DEFAULT 0'], ['harvest_trucks', 'paid_amount REAL'], ['harvest_trucks', 'receivable_id INT']] as $add) {
+              ['harvest_trucks', 'paid INT NOT NULL DEFAULT 0'], ['harvest_trucks', 'paid_on VARCHAR(10)'], ['harvest_trucks', 'paid_amount REAL'], ['harvest_trucks', 'receivable_id INT']] as $add) {
         try { $pdo->exec('ALTER TABLE ' . $add[0] . ' ADD COLUMN ' . $add[1]); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
     // فيه شريك ولا لأ: إعداد على المزرعة، ولحظة التقفيل بتتحفظ على الدورة نفسها

@@ -19,6 +19,7 @@ const MORE = [
   { key: 'feed', label: 'مخزن العلف', icon: 'sack' },
   { key: 'incidents', label: 'الكوارث والخساير', icon: 'alert' },
   { key: 'money', label: 'الفلوس — ليه وعليه', icon: 'receipt' },
+  { key: 'cash', label: 'الفلوس في الإيد', icon: 'sack' },
   { key: 'dues', label: 'اللي عليك', icon: 'cal' },
   { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
   { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },

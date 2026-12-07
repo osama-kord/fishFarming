@@ -150,7 +150,7 @@ function drawInvoice(canvas, day, truck, farm) {
   x.font = `14px ${family}`
   x.fillText(`${farm?.name || ''} · طلعة ${arDate(day.date)}`, W - pad, H - 42)
   x.textAlign = 'left'
-  x.fillText(truck.paid ? 'مدفوعة' : 'عليها حساب', pad, H - 42)
+  x.fillText(truck.paid ? `مدفوعة ${arDate(truck.paidOn || day.date)} · ${plain(truck.amount)} جنيه` : `عليها حساب ${plain(truck.amount)} جنيه`, pad, H - 42)
 }
 
 export default function InvoiceOverlay({ day, truck, farm, onClose }) {
@@ -240,7 +240,9 @@ export default function InvoiceOverlay({ day, truck, farm, onClose }) {
               {plain(truck.boxes)} بوكسة · {plain(truck.kg)} كجم · {money(truck.amount)} جنيه
             </p>
           </div>
-          <p className="mt-2 text-[10px] font-semibold text-ink-3">{farm?.name} · {truck.paid ? 'مدفوعة' : 'عليها حساب'}</p>
+          <p className="mt-2 text-[10px] font-semibold text-ink-3">
+            {farm?.name} · {truck.paid ? `مدفوعة ${arDate(truck.paidOn || day.date)} · ${money(truck.amount)} جنيه` : `عليها حساب ${money(truck.amount)} جنيه`}
+          </p>
         </div>
 
         <div className="mt-3 grid gap-2">

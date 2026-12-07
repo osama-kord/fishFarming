@@ -931,6 +931,95 @@ if ($r === 'incidents') {
     ff_json(['incidents' => ff_incidents($pdo, $farmId)]);
 }
 
+// ---- الفلوس: دفعة بمستلم، وتسليم بين الأشخاص، واللي في إيد كل واحد ------------
+// المستلم مطلوب: دفعة من غير مستلم هي فلوس ضايعة في التطبيق، ومش ممكن نحسب مين شايلها.
+if ($r === 'payments' && !$id && $method === 'GET') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId)]);
+}
+
+if ($r === 'payments' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $payer = trim((string)($b['payer'] ?? ''));
+    if ($payer === '') ff_fail('مين اللي دفع؟');
+    $amount = round((float)($b['amount'] ?? 0), 2);
+    if ($amount <= 0) ff_fail('المبلغ لازم يكون أكبر من صفر');
+    $receivedBy = trim((string)($b['received_by'] ?? ''));
+    if ($receivedBy === '') ff_fail('مين اللي استلم الفلوس؟ الحقل ده مطلوب');
+    $date = trim((string)($b['paid_on'] ?? ''));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = substr(ff_now(), 0, 10);
+    $method = (string)($b['method'] ?? 'cash');
+    if (!in_array($method, ['cash', 'wallet', 'bank', 'other'], true)) $method = 'cash';
+    $rid = !empty($b['receivable_id']) ? (int)$b['receivable_id'] : null;
+    if ($rid !== null) {
+        $chk = $pdo->prepare('SELECT * FROM receivables WHERE id = ? AND farm_id = ?');
+        $chk->execute([$rid, $farmId]);
+        $rec = $chk->fetch(PDO::FETCH_ASSOC);
+        if (!$rec) ff_fail('الحساب مش موجود', 404);
+    }
+    $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
+    $pdo->prepare('INSERT INTO payments (farm_id, payer, amount, paid_on, method, received_by, receivable_id, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $payer, $amount, $date, $method, $receivedBy, $rid, $note, ff_uid(), ff_now()]);
+    // دفعة على حساب مفتوح بتقلل اللي عليه، من غير ما تزوّد عن المبلغ الأصلي
+    if ($rid !== null) {
+        $newPaid = min((float)$rec['amount'], (float)$rec['paid_amount'] + $amount);
+        $pdo->prepare('UPDATE receivables SET paid_amount = ? WHERE id = ?')->execute([$newPaid, $rid]);
+    }
+    ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables')], 201);
+}
+
+if ($r === 'payments' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM payments WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $pay = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$pay) ff_fail('الدفعة مش موجودة', 404);
+    // مسح الدفعة بيرجّع الحساب اللي كانت عليه زي ما كان
+    if (!empty($pay['receivable_id'])) {
+        $rec = $pdo->prepare('SELECT * FROM receivables WHERE id = ?');
+        $rec->execute([(int)$pay['receivable_id']]);
+        $r = $rec->fetch(PDO::FETCH_ASSOC);
+        if ($r) {
+            $newPaid = max(0, (float)$r['paid_amount'] - (float)$pay['amount']);
+            $pdo->prepare('UPDATE receivables SET paid_amount = ? WHERE id = ?')->execute([$newPaid, (int)$r['id']]);
+        }
+    }
+    $pdo->prepare('DELETE FROM payments WHERE id = ?')->execute([$id]);
+    ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables')]);
+}
+
+if ($r === 'handovers' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $from = trim((string)($b['from_person'] ?? ''));
+    $to = trim((string)($b['to_person'] ?? ''));
+    if ($from === '' || $to === '') ff_fail('مين سلّم ومين استلم؟');
+    if ($from === $to) ff_fail('مينفعش سلّم لنفسه');
+    $amount = round((float)($b['amount'] ?? 0), 2);
+    if ($amount <= 0) ff_fail('المبلغ لازم يكون أكبر من صفر');
+    $date = trim((string)($b['on_date'] ?? ''));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = substr(ff_now(), 0, 10);
+    $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
+    $pdo->prepare('INSERT INTO handovers (farm_id, from_person, to_person, amount, on_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $from, $to, $amount, $date, $note, ff_uid(), ff_now()]);
+    ff_json(['handovers' => ff_handovers($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId)], 201);
+}
+
+if ($r === 'handovers' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id FROM handovers WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('التسليم مش موجود', 404);
+    $pdo->prepare('DELETE FROM handovers WHERE id = ?')->execute([$id]);
+    ff_json(['handovers' => ff_handovers($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId)]);
+}
+
 // ---- receivables and payables -------------------------------------------------
 if ($r === 'receivables' || $r === 'payables') {
     ff_require_user();
@@ -1271,7 +1360,7 @@ if ($r === 'harvest-trucks' && $id && $method === 'POST') {
         if (!empty($t['receivable_id'])) {
             $pdo->prepare('DELETE FROM receivables WHERE id = ?')->execute([(int)$t['receivable_id']]);
         }
-        $pdo->prepare('UPDATE harvest_trucks SET paid = 1, paid_amount = ?, receivable_id = NULL WHERE id = ?')->execute([$total, $id]);
+        $pdo->prepare('UPDATE harvest_trucks SET paid = 1, paid_on = ?, paid_amount = ?, receivable_id = NULL WHERE id = ?')->execute([substr(ff_now(), 0, 10), $total, $id]);
     } else {
         if ($total <= 0) ff_fail('مفيش مبلغ على العربية دي');
         if (empty($t['receivable_id'])) {
@@ -1283,9 +1372,9 @@ if ($r === 'harvest-trucks' && $id && $method === 'POST') {
             $pdo->prepare('INSERT INTO receivables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
                 ->execute([$farmId, $who, $total, 0, null, null, $note, ff_now()]);
             $rid = (int)$pdo->lastInsertId();
-            $pdo->prepare('UPDATE harvest_trucks SET paid = 0, paid_amount = 0, receivable_id = ? WHERE id = ?')->execute([$rid, $id]);
+            $pdo->prepare('UPDATE harvest_trucks SET paid = 0, paid_on = NULL, paid_amount = 0, receivable_id = ? WHERE id = ?')->execute([$rid, $id]);
         } else {
-            $pdo->prepare('UPDATE harvest_trucks SET paid = 0, paid_amount = 0 WHERE id = ?')->execute([$id]);
+            $pdo->prepare('UPDATE harvest_trucks SET paid = 0, paid_on = NULL, paid_amount = 0 WHERE id = ?')->execute([$id]);
             ff_harvest_sync_receivable($pdo, $id);
         }
     }

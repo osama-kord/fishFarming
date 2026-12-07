@@ -50,6 +50,8 @@ function ff_farm_counts(PDO $pdo, int $farmId): array {
         'treatments' => $q('SELECT COUNT(*) FROM treatments WHERE farm_id = ?', [$farmId]),
         'lots' => $q('SELECT COUNT(*) FROM stocking_lots WHERE farm_id = ?', [$farmId]),
         'harvests' => $q('SELECT COUNT(*) FROM harvests WHERE farm_id = ?', [$farmId]),
+        'payments' => $q('SELECT COUNT(*) FROM payments WHERE farm_id = ?', [$farmId]),
+        'handovers' => $q('SELECT COUNT(*) FROM handovers WHERE farm_id = ?', [$farmId]),
         'incidents' => $q('SELECT COUNT(*) FROM incidents WHERE farm_id = ?', [$farmId]),
         'obligations' => $q('SELECT COUNT(*) FROM obligations WHERE farm_id = ?', [$farmId]),
         'waterReadings' => $q('SELECT COUNT(*) FROM water_readings WHERE farm_id = ?', [$farmId]),
@@ -88,6 +90,8 @@ function ff_farm_purge(PDO $pdo, int $farmId): int {
         ['DELETE FROM harvest_lines WHERE truck_id IN (SELECT id FROM harvest_trucks WHERE harvest_id IN (SELECT id FROM harvests WHERE farm_id = ?))', [$farmId]],
         ['DELETE FROM harvest_trucks WHERE harvest_id IN (SELECT id FROM harvests WHERE farm_id = ?)', [$farmId]],
         ['DELETE FROM harvests WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM payments WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM handovers WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM grades WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM stocking_lots WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM incidents WHERE farm_id = ?', [$farmId]],
@@ -639,6 +643,9 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'stockingLots' => ff_stocking_lots($pdo, $farmId),
         'grades' => ff_grades($pdo, $farmId),
         'harvests' => ff_harvests($pdo, $farmId),
+        'payments' => ff_payments($pdo, $farmId),
+        'handovers' => ff_handovers($pdo, $farmId),
+        'cashHands' => ff_cash_hands($pdo, $farmId),
         'waterRanges' => ff_water_ranges(),
         'fuelTotals' => [
             'liters' => round(array_sum(array_column($machines, 'liters')), 1),
@@ -870,6 +877,7 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                 'kg' => round($tKg, 1),
                 'amount' => round($tAmount, 2),
                 'paid' => (int)($t['paid'] ?? 0) === 1,
+                'paidOn' => $t['paid_on'] !== null ? (string)$t['paid_on'] : null,
                 'paidAmount' => $t['paid_amount'] !== null ? round((float)$t['paid_amount'], 2) : 0.0,
                 'receivableId' => $t['receivable_id'] !== null ? (int)$t['receivable_id'] : null,
                 'note' => (string)($t['note'] ?? ''),
@@ -910,4 +918,73 @@ function ff_harvest_sync_receivable(PDO $pdo, int $truckId): void {
     $sum->execute([$truckId]);
     $total = round((float)$sum->fetchColumn(), 2);
     $pdo->prepare('UPDATE receivables SET amount = ? WHERE id = ?')->execute([$total, (int)$t['receivable_id']]);
+}
+
+// ---- الفلوس: دفعة بتتسجل بمين دفع، وبإيد مين وصلت، وإيصال ----------------
+// السؤال اللي بيوجع الفلاح مش "كام" بس، هو "الفلوس فين وديت مين". عشان كده كل دفعة
+// ليها مستلم بالاسم، والتسليم بين الأشخاص سجل لوحده، واللي في الإيد = وصل له − سلّم.
+function ff_payments(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM payments WHERE farm_id = ? ORDER BY paid_on DESC, id DESC');
+    $st->execute([$farmId]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[] = [
+            'id' => (int)$r['id'],
+            'payer' => (string)$r['payer'],
+            'amount' => round((float)$r['amount'], 2),
+            'date' => (string)$r['paid_on'],
+            'method' => (string)$r['method'],
+            'receivedBy' => (string)$r['received_by'],
+            'receivableId' => $r['receivable_id'] !== null ? (int)$r['receivable_id'] : null,
+            'note' => (string)($r['note'] ?? ''),
+        ];
+    }
+    return $out;
+}
+
+function ff_handovers(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM handovers WHERE farm_id = ? ORDER BY on_date DESC, id DESC');
+    $st->execute([$farmId]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[] = [
+            'id' => (int)$r['id'],
+            'from' => (string)$r['from_person'],
+            'to' => (string)$r['to_person'],
+            'amount' => round((float)$r['amount'], 2),
+            'date' => (string)$r['on_date'],
+            'note' => (string)($r['note'] ?? ''),
+        ];
+    }
+    return $out;
+}
+
+// اللي في إيد كل واحد: وصل له من دفعات، ناقص اللي سلّمه، وزايد اللي حد سلّمه له.
+function ff_cash_hands(PDO $pdo, int $farmId): array {
+    $people = [];
+    $add = function (string $name) use (&$people): void {
+        $n = trim($name);
+        if ($n === '') return;
+        if (!isset($people[$n])) $people[$n] = ['name' => $n, 'received' => 0.0, 'handedOver' => 0.0, 'taken' => 0.0];
+    };
+    foreach (ff_payments($pdo, $farmId) as $p) {
+        $add($p['receivedBy']);
+        $people[$p['receivedBy']]['received'] += $p['amount'];
+    }
+    foreach (ff_handovers($pdo, $farmId) as $h) {
+        $add($h['from']);
+        $add($h['to']);
+        $people[$h['from']]['handedOver'] += $h['amount'];
+        $people[$h['to']]['taken'] += $h['amount'];
+    }
+    $out = [];
+    foreach ($people as $p) {
+        $p['inHand'] = round($p['received'] + $p['taken'] - $p['handedOver'], 2);
+        $p['received'] = round($p['received'], 2);
+        $p['handedOver'] = round($p['handedOver'], 2);
+        $p['taken'] = round($p['taken'], 2);
+        $out[] = $p;
+    }
+    usort($out, function ($a, $b) { return $b['inHand'] <=> $a['inHand']; });
+    return $out;
 }

@@ -503,3 +503,9 @@ export async function addHarvestLine(payload) { return call('harvest-lines', { m
 export async function deleteHarvestLine(id) { return call(`harvest-lines/${id}`, { method: 'DELETE' }) }
 export async function setTruckPaid(id, paid) { return call(`harvest-trucks/${id}`, { method: 'POST', body: { paid } }) }
 export async function payReceivable(id, amount) { return call(`receivables/${id}`, { method: 'POST', body: { paid_amount: amount } }) }
+
+// ---- الفلوس في الإيد: دفعة بمستلم، وتسليم بين الأشخاص ---------------------------
+export async function addPayment(payload) { return call('payments', { method: 'POST', body: payload }) }
+export async function deletePayment(id) { return call(`payments/${id}`, { method: 'DELETE' }) }
+export async function addHandover(payload) { return call('handovers', { method: 'POST', body: payload }) }
+export async function deleteHandover(id) { return call(`handovers/${id}`, { method: 'DELETE' }) }
