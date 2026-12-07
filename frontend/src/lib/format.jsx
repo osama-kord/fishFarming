@@ -1,0 +1,117 @@
+// Arabic text with Latin digits: every number is isolated so signs, separators and
+// units never flip. Same rule the workshop app uses.
+export function Num({ children, className = '' }) {
+  return <bdi dir="ltr" className={`money ${className}`}>{children}</bdi>
+}
+
+export function Money({ value, currency = 'جنيه', className = '', unitClass = '' }) {
+  return (
+    <span className={`inline-flex items-baseline gap-1 ${className}`}>
+      <Num>{money(value)}</Num>
+      {currency ? <span className={unitClass || 'text-[0.62em] font-semibold opacity-70'}>{currency}</span> : null}
+    </span>
+  )
+}
+
+// 46620 -> "46,620"   |   57.142 -> "57.14"   |   57.1 -> "57.1"
+export function money(value) {
+  const n = Number(value ?? 0)
+  if (!Number.isFinite(n)) return '0'
+  const rounded = Math.round(n * 100) / 100
+  return rounded.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+// one decimal, for cost per kilo and averages
+export function one(value) {
+  const n = Number(value ?? 0)
+  if (!Number.isFinite(n)) return '0'
+  return (Math.round(n * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 })
+}
+
+// two decimals, for invoice-style documents
+export function money2(value) {
+  const n = Number(value ?? 0)
+  return (Number.isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+
+export function arDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+
+export function arDateFull(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+}
+
+export function daysUntil(iso) {
+  if (!iso) return 0
+  const d = new Date(iso)
+  const today = new Date()
+  return Math.round((d - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000)
+}
+
+export function today() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// Arabic counted nouns: 1 singular, 2 dual, 3-10 plural, 11+ singular again.
+export function count(n, forms) {
+  const v = Number(n) || 0
+  if (v === 1) return forms.one
+  if (v === 2) return forms.two
+  if (v >= 3 && v <= 10) return forms.few
+  return forms.many
+}
+
+// A counted noun as Arabic writes it: the dual carries the number ("حوضين"),
+// 3-10 take the plural, 11+ go back to the singular.
+export function Counted({ n, forms, className = '' }) {
+  const v = Number(n) || 0
+  if (v === 2) return <span className={className}>{forms.two}</span>
+  return (
+    <span className={className}>
+      <Num>{v}</Num> {count(v, forms)}
+    </span>
+  )
+}
+
+export const NOUN = {
+  pond: { one: 'حوض', two: 'حوضين', few: 'أحواض', many: 'حوض' },
+  feddan: { one: 'فدان', two: 'فدانين', few: 'أفدنة', many: 'فدان' },
+  due: { one: 'استحقاق', two: 'استحقاقين', few: 'استحقاقات', many: 'استحقاق' },
+  entry: { one: 'حركة', two: 'حركتين', few: 'حركات', many: 'حركة' },
+  item: { one: 'بند', two: 'بندين', few: 'بنود', many: 'بند' },
+  motor: { one: 'موتور', two: 'موتورين', few: 'موتيرات', many: 'موتور' },
+  incident: { one: 'حادثة', two: 'حادثتين', few: 'حوادث', many: 'حادثة' },
+}
+
+// One rule for every due date in the app. Negative days = late, 0-14 = soon, else on time.
+export function dueStatus(days) {
+  if (days === null || days === undefined || Number.isNaN(days)) return 'ok'
+  if (days < 0) return 'late'
+  if (days <= 14) return 'soon'
+  return 'ok'
+}
+
+export const DUE_LABEL = { late: 'متأخر', soon: 'قريب', ok: 'في الميعاد' }
+
+// Guard: a due date in the future can never be late.
+export function assertDues(list, where) {
+  for (const r of list || []) {
+    if (r.days === null || r.days === undefined) continue
+    if (r.days >= 0 && r.status === 'late') {
+      throw new Error(`due status contradicts the date in ${where}: ${r.who || r.title} due ${r.due} in ${r.days} days but marked late`)
+    }
+    if (r.days < 0 && r.status !== 'late') {
+      throw new Error(`overdue row not marked late in ${where}: ${r.who || r.title} due ${r.due}`)
+    }
+  }
+}

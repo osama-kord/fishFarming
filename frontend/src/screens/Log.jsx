@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react'
+import Icon from '../components/Icon'
+import { Card, SectionHead, EmptyState } from '../components/ui'
+import { Num, Money, money, arDate, Counted, NOUN } from '../lib/format'
+import { bootstrap } from '../lib/api'
+
+const KINDS = [
+  { key: 'all', label: 'الكل' },
+  { key: 'sale', label: 'بيع' },
+  { key: 'feed', label: 'علف' },
+  { key: 'expense', label: 'مصروف' },
+  { key: 'loss', label: 'كارثة' },
+]
+const unitFor = (e) => (/سولار|ديزل|وقود|بنزين/.test(`${e.title} ${e.category || ''}`) ? 'لتر' : 'كجم')
+const ICON = { sale: 'fish', feed: 'sack', expense: 'receipt', loss: 'alert', stock: 'download', sample: 'scale' }
+const TONE = { sale: 'text-green bg-green-soft', feed: 'text-deep bg-gold-soft', expense: 'text-ink-2 bg-paper-2', loss: 'text-clay bg-clay-soft' }
+
+export default function Log() {
+  const [d, setD] = useState(null)
+  const [k, setK] = useState('all')
+  useEffect(() => { bootstrap().then(setD) }, [])
+  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const rows = d.entries.filter((e) => k === 'all' || e.kind === k)
+
+  return (
+    <div className="fade-up">
+      <div className="tab-fade mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1 no-scrollbar">
+        {KINDS.map((x) => (
+          <button key={x.key} type="button" onClick={() => setK(x.key)}
+            className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[12px] font-bold ${
+              k === x.key ? 'border-deep bg-deep text-white' : 'border-line bg-surface text-ink-2'}`}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+
+      <SectionHead title="حركات الدورة" note={<Counted n={rows.length} forms={NOUN.entry} />} />
+      {rows.length === 0 ? (
+        <EmptyState title="مفيش حركات بالفلتر ده" line="جرّب نوع تاني، أو سجّل أول حركة على الدورة." action="سجّل حركة" />
+      ) : (
+        <div className="px-5">
+          <Card className="divide-y divide-line-2 px-4">
+            {rows.map((e) => (
+              <div key={e.id} className="flex items-center gap-3 py-3">
+                <div className={`grid h-9 w-9 flex-none place-items-center rounded-xl ${TONE[e.kind] || TONE.expense}`}>
+                  <Icon name={ICON[e.kind] || 'receipt'} size={16} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-extrabold">{e.title}</p>
+                  <p className="text-[11px] font-semibold text-ink-3">
+                    <Num>{arDate(e.date)}</Num>
+                    {e.kg ? <> · <Num>{money(e.kg)}</Num> {unitFor(e)}</> : null}
+                    {e.unit_price ? <> × <Num>{money(e.unit_price)}</Num></> : null}
+                    {e.credit ? ' · آجل' : ''}
+                  </p>
+                </div>
+                <div className={`text-[14px] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
+                  <Money value={e.amount} currency="" />
+                </div>
+              </div>
+            ))}
+          </Card>
+        </div>
+      )}
+    </div>
+  )
+}

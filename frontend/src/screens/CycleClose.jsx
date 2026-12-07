@@ -1,0 +1,158 @@
+import { useEffect, useState } from 'react'
+import Icon from '../components/Icon'
+import { Card, SectionHead, Pill, showToast } from '../components/ui'
+import { Num, Money, money, one } from '../lib/format'
+import { bootstrap } from '../lib/api'
+
+export default function CycleClose() {
+  const [d, setD] = useState(null)
+  useEffect(() => { bootstrap().then(setD) }, [])
+  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const { closed, costBreakdown } = d
+  const costShare = Math.round((closed.costPerKg / closed.avgPrice) * 100)
+
+  return (
+    <div className="pb-40">
+      <div className="sticky top-[65px] z-20 flex items-center gap-2 border-b border-line/70 bg-paper/92 px-5 py-2.5 backdrop-blur">
+        <button type="button" aria-label="رجوع" className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface">
+          <Icon name="back" size={17} className="-scale-x-100" />
+        </button>
+        <div className="min-w-0">
+          <p className="text-[14.5px] font-extrabold leading-5">التقفيل · حوض ١</p>
+          <p className="text-[11px] font-semibold text-ink-3">دورة بلطي مارس · قفلت 12 يوليو</p>
+        </div>
+        <button type="button" aria-label="مشاركة" onClick={() => showToast('اتجهز التقرير للمشاركة')}
+          className="ms-auto grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-2">
+          <Icon name="share" size={16} />
+        </button>
+      </div>
+
+      {/* verdict */}
+      <div className="mt-3 px-5">
+        <div className="relative overflow-hidden rounded-[22px] bg-gradient-to-bl from-deep to-deep-2 p-[18px] text-white">
+          <div className="pointer-events-none absolute -start-12 -top-20 h-56 w-56 rounded-full"
+            style={{ background: 'radial-gradient(circle, rgba(201,166,90,.2), rgba(201,166,90,0) 70%)' }} />
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-bold text-gold">الدورة كسبت</span>
+            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10.5px] font-bold text-white/80">
+              <Num>{money(closed.kgSold)}</Num> كجم خرجت
+            </span>
+          </div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <b className="money text-[42px] font-black leading-[48px]">{money(closed.profit)}</b>
+            <span className="text-[15px] font-semibold text-white/70">جنيه</span>
+          </div>
+          <p className="text-[12.5px] font-semibold text-white/75">
+            كل كيلو طلع بـ <Num>{one(closed.costPerKg)}</Num> جنيه واتبيع بـ <Num>{one(closed.avgPrice)}</Num> جنيه
+          </p>
+        </div>
+      </div>
+
+      {/* cost vs price */}
+      <div className="mt-2.5 px-5">
+        <Card className="p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[11.5px] font-semibold text-ink-3">تكلفة الكيلو</div>
+              <div className="text-[21px] font-extrabold leading-7"><Num>{one(closed.costPerKg)}</Num> <span className="text-[13px] font-semibold text-ink-3">جنيه</span></div>
+            </div>
+            <div className="text-end">
+              <div className="text-[11.5px] font-semibold text-ink-3">اتبيع بـ</div>
+              <div className="text-[21px] font-extrabold leading-7"><Num>{one(closed.avgPrice)}</Num> <span className="text-[13px] font-semibold text-ink-3">جنيه</span></div>
+            </div>
+          </div>
+          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-gold-soft">
+            <i className="h-full rounded-s-full bg-green" style={{ width: `${costShare}%` }} />
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[10.5px] font-bold text-ink-3">
+            <span>التكلفة <Num>{costShare}%</Num> من سعر البيع</span>
+            <span className="rounded-full bg-green-soft px-2 py-0.5 text-[10.5px] font-bold text-green">
+              ربح <Num>{one(closed.avgPrice - closed.costPerKg)}</Num> جنيه في الكيلو
+            </span>
+          </div>
+        </Card>
+      </div>
+
+      {/* four tiles */}
+      <div className="mt-2.5 grid grid-cols-2 gap-2 px-5">
+        {[
+          ['التكلفة الكلية', closed.cost, 'جنيه'],
+          ['المبيعات', closed.revenue, 'جنيه'],
+          ['كيلو خرج للبيع', closed.kgSold, 'كجم'],
+          ['علف لكل كيلو سمك', closed.fcr, 'كجم'],
+        ].map(([l, v, u]) => (
+          <Card key={l} className="p-3.5">
+            <div className="text-[11.5px] font-semibold text-ink-3">{l}</div>
+            <div className="mt-0.5 text-[19px] font-extrabold"><Money value={v} currency={u} /></div>
+          </Card>
+        ))}
+      </div>
+
+      {/* where the money went */}
+      <SectionHead title="التكلفة راحت فين" note={`${costBreakdown.length} بنود`} />
+      <div className="px-5">
+        <Card className="divide-y divide-line-2 px-4">
+          {costBreakdown.map((c) => {
+            const pct = Math.round((c.amount / closed.cost) * 100)
+            return (
+              <div key={c.key} className="py-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[13px] font-bold">{c.label}</span>
+                  <span className="flex items-baseline gap-2">
+                    <span className="text-[13px] font-extrabold"><Money value={c.amount} /></span>
+                    <span className="w-8 text-end text-[10.5px] font-bold text-ink-3"><Num>{pct}%</Num></span>
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line-2">
+                  <i className="block h-full rounded-full" style={{ width: `${pct}%`, background: c.color }} />
+                </div>
+              </div>
+            )
+          })}
+        </Card>
+      </div>
+
+      {/* partner settlement preview */}
+      <SectionHead title="حساب الشريك" note="بالنص" />
+      <div className="px-5">
+        <Card className="p-4">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-sky-soft text-sky"><Icon name="user" size={17} /></div>
+            <div className="min-w-0">
+              <p className="text-[13.5px] font-extrabold">حساب الشريك</p>
+              <p className="text-[11px] font-semibold text-ink-3">بالنص من الربح بعد خصم كل المصاريف</p>
+            </div>
+            <Pill tone="sky"><Num>50%</Num> / <Num>50%</Num></Pill>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-2 pt-3">
+            <div>
+              <div className="text-[11px] font-semibold text-ink-3">نصيبك</div>
+              <div className="text-[17px] font-extrabold text-green"><Money value={Math.round(closed.profit / 2)} /></div>
+            </div>
+            <div className="border-s border-line-2 ps-3">
+              <div className="text-[11px] font-semibold text-ink-3">نصيب الشريك</div>
+              <div className="text-[17px] font-extrabold"><Money value={Math.round(closed.profit / 2)} /></div>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-4 px-5 text-[11px] font-semibold leading-5 text-ink-3">
+        الأرقام محسوبة من <Num>31</Num> حركة مسجّلة على الدورة. أي تعديل بيتحفظ ويتحسب على طول.
+      </div>
+
+      {/* sticky actions */}
+      <div className="no-print fixed inset-x-0 bottom-[62px] z-30 mx-auto flex w-full max-w-[430px] gap-2 border-t border-line bg-paper/96 px-5 py-3 backdrop-blur"
+        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+        <button type="button" onClick={() => showToast('التقرير جاهز للمشاركة')}
+          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
+          <Icon name="share" size={16} className="text-gold" /> شارك التقرير
+        </button>
+        <button type="button" onClick={() => showToast('اتنزّل PDF')}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[13px] font-bold text-ink-2">
+          <Icon name="download" size={16} /> PDF
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,29 @@
+import { useState } from 'react'
+import AppShell from './components/AppShell'
+import Home from './screens/Home'
+import CycleClose from './screens/CycleClose'
+import Log from './screens/Log'
+import Ponds from './screens/Ponds'
+import Machines from './screens/Machines'
+import Incidents from './screens/Incidents'
+import Money from './screens/Money'
+import Obligations from './screens/Obligations'
+import BreakEven from './screens/BreakEven'
+import Reports from './screens/Reports'
+import Partner from './screens/Partner'
+
+const SCREENS = {
+  home: Home, log: Log, close: CycleClose, ponds: Ponds,
+  machines: Machines, incidents: Incidents, money: Money,
+  dues: Obligations, breakeven: BreakEven, reports: Reports, partner: Partner,
+}
+
+export default function App() {
+  const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'home')
+  const Screen = SCREENS[tab] || Home
+  return (
+    <AppShell tab={tab} onTab={setTab}>
+      <Screen onOpen={() => setTab('close')} />
+    </AppShell>
+  )
+}

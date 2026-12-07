@@ -1,0 +1,94 @@
+import { useEffect, useState } from 'react'
+import Icon from '../components/Icon'
+import { Card, SectionHead, Pill } from '../components/ui'
+import { Num, Money, money, one } from '../lib/format'
+import { bootstrap } from '../lib/api'
+
+export default function BreakEven() {
+  const [d, setD] = useState(null)
+  useEffect(() => { bootstrap().then(setD) }, [])
+  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const b = d.breakEven
+  const price = Math.round(b.price * 100) / 100
+
+  return (
+    <div>
+      <SectionHead title="نقطة التعادل" note="على الدورة اللي قفلت" />
+      <div className="px-5">
+        <Card className="p-4">
+          <div className="text-[11.5px] font-semibold text-ink-3">أقل سعر تبيع بيه وتطلع بلا خسارة</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <b className="money text-[34px] font-black">{one(b.costPerKg)}</b>
+            <span className="text-[13px] font-semibold text-ink-3">جنيه للكيلو</span>
+          </div>
+          <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+            أي كيلو بتبيعه تحت الرقم ده بيخصم من ربحك، وفوقه بيضيف.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-2 pt-3">
+            <div>
+              <div className="text-[11px] font-semibold text-ink-3">الكيلو اللي لازم تبيعه</div>
+              <div className="text-[16px] font-extrabold"><Money value={b.breakEvenKg} currency="كجم" /></div>
+            </div>
+            <div className="border-s border-line-2 ps-3">
+              <div className="text-[11px] font-semibold text-ink-3">بسعر النهاردة</div>
+              <div className="text-[16px] font-extrabold"><Num>{one(b.price)}</Num> <span className="text-[12px] font-semibold text-ink-3">جنيه</span></div>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <SectionHead title="التكلفة ثابتة ومتغيرة" note="من 411,380" />
+      <div className="px-5">
+        <Card className="p-4">
+          <div className="flex h-2.5 overflow-hidden rounded-full bg-line-2">
+            <i className="h-full bg-deep" style={{ width: `${Math.round((b.fixed / b.cost) * 100)}%` }} />
+            <i className="h-full bg-green" style={{ width: `${100 - Math.round((b.fixed / b.cost) * 100)}%` }} />
+          </div>
+          <div className="mt-2.5 flex justify-between">
+            <div>
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-3">
+                <i className="h-1.5 w-1.5 rounded-sm bg-deep" /> ثابتة (إيجار، رخص، أقساط)
+              </div>
+              <div className="text-[14px] font-extrabold"><Money value={b.fixed} /></div>
+            </div>
+            <div className="text-end">
+              <div className="flex items-center justify-end gap-1.5 text-[11px] font-semibold text-ink-3">
+                <i className="h-1.5 w-1.5 rounded-sm bg-green" /> متغيرة (علف، سولار، عمالة)
+              </div>
+              <div className="text-[14px] font-extrabold"><Money value={b.variable} /></div>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <SectionHead title="لو السعر اتحرك" note="نفس الـ 7,200 كجم" />
+      <div className="px-5">
+        <Card className="divide-y divide-line-2 px-4">
+          {b.scenarios.map((s) => {
+            const up = s.profit >= 0
+            return (
+              <div key={s.price} className="flex items-center justify-between py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-[13px] font-bold">لو بعت بـ <Num>{s.price}</Num></span>
+                  {s.price === Math.round(b.price) ? <Pill tone="sky">النهاردة</Pill> : null}
+                </div>
+                <span className={`text-[14px] font-extrabold ${up ? 'text-green' : 'text-clay'}`}>
+                  <Money value={Math.abs(s.profit)} currency="" /> {up ? 'ربح' : 'خسارة'}
+                </span>
+              </div>
+            )
+          })}
+        </Card>
+      </div>
+
+      <div className="mt-3 px-5 pb-2">
+        <Card className="flex items-start gap-2.5 bg-green-soft/50 p-3.5">
+          <Icon name="chart" size={17} className="mt-0.5 text-green" />
+          <p className="text-[11.5px] font-semibold leading-6 text-ink-2">
+            لو عايز تكسب <Num>20,000</Num> جنيه على الدورة دي، لازم تبيع الكيلو بـ <Num>{b.forTarget.price}</Num> جنيه على الأقل.
+          </p>
+        </Card>
+      </div>
+    </div>
+  )
+}

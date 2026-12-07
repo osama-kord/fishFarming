@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react'
+import Icon from '../components/Icon'
+import { Card, SectionHead, Pill, EmptyState, showToast, openSheet } from '../components/ui'
+import { Num, Money, money, one, Counted, NOUN } from '../lib/format'
+import { bootstrap, addPond } from '../lib/api'
+
+export default function Ponds() {
+  const [d, setD] = useState(null)
+  useEffect(() => { bootstrap().then(setD) }, [])
+  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+
+  const addNewPond = async () => {
+    const r = await openSheet({
+      title: 'أضف حوض',
+      fields: [
+        { name: 'name', label: 'اسم الحوض', required: true, placeholder: 'حوض ٣' },
+        { name: 'feddan', label: 'المساحة (فدان)', type: 'number', required: true },
+        { name: 'species', label: 'النوع', placeholder: 'بلطي + بوري' },
+      ],
+      submitLabel: 'احفظ',
+      onSubmit: async (v) => { await addPond({ name: v.name, feddan: +v.feddan, species: v.species }); return v },
+    })
+    if (r) { showToast('اتضاف الحوض'); const fresh = await bootstrap(); setD(fresh) }
+  }
+  return (
+    <div className="fade-up">
+      <SectionHead title="الأحواض" note={<><Counted n={d.ponds.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan} forms={NOUN.feddan} /></>} />
+      <div className="grid gap-2.5 px-5">
+        {d.ponds.map((p, i) => (
+          <Card key={p.id} className="p-4">
+            <div className="flex items-center gap-2">
+              <div className="grid h-9 w-9 place-items-center rounded-xl bg-green-soft text-green"><Icon name="pond" size={17} /></div>
+              <div>
+                <p className="text-[14px] font-extrabold">{p.name}</p>
+                <p className="text-[11px] font-semibold text-ink-3">{p.feddan} فدان · {p.species}</p>
+              </div>
+              <div className="ms-auto">{p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>}</div>
+            </div>
+            <div className="mt-3 flex gap-4 border-t border-line-2 pt-3">
+              {(i === 0
+                ? [['الربح', d.closed.profit, 'جنيه'], ['تكلفة الكيلو', one(d.closed.costPerKg), ''], ['خرج', d.closed.kgSold, 'كجم']]
+                : [['صرفت', d.running.cost, 'جنيه'], ['في الحوض', d.running.inPondKg, 'كجم'], ['اليوم', d.running.day, '']]
+              ).map(([l, v, u]) => (
+                <div key={l} className="min-w-0">
+                  <div className="text-[11px] font-semibold text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-[14px] font-extrabold">
+                    <Money value={v} currency={u} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        ))}
+      </div>
+      <div className="mt-3 px-5">
+        <button type="button" onClick={addNewPond} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[13px] font-bold text-ink-2">
+          <Icon name="plus" size={16} /> أضف حوض
+        </button>
+      </div>
+    </div>
+  )
+}

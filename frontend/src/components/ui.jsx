@@ -1,0 +1,225 @@
+import { useEffect, useRef, useState } from 'react'
+import { Num, Money } from '../lib/format'
+import Icon from './Icon'
+
+/* ── surfaces ─────────────────────────────────────────────── */
+export function Card({ children, className = '', as: Tag = 'div', ...rest }) {
+  return (
+    <Tag className={`rounded-2xl border border-line bg-surface ${className}`} {...rest}>
+      {children}
+    </Tag>
+  )
+}
+
+export function SectionHead({ title, note, action, onAction }) {
+  return (
+    <div className="mt-4 mb-2 flex items-baseline justify-between px-5">
+      <h2 className="text-[17px] font-extrabold tracking-tight">{title}</h2>
+      <div className="flex items-center gap-2">
+        {note ? <span className="text-[11.5px] font-semibold text-ink-3">{note}</span> : null}
+        {action ? (
+          <button type="button" onClick={onAction} className="text-[12px] font-bold text-green">
+            {action}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export function Stat({ label, value, unit, sub, tone = '', size = 'md', className = '' }) {
+  const sizes = { md: 'text-[19px]', lg: 'text-[22px]', sm: 'text-[15px]' }
+  return (
+    <div className={className}>
+      <div className="text-[11.5px] font-semibold text-ink-3">{label}</div>
+      <div className={`mt-0.5 font-extrabold ${sizes[size]} ${tone}`}>
+        <Money value={value} currency={unit} />
+      </div>
+      {sub ? <div className="mt-0.5 text-[11.5px] font-semibold text-ink-3">{sub}</div> : null}
+    </div>
+  )
+}
+
+export function Pill({ children, tone = 'neutral' }) {
+  const tones = {
+    neutral: 'bg-paper-2 text-ink-2',
+    green: 'bg-green-soft text-green',
+    clay: 'bg-clay-soft text-clay',
+    gold: 'bg-gold-soft text-gold',
+    sky: 'bg-sky-soft text-sky',
+  }
+  return <span className={`rounded-full px-2.5 py-[3px] text-[11px] font-bold ${tones[tone]}`}>{children}</span>
+}
+
+export function Bar({ parts, height = 6 }) {
+  const total = parts.reduce((s, p) => s + p.value, 0) || 1
+  return (
+    <div className="flex overflow-hidden rounded-full bg-line-2" style={{ height }}>
+      {parts.map((p) => (
+        <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />
+      ))}
+    </div>
+  )
+}
+
+export function EmptyState({ icon = 'pond', title, line, action, onAction }) {
+  return (
+    <div className="mx-5 rounded-2xl border border-dashed border-line bg-surface px-6 py-9 text-center">
+      <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-green-soft text-green">
+        <Icon name={icon} size={22} />
+      </div>
+      <p className="mt-3 text-[15px] font-extrabold">{title}</p>
+      {line ? <p className="mt-1 text-[12.5px] font-semibold leading-6 text-ink-3">{line}</p> : null}
+      {action ? (
+        <button type="button" onClick={onAction}
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-deep px-4 text-[13px] font-bold text-white">
+          <Icon name="plus" size={16} /> {action}
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+/* ── toasts ───────────────────────────────────────────────── */
+let pushToast = null
+let seq = 0
+export function showToast(message, type = 'success') {
+  if (pushToast) pushToast({ id: (seq += 1), message, type })
+}
+
+export function ToastHost() {
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    pushToast = (t) => {
+      setItems((l) => [...l, t])
+      setTimeout(() => setItems((l) => l.filter((x) => x.id !== t.id)), t.type === 'error' ? 5000 : 3200)
+    }
+    return () => { pushToast = null }
+  }, [])
+  if (!items.length) return null
+  return (
+    <div role="status" aria-live="polite"
+      className="no-print pointer-events-none fixed inset-x-0 top-3 z-[90] flex flex-col items-center gap-2 px-4">
+      {items.map((t) => (
+        <div key={t.id}
+          className={`toast-in pointer-events-auto flex max-w-sm items-start gap-2 rounded-2xl px-4 py-3 text-[13px] font-bold text-white shadow-2xl ${t.type === 'error' ? 'bg-clay' : 'bg-deep'}`}>
+          <Icon name={t.type === 'error' ? 'alert' : 'check'} size={16} className={t.type === 'error' ? '' : 'text-gold'} />
+          <span>{t.message}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* ── sheets: a promise, not a component tree ───────────────── */
+let showSheet = null
+export function openSheet(spec) {
+  return new Promise((resolve) => {
+    if (!showSheet) { resolve(null); return }
+    showSheet({ ...spec, resolve })
+  })
+}
+export async function askConfirm(message, { title = 'تأكيد', danger = false, confirmLabel = 'تأكيد' } = {}) {
+  const r = await openSheet({ title, description: message, fields: [], tone: danger ? 'danger' : 'primary', submitLabel: confirmLabel, onSubmit: async () => true })
+  return r === true
+}
+
+const field = 'w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[15px] font-semibold text-ink outline-none focus:border-gold'
+
+export function SheetHost() {
+  const [spec, setSpec] = useState(null)
+  const [values, setValues] = useState({})
+  const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+  const panel = useRef(null)
+
+  useEffect(() => {
+    showSheet = (next) => {
+      const init = {}
+      for (const f of next.fields || []) init[f.name] = f.defaultValue ?? ''
+      setValues(init); setErrors({}); setBusy(false); setSpec(next)
+    }
+    return () => { showSheet = null }
+  }, [])
+
+  useEffect(() => {
+    if (!spec) return undefined
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e) => { if (e.key === 'Escape' && !busy) close(null) }
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
+  })
+
+  const close = (result) => { if (!spec) return; spec.resolve(result); setSpec(null) }
+
+  if (!spec) return null
+  const danger = spec.tone === 'danger'
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    const errs = {}
+    for (const f of spec.fields || []) if (f.required && !String(values[f.name] ?? '').trim()) errs[f.name] = 'الحقل ده مطلوب'
+    if (Object.keys(errs).length) { setErrors(errs); return }
+    setBusy(true)
+    try {
+      const out = await spec.onSubmit(values)
+      setSpec(null); spec.resolve(out ?? true)
+    } catch (err) {
+      if (err && err.fieldErrors) setErrors(err.fieldErrors)
+      else showToast(err?.message || 'حصلت مشكلة', 'error')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4" onClick={() => !busy && close(null)}>
+      <form ref={panel} onSubmit={submit} noValidate onClick={(e) => e.stopPropagation()}
+        className="sheet-panel max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-2xl sm:max-w-md sm:rounded-2xl"
+        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
+        <h3 className="text-[17px] font-extrabold">{spec.title}</h3>
+        {spec.description ? <p className="mt-1.5 text-[13px] font-semibold leading-6 text-ink-2">{spec.description}</p> : null}
+        {(spec.fields || []).length ? (
+          <div className="mt-4 grid gap-3">
+            {spec.fields.map((f) => (
+              <div key={f.name}>
+                <label htmlFor={`s-${f.name}`} className="mb-1 block text-[12.5px] font-bold text-ink-2">{f.label}</label>
+                {f.type === 'select' ? (
+                  <select id={`s-${f.name}`} name={f.name} value={values[f.name] ?? ''}
+                    onChange={(e) => { setValues({ ...values, [f.name]: e.target.value }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }) }}
+                    className={`${field} ${errors[f.name] ? 'border-clay' : ''}`}>
+                    {(f.options || []).map((o) => {
+                      const val = typeof o === 'string' ? o : o.value
+                      const lab = typeof o === 'string' ? o : o.label
+                      return <option key={val} value={val}>{lab}</option>
+                    })}
+                  </select>
+                ) : (
+                  <input id={`s-${f.name}`} name={f.name} value={values[f.name] ?? ''} placeholder={f.placeholder}
+                    type={f.type === 'date' ? 'date' : 'text'}
+                    inputMode={f.type === 'number' ? 'decimal' : undefined}
+                    dir={f.type === 'number' || f.type === 'date' ? 'ltr' : undefined}
+                    onChange={(e) => { setValues({ ...values, [f.name]: e.target.value }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }) }}
+                    aria-invalid={errors[f.name] ? 'true' : undefined}
+                    className={`${field} ${errors[f.name] ? 'border-clay' : ''}`} />
+                )}
+                {f.hint && !errors[f.name] ? <p className="mt-1 text-[11.5px] font-semibold text-ink-3">{f.hint}</p> : null}
+                {errors[f.name] ? <p className="mt-1 text-[11.5px] font-bold text-clay">{errors[f.name]}</p> : null}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" disabled={busy} onClick={() => close(null)}
+            className="min-h-11 rounded-xl border border-line px-5 text-[13px] font-bold text-ink-2 disabled:opacity-50">إلغاء</button>
+          <button type="submit" disabled={busy}
+            className={`min-h-11 rounded-xl px-5 text-[13px] font-extrabold text-white disabled:opacity-60 ${danger ? 'bg-clay' : 'bg-deep'}`}>
+            {busy ? '…' : spec.submitLabel || 'تأكيد'}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}

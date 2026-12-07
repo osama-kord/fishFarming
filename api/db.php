@@ -1,0 +1,176 @@
+<?php
+require_once __DIR__ . '/config.php';
+
+function ff_config(): array { static $c = null; return $c ??= require __DIR__ . '/config.php'; }
+
+function ff_db(): PDO {
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $c = ff_config();
+    if ($c['driver'] === 'mysql') {
+        $dsn = "mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset=utf8mb4";
+        $pdo = new PDO($dsn, $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    } else {
+        $dir = dirname($c['sqlite']);
+        if (!is_dir($dir)) mkdir($dir, 0775, true);
+        $pdo = new PDO('sqlite:' . $c['sqlite'], null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $pdo->exec('PRAGMA foreign_keys = ON');
+    }
+    ff_migrate($pdo, $c['driver']);
+    return $pdo;
+}
+
+function ff_migrate(PDO $pdo, string $driver): void {
+    $id = $driver === 'mysql' ? 'INT AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    $tables = [
+        "CREATE TABLE IF NOT EXISTS users (
+            id $id,
+            username VARCHAR(64) NOT NULL UNIQUE,
+            pass_hash VARCHAR(255) NOT NULL,
+            display_name VARCHAR(120) NOT NULL DEFAULT '',
+            role VARCHAR(20) NOT NULL DEFAULT 'owner',
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS sessions (
+            token VARCHAR(64) PRIMARY KEY,
+            user_id INT NOT NULL,
+            created_at VARCHAR(32) NOT NULL,
+            expires_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS farms (
+            id $id,
+            name VARCHAR(120) NOT NULL,
+            place VARCHAR(120) NOT NULL DEFAULT '',
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS ponds (
+            id $id,
+            farm_id INT NOT NULL,
+            name VARCHAR(120) NOT NULL,
+            feddan REAL NOT NULL DEFAULT 0,
+            species VARCHAR(200) NOT NULL DEFAULT '',
+            notes TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS cycles (
+            id $id,
+            farm_id INT NOT NULL,
+            pond_id INT NOT NULL,
+            name VARCHAR(120) NOT NULL,
+            start_date VARCHAR(10) NOT NULL,
+            end_date VARCHAR(10),
+            status VARCHAR(20) NOT NULL DEFAULT 'running',
+            stocked_count INT NOT NULL DEFAULT 0,
+            last_sample_date VARCHAR(10),
+            last_sample_weight_g REAL,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS entries (
+            id $id,
+            cycle_id INT NOT NULL,
+            kind VARCHAR(20) NOT NULL,
+            category VARCHAR(60) NOT NULL DEFAULT '',
+            title VARCHAR(200) NOT NULL DEFAULT '',
+            amount REAL NOT NULL DEFAULT 0,
+            kg REAL,
+            unit_price REAL,
+            fish_count INT,
+            credit INT NOT NULL DEFAULT 0,
+            note TEXT,
+            entry_date VARCHAR(10) NOT NULL,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS obligations (
+            id $id,
+            farm_id INT NOT NULL,
+            title VARCHAR(160) NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            due_date VARCHAR(10) NOT NULL,
+            lead_days INT NOT NULL DEFAULT 60,
+            paid INT NOT NULL DEFAULT 0,
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS machines (
+            id $id,
+            farm_id INT NOT NULL,
+            name VARCHAR(120) NOT NULL,
+            pond_id INT,
+            hp REAL NOT NULL DEFAULT 0,
+            kind VARCHAR(40) NOT NULL DEFAULT 'motor',
+            hours REAL NOT NULL DEFAULT 0,
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS fuel_logs (
+            id $id,
+            machine_id INT NOT NULL,
+            liters REAL NOT NULL DEFAULT 0,
+            price_per_liter REAL NOT NULL DEFAULT 0,
+            amount REAL NOT NULL DEFAULT 0,
+            hours REAL NOT NULL DEFAULT 0,
+            entry_date VARCHAR(10) NOT NULL,
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS services (
+            id $id,
+            machine_id INT NOT NULL,
+            kind VARCHAR(20) NOT NULL DEFAULT 'service',
+            amount REAL NOT NULL DEFAULT 0,
+            entry_date VARCHAR(10) NOT NULL,
+            next_due VARCHAR(10),
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS incidents (
+            id $id,
+            farm_id INT NOT NULL,
+            cycle_id INT,
+            kind VARCHAR(40) NOT NULL DEFAULT '',
+            title VARCHAR(160) NOT NULL,
+            value REAL NOT NULL DEFAULT 0,
+            detail TEXT,
+            entry_date VARCHAR(10) NOT NULL,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS receivables (
+            id $id,
+            farm_id INT NOT NULL,
+            who VARCHAR(160) NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            paid_amount REAL NOT NULL DEFAULT 0,
+            due_date VARCHAR(10),
+            cycle_id INT,
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS payables (
+            id $id,
+            farm_id INT NOT NULL,
+            who VARCHAR(160) NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            paid_amount REAL NOT NULL DEFAULT 0,
+            due_date VARCHAR(10),
+            cycle_id INT,
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS partners (
+            id $id,
+            farm_id INT NOT NULL,
+            name VARCHAR(160) NOT NULL,
+            share_pct REAL NOT NULL DEFAULT 50,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS settlements (
+            id $id,
+            cycle_id INT NOT NULL,
+            partner_id INT NOT NULL,
+            advances REAL NOT NULL DEFAULT 0,
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+    ];
+    foreach ($tables as $sql) $pdo->exec($sql);
+}

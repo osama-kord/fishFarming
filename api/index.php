@@ -1,0 +1,401 @@
+<?php
+require_once __DIR__ . '/lib.php';
+require_once __DIR__ . '/lib2.php';
+
+$c = ff_config();
+if ($c['allowed_origin'] !== '') {
+    header('Access-Control-Allow-Origin: ' . $c['allowed_origin']);
+    header('Access-Control-Allow-Credentials: true');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization');
+    header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204); exit; }
+
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$path = preg_replace('#^/index\.php#', '', $path);
+$path = '/' . trim($path, '/');
+$parts = $path === '/' ? [] : explode('/', trim($path, '/'));
+if ($parts && $parts[0] === 'api') array_shift($parts);
+$r = $parts[0] ?? '';
+$id = isset($parts[1]) ? (int)$parts[1] : null;
+
+$pdo = ff_db();
+
+if ($r === 'health') ff_json(['ok' => true, 'time' => ff_now(), 'driver' => $c['driver']]);
+
+if ($r === 'login' && $method === 'POST') {
+    $b = ff_body();
+    $username = trim((string)($b['username'] ?? ''));
+    $password = (string)($b['password'] ?? '');
+    $st = $pdo->prepare('SELECT * FROM users WHERE username = ?');
+    $st->execute([$username]);
+    $u = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$u || !password_verify($password, $u['pass_hash'])) {
+        usleep(300000);
+        ff_fail('اسم المستخدم أو كلمة السر غلط', 401);
+    }
+    $token = bin2hex(random_bytes(24));
+    $exp = gmdate('c', time() + 60 * 60 * 24 * 30);
+    $pdo->prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?,?,?,?)')
+        ->execute([$token, $u['id'], ff_now(), $exp]);
+    setcookie('ff_token', $token, [
+        'expires' => time() + 60 * 60 * 24 * 30,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => (($_SERVER['HTTPS'] ?? '') === 'on'),
+    ]);
+    ff_json(['token' => $token, 'user' => ['id' => (int)$u['id'], 'username' => $u['username'], 'display_name' => $u['display_name'], 'role' => $u['role']]]);
+}
+
+if ($r === 'logout' && $method === 'POST') {
+    $t = ff_token_from_request();
+    if ($t) $pdo->prepare('DELETE FROM sessions WHERE token = ?')->execute([$t]);
+    setcookie('ff_token', '', ['expires' => time() - 3600, 'path' => '/']);
+    ff_json(['ok' => true]);
+}
+
+if ($r === 'me') {
+    ff_json(['user' => ff_require_user()]);
+}
+
+if ($r === 'bootstrap') {
+    ff_require_user();
+    $farm = $pdo->query('SELECT * FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    if (!$farm) ff_json(['farm' => null, 'ponds' => [], 'cycles' => [], 'obligations' => []]);
+    $ponds = $pdo->prepare('SELECT * FROM ponds WHERE farm_id = ? ORDER BY id');
+    $ponds->execute([$farm['id']]);
+    $cycles = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? ORDER BY id');
+    $cycles->execute([$farm['id']]);
+    $obs = $pdo->prepare('SELECT * FROM obligations WHERE farm_id = ? ORDER BY due_date');
+    $obs->execute([$farm['id']]);
+    $cyclesOut = [];
+    $closed = null;
+    foreach ($cycles->fetchAll(PDO::FETCH_ASSOC) as $cy) {
+        $payload = ff_cycle_payload($cy);
+        $cyclesOut[] = $payload;
+        if ($cy['status'] === 'closed') $closed = $payload;
+    }
+    $obligations = $obs->fetchAll(PDO::FETCH_ASSOC);
+    ff_json(array_merge([
+        'farm' => $farm,
+        'ponds' => $ponds->fetchAll(PDO::FETCH_ASSOC),
+        'cycles' => $cyclesOut,
+        'closedCycleId' => $closed['cycle']['id'] ?? null,
+        'obligations' => $obligations,
+        'species' => ['بلطي', 'طوبار', 'بوري', 'دنيس', 'لوت (قاروص بحري)', 'قاروص'],
+    ], ff_extra($pdo, (int)$farm['id'], $closed)));
+}
+
+if ($r === 'cycles' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $farm = $pdo->query('SELECT * FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    if (!$farm) ff_fail('مفيش مزرعة');
+    $pondId = (int)($b['pond_id'] ?? 0);
+    if (!$pondId) ff_fail('اختار الحوض');
+    $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, name, start_date, status, stocked_count, created_at) VALUES (?,?,?,?,?,?,?)');
+    $st->execute([$farm['id'], $pondId, $b['name'] ?? 'دورة جديدة', $b['start_date'] ?? date('Y-m-d'), 'running', (int)($b['stocked_count'] ?? 0), ff_now()]);
+    $newId = (int)$pdo->lastInsertId();
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
+    $st->execute([$newId]);
+    ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)), 201);
+}
+
+if ($r === 'cycles' && $id) {
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
+    $st->execute([$id]);
+    $cycle = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$cycle) ff_fail('الدورة مش موجودة', 404);
+    if ($method === 'GET') ff_json(ff_cycle_payload($cycle));
+    ff_require_user();
+    $b = ff_body();
+    $status = $b['status'] ?? $cycle['status'];
+    $end = $b['end_date'] ?? $cycle['end_date'];
+    if ($status === 'closed' && !$end) $end = date('Y-m-d');
+    $pdo->prepare('UPDATE cycles SET status = ?, end_date = ?, stocked_count = ?, last_sample_date = ?, last_sample_weight_g = ?, name = ? WHERE id = ?')
+        ->execute([
+            $status, $end,
+            (int)($b['stocked_count'] ?? $cycle['stocked_count']),
+            $b['last_sample_date'] ?? $cycle['last_sample_date'],
+            $b['last_sample_weight_g'] ?? $cycle['last_sample_weight_g'],
+            $b['name'] ?? $cycle['name'],
+            $id,
+        ]);
+    $st->execute([$id]);
+    ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)));
+}
+
+if ($r === 'entries' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $cycleId = (int)($b['cycle_id'] ?? 0);
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
+    $st->execute([$cycleId]);
+    $cycle = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$cycle) ff_fail('الدورة مش موجودة', 404);
+    $kind = (string)($b['kind'] ?? '');
+    if (!in_array($kind, ['feed', 'expense', 'sale', 'loss', 'stock'], true)) ff_fail('نوع الحركة غلط');
+    $amount = round((float)($b['amount'] ?? 0), 2);
+    if ($amount <= 0) ff_fail('المبلغ لازم يكون أكبر من صفر');
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([
+            $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
+            $amount, isset($b['kg']) ? (float)$b['kg'] : null,
+            isset($b['unit_price']) ? (float)$b['unit_price'] : null,
+            isset($b['fish_count']) ? (int)$b['fish_count'] : null,
+            !empty($b['credit']) ? 1 : 0, $b['note'] ?? null,
+            (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
+        ]);
+    $newId = (int)$pdo->lastInsertId();
+    if ($kind === 'stock' && !empty($b['fish_count'])) {
+        $pdo->prepare('UPDATE cycles SET stocked_count = stocked_count + ? WHERE id = ?')->execute([(int)$b['fish_count'], $cycleId]);
+    }
+    $st->execute([$cycleId]);
+    $payload = ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC));
+    $payload['entry_id'] = $newId;
+    ff_json($payload, 201);
+}
+
+if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
+    ff_require_user();
+    $st = $pdo->prepare('SELECT * FROM entries WHERE id = ?');
+    $st->execute([$id]);
+    $entry = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$entry) ff_fail('الحركة مش موجودة', 404);
+    if ($method === 'DELETE') {
+        $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([$id]);
+        if ($entry['kind'] === 'stock' && $entry['fish_count']) {
+            $pdo->prepare('UPDATE cycles SET stocked_count = MAX(0, stocked_count - ?) WHERE id = ?')->execute([(int)$entry['fish_count'], $entry['cycle_id']]);
+        }
+    } else {
+        $b = ff_body();
+        $pdo->prepare('UPDATE entries SET title = ?, category = ?, amount = ?, kg = ?, unit_price = ?, fish_count = ?, credit = ?, note = ?, entry_date = ? WHERE id = ?')
+            ->execute([
+                $b['title'] ?? $entry['title'], $b['category'] ?? $entry['category'],
+                round((float)($b['amount'] ?? $entry['amount']), 2),
+                $b['kg'] ?? $entry['kg'], $b['unit_price'] ?? $entry['unit_price'],
+                $b['fish_count'] ?? $entry['fish_count'], !empty($b['credit']) ? 1 : 0,
+                $b['note'] ?? $entry['note'], $b['entry_date'] ?? $entry['entry_date'], $id,
+            ]);
+    }
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
+    $st->execute([$entry['cycle_id']]);
+    ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)));
+}
+
+if ($r === 'ponds' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $farm = $pdo->query('SELECT * FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    if (!$farm) ff_fail('مفيش مزرعة');
+    if (trim((string)($b['name'] ?? '')) === '') ff_fail('اسم الحوض مطلوب');
+    $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, created_at) VALUES (?,?,?,?,?,?)')
+        ->execute([$farm['id'], $b['name'], (float)($b['feddan'] ?? 0), (string)($b['species'] ?? ''), $b['notes'] ?? null, ff_now()]);
+    ff_json(['id' => (int)$pdo->lastInsertId()], 201);
+}
+
+if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
+    ff_require_user();
+    $b = ff_body();
+    $st = $pdo->prepare('SELECT * FROM ponds WHERE id = ?');
+    $st->execute([$id]);
+    $p = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$p) ff_fail('الحوض مش موجود', 404);
+    $pdo->prepare('UPDATE ponds SET name = ?, feddan = ?, species = ?, notes = ? WHERE id = ?')
+        ->execute([$b['name'] ?? $p['name'], $b['feddan'] ?? $p['feddan'], $b['species'] ?? $p['species'], $b['notes'] ?? $p['notes'], $id]);
+    ff_json(['ok' => true]);
+}
+
+if ($r === 'obligations' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $farm = $pdo->query('SELECT * FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    if (!$farm) ff_fail('مفيش مزرعة');
+    if (trim((string)($b['title'] ?? '')) === '' || empty($b['due_date'])) ff_fail('البيان والتاريخ مطلوبين');
+    $pdo->prepare('INSERT INTO obligations (farm_id, title, amount, due_date, lead_days, paid, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$farm['id'], $b['title'], (float)($b['amount'] ?? 0), $b['due_date'], (int)($b['lead_days'] ?? 60), !empty($b['paid']) ? 1 : 0, $b['note'] ?? null, ff_now()]);
+    ff_json(['id' => (int)$pdo->lastInsertId()], 201);
+}
+
+if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
+    ff_require_user();
+    $b = ff_body();
+    $st = $pdo->prepare('SELECT * FROM obligations WHERE id = ?');
+    $st->execute([$id]);
+    $o = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$o) ff_fail('المستحق مش موجود', 404);
+    $pdo->prepare('UPDATE obligations SET title = ?, amount = ?, due_date = ?, lead_days = ?, paid = ?, note = ? WHERE id = ?')
+        ->execute([
+            $b['title'] ?? $o['title'], $b['amount'] ?? $o['amount'], $b['due_date'] ?? $o['due_date'],
+            $b['lead_days'] ?? $o['lead_days'],
+            array_key_exists('paid', $b) ? (!empty($b['paid']) ? 1 : 0) : $o['paid'],
+            $b['note'] ?? $o['note'], $id,
+        ]);
+    ff_json(['ok' => true]);
+}
+
+
+// ---- machines, diesel, service ------------------------------------------------
+if ($r === 'machines') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if ($method === 'POST') {
+        $b = ff_body();
+        if (trim((string)($b['name'] ?? '')) === '') ff_fail('اسم الموتور مطلوب');
+        $pdo->prepare('INSERT INTO machines (farm_id, name, pond_id, hp, kind, hours, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $b['name'], !empty($b['pond_id']) ? (int)$b['pond_id'] : null,
+                (float)($b['hp'] ?? 0), (string)($b['kind'] ?? 'motor'), (float)($b['hours'] ?? 0), $b['note'] ?? null, ff_now()]);
+    }
+    ff_json(['machines' => ff_machines($pdo, $farmId)]);
+}
+
+if ($r === 'fuel' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $machineId = (int)($b['machine_id'] ?? 0);
+    $st = $pdo->prepare('SELECT * FROM machines WHERE id = ?');
+    $st->execute([$machineId]);
+    if (!$st->fetch()) ff_fail('الموتور مش موجود', 404);
+    $liters = (float)($b['liters'] ?? 0);
+    $price = (float)($b['price_per_liter'] ?? 0);
+    $amount = isset($b['amount']) ? (float)$b['amount'] : round($liters * $price, 2);
+    if ($liters <= 0) ff_fail('عدد اللترات لازم يكون أكبر من صفر');
+    $pdo->prepare('INSERT INTO fuel_logs (machine_id, liters, price_per_liter, amount, hours, entry_date, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$machineId, $liters, $price, $amount, (float)($b['hours'] ?? 0), (string)($b['entry_date'] ?? date('Y-m-d')), $b['note'] ?? null, ff_now()]);
+    ff_json(['machines' => ff_machines($pdo, ff_farm_id($pdo))], 201);
+}
+
+if ($r === 'services' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $machineId = (int)($b['machine_id'] ?? 0);
+    $st = $pdo->prepare('SELECT * FROM machines WHERE id = ?');
+    $st->execute([$machineId]);
+    if (!$st->fetch()) ff_fail('الموتور مش موجود', 404);
+    $pdo->prepare('INSERT INTO services (machine_id, kind, amount, entry_date, next_due, note, created_at) VALUES (?,?,?,?,?,?,?)')
+        ->execute([$machineId, (string)($b['kind'] ?? 'service'), (float)($b['amount'] ?? 0),
+            (string)($b['entry_date'] ?? date('Y-m-d')), $b['next_due'] ?? null, $b['note'] ?? null, ff_now()]);
+    ff_json(['machines' => ff_machines($pdo, ff_farm_id($pdo))], 201);
+}
+
+// ---- incidents ----------------------------------------------------------------
+if ($r === 'incidents') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if ($method === 'POST') {
+        $b = ff_body();
+        if (trim((string)($b['title'] ?? '')) === '') ff_fail('اكتب نوع الحادثة');
+        $value = (float)($b['value'] ?? 0);
+        $cycleId = !empty($b['cycle_id']) ? (int)$b['cycle_id'] : null;
+        $pdo->prepare('INSERT INTO incidents (farm_id, cycle_id, kind, title, value, detail, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $cycleId, (string)($b['kind'] ?? ''), $b['title'], $value, $b['detail'] ?? null,
+                (string)($b['entry_date'] ?? date('Y-m-d')), ff_now()]);
+        if ($cycleId && $value > 0) {
+            $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?)')
+                ->execute([$cycleId, 'loss', 'كارثة', $b['title'], $value, $b['detail'] ?? null, (string)($b['entry_date'] ?? date('Y-m-d')), ff_now()]);
+        }
+    }
+    ff_json(['incidents' => ff_incidents($pdo, $farmId)]);
+}
+
+// ---- receivables and payables -------------------------------------------------
+if ($r === 'receivables' || $r === 'payables') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $table = $r;
+    if ($method === 'POST' && $id === null) {
+        $b = ff_body();
+        if (trim((string)($b['who'] ?? '')) === '') ff_fail('اكتب اسم الطرف');
+        $amount = (float)($b['amount'] ?? 0);
+        if ($amount <= 0) ff_fail('المبلغ لازم يكون أكبر من صفر');
+        $pdo->prepare("INSERT INTO $table (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at) VALUES (?,?,?,?,?,?,?,?)")
+            ->execute([$farmId, $b['who'], $amount, 0, $b['due_date'] ?? null,
+                !empty($b['cycle_id']) ? (int)$b['cycle_id'] : null, $b['note'] ?? null, ff_now()]);
+    } elseif ($method === 'POST' && $id !== null) {
+        $b = ff_body();
+        $st = $pdo->prepare("SELECT * FROM $table WHERE id = ?");
+        $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$row) ff_fail('الحساب مش موجود', 404);
+        $pay = isset($b['paid_amount']) ? (float)$b['paid_amount'] : (float)$row['amount'] - (float)$row['paid_amount'];
+        $newPaid = min((float)$row['amount'], (float)$row['paid_amount'] + max(0, $pay));
+        $pdo->prepare("UPDATE $table SET paid_amount = ? WHERE id = ?")->execute([$newPaid, $id]);
+    }
+    ff_json([$table => ff_dues($pdo, $farmId, $table)]);
+}
+
+// ---- partner ------------------------------------------------------------------
+if ($r === 'partner') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? AND status = ? ORDER BY end_date DESC, id DESC LIMIT 1');
+    $st->execute([$farmId, 'closed']);
+    $cy = $st->fetch(PDO::FETCH_ASSOC);
+    $closed = $cy ? ff_cycle_payload($cy) : null;
+    if ($method === 'POST') {
+        $b = ff_body();
+        $st = $pdo->prepare('SELECT * FROM partners WHERE farm_id = ? ORDER BY id LIMIT 1');
+        $st->execute([$farmId]);
+        $p = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$p) ff_fail('مفيش شريك مسجّل', 404);
+        if (!$closed) ff_fail('مفيش دورة مقفولة', 400);
+        $pdo->prepare('INSERT INTO settlements (cycle_id, partner_id, advances, note, created_at) VALUES (?,?,?,?,?)')
+            ->execute([$closed['cycle']['id'], $p['id'], (float)($b['advances'] ?? 0), $b['note'] ?? null, ff_now()]);
+    }
+    ff_json(['partner' => ff_partner($pdo, $farmId, $closed)]);
+}
+
+// ---- reports: CSV for Excel ---------------------------------------------------
+if ($r === 'reports') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $key = $parts[1] ?? '';
+    $format = $_GET['format'] ?? 'csv';
+    $cycleId = (int)($_GET['cycle_id'] ?? 0);
+    if ($cycleId) {
+        $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
+        $st->execute([$cycleId]);
+    } else {
+        $st = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? AND status = ? ORDER BY end_date DESC, id DESC LIMIT 1');
+        $st->execute([$farmId, 'closed']);
+    }
+    $cy = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$cy) ff_fail('مفيش دورة', 404);
+    $payload = ff_cycle_payload($cy);
+    $t = $payload['totals'];
+
+    if ($key === 'cycle') {
+        $rows = [
+            ['المبيعات', $t['revenue']], ['التكلفة', $t['cost']], ['الربح', $t['profit']],
+            ['الكيلو اللي اتباع', $t['kgSold']], ['تكلفة الكيلو', $t['costPerKg']],
+            ['متوسط سعر البيع', $t['avgPrice']], ['معامل التحويل', $t['fcr']],
+            ['نافق', $t['diedCount']], ['قيمة النافق', $t['disasterCost']],
+        ];
+        ff_csv('cycle-' . $cy['id'] . '.csv', ['البيان', 'القيمة'], $rows);
+    }
+    if ($key === 'cost') {
+        $rows = [];
+        foreach ($t['byCategory'] as $c) $rows[] = [$c['category'], $c['amount'], $t['cost'] > 0 ? round($c['amount'] / $t['cost'] * 100, 1) . '%' : '0%'];
+        ff_csv('cost-' . $cy['id'] . '.csv', ['البند', 'المبلغ', 'النسبة'], $rows);
+    }
+    if ($key === 'log') {
+        $rows = [];
+        foreach ($payload['entries'] as $e) {
+            $rows[] = [$e['entry_date'], $e['title'] !== '' ? $e['title'] : $e['category'], $e['kind'] === 'sale' ? 'بيع' : 'مصروف', $e['amount'], $e['kg'] ?? '', $e['note'] ?? ''];
+        }
+        ff_csv('log-' . $cy['id'] . '.csv', ['التاريخ', 'البيان', 'النوع', 'المبلغ', 'كجم', 'ملاحظات'], $rows);
+    }
+    if ($key === 'partner') {
+        $p = ff_partner($pdo, $farmId, $payload);
+        $rows = $p ? [
+            ['الشريك', $p['name']], ['نسبته', $p['share'] . '%'], ['ربح الدورة', $p['profit']],
+            ['نصيبه', $p['his']], ['المسحوبات', $p['advances']], ['المتبقي ليه', $p['settle']],
+        ] : [['مفيش شريك مسجل', '']];
+        ff_csv('partner-' . $cy['id'] . '.csv', ['البيان', 'القيمة'], $rows);
+    }
+    ff_fail('تقرير غير معروف', 404);
+}
+
+ff_fail('not found: ' . $path, 404);

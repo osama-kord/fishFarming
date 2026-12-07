@@ -1,0 +1,201 @@
+// One data seam. Mock mode renders the design without a server; the deployed build talks to the PHP API.
+import * as fx from './fixtures'
+import { daysUntil, dueStatus, assertDues } from './format'
+
+const MOCK = import.meta.env.VITE_MOCK === '1'
+
+function withDues(list) {
+  return (list || []).map((r) => {
+    const days = r.due ? daysUntil(r.due) : null
+    return { ...r, days, status: dueStatus(days) }
+  })
+}
+
+
+// ---- adapt the PHP payload to the shapes the screens read ---------------------
+const COLORS = ['var(--color-green)', 'var(--color-ink-3)', 'var(--color-gold)', 'var(--color-sky)', 'var(--color-deep)', 'var(--color-clay)', 'var(--color-line)', 'var(--color-line)', 'var(--color-line)']
+
+function dayCount(from) {
+  if (!from) return 0
+  const a = new Date(`${from}T00:00:00`)
+  const b = new Date(`${today()}T00:00:00`)
+  return Math.max(0, Math.round((b - a) / 86400000))
+}
+
+function adapt(raw) {
+  const cycles = raw.cycles || []
+  const closed = cycles.filter((c) => c.cycle.status === 'closed').pop() || null
+  const running = cycles.filter((c) => c.cycle.status === 'running').pop() || null
+  const ponds = raw.ponds || []
+  const feddan = ponds.reduce((s, p) => s + (Number(p.feddan) || 0), 0)
+
+  const closedTotals = closed ? {
+    cost: closed.totals.cost,
+    revenue: closed.totals.revenue,
+    profit: closed.totals.profit,
+    kgSold: closed.totals.kgSold,
+    costPerKg: closed.totals.costPerKg,
+    avgPrice: closed.totals.avgPrice,
+    fcr: closed.totals.fcr,
+    diedCount: closed.totals.diedCount,
+    diedValue: closed.totals.disasterCost,
+    inPondKg: closed.totals.inPondKg,
+    owedToYou: closed.totals.owedToYou,
+  } : null
+
+  const runningTotals = running ? {
+    cost: running.totals.cost,
+    inPondKg: running.totals.inPondKg,
+    costPerKg: running.totals.costPerKg,
+    avgWeightG: Number(running.cycle.last_sample_weight_g) || 0,
+    day: dayCount(running.cycle.start_date),
+  } : null
+
+  return {
+    ...raw,
+    farm: { id: raw.farm?.id, name: raw.farm?.name || '', place: raw.farm?.place || '', feddan, ponds: ponds.length },
+    ponds: ponds.map((p) => {
+      const cy = cycles.filter((c) => Number(c.cycle.pond_id) === Number(p.id)).pop()
+      return {
+        id: p.id, name: p.name, feddan: Number(p.feddan) || 0, species: p.species || '',
+        status: cy?.cycle.status === 'closed' ? 'closed' : 'running',
+        cycle: cy?.cycle.name || 'مفيش دورة',
+      }
+    }),
+    closed: closedTotals,
+    running: runningTotals,
+    costBreakdown: closed ? closed.totals.byCategory.map((c, i) => ({ key: c.category, label: c.category, amount: c.amount, color: COLORS[i] || 'var(--color-line)' })) : [],
+    entries: (closed || running) ? [...((closed || running).entries)].sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1)).map((e) => ({
+      id: e.id, kind: e.kind, category: e.category, title: e.title,
+      amount: Number(e.amount) || 0, kg: e.kg === null ? null : Number(e.kg),
+      unit_price: e.unit_price === null ? null : Number(e.unit_price),
+      fish_count: e.fish_count === null ? null : Number(e.fish_count),
+      credit: Number(e.credit) === 1, note: e.note, date: e.entry_date,
+    })) : [],
+    obligations: (raw.obligations || []).map((o) => ({ id: o.id, title: o.title, amount: Number(o.amount) || 0, due: o.due_date, warn: Number(o.lead_days) || 60, kind: o.kind || 'other', paid: Number(o.paid) === 1 })),
+    machines: (raw.machines || []).map((m) => ({
+      id: m.id, name: m.name, pond: m.pond_id ? `حوض ${m.pond_id}` : 'المزرعة',
+      hours: m.hours, liters: m.liters, cost: m.cost, perHour: m.perHour,
+      lastService: m.lastService, nextService: m.nextService, daysLeft: m.daysLeft, status: m.status,
+    })),
+    incidents: raw.incidents || [],
+    receivables: raw.receivables || [],
+    payables: raw.payables || [],
+    breakEven: raw.breakEven,
+    partner: raw.partner,
+  }
+}
+
+function normalise(d) {
+  const out = {
+    ...d,
+    receivables: withDues(d.receivables),
+    payables: withDues(d.payables),
+    obligations: withDues(d.obligations),
+  }
+  assertDues(out.receivables, 'receivables')
+  assertDues(out.payables, 'payables')
+  return out
+}
+
+export async function bootstrap() {
+  if (MOCK) return normalise({
+    farm: fx.farm, ponds: fx.ponds, closed: fx.closedTotals, running: fx.runningTotals,
+    costBreakdown: fx.costBreakdown, obligations: fx.obligations, entries: fx.entries,
+    machines: fx.machines, incidents: fx.incidents, receivables: fx.receivables,
+    payables: fx.payables, breakEven: fx.breakEven, partner: fx.partner,
+  })
+  const token = localStorage.getItem('ff_token') || ''
+  const r = await fetch('/api/bootstrap', { headers: { Authorization: `Bearer ${token}` } })
+  if (!r.ok) throw new Error('تعذر تحميل البيانات')
+  const raw = await r.json()
+  return normalise(raw && raw.cycles ? adapt(raw) : raw)
+}
+
+export { MOCK }
+
+// ---- write side: one place the app talks to the PHP API ------------------------
+const BASE = (import.meta.env.VITE_API_BASE || 'api').replace(/\/$/, '')
+const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms))
+
+async function call(path, { method = 'GET', body } = {}) {
+  const token = localStorage.getItem('ff_token') || ''
+  const res = await fetch(`${BASE}/${path}`, {
+    method,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'حصلت مشكلة في الحفظ، جرّب تاني')
+  return data
+}
+
+export async function login(username, password) {
+  const d = await call('login', { method: 'POST', body: { username, password } })
+  if (d.token) localStorage.setItem('ff_token', d.token)
+  return d
+}
+
+export async function addEntry(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('entries', { method: 'POST', body: payload })
+}
+
+export async function startCycle(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('cycles', { method: 'POST', body: payload })
+}
+
+export async function closeCycle(cycleId, extra = {}) {
+  if (MOCK) { await wait(); return null }
+  return call(`cycles/${cycleId}`, { method: 'PUT', body: { status: 'closed', ...extra } })
+}
+
+export async function addFuel(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('fuel', { method: 'POST', body: payload })
+}
+
+export async function addService(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('services', { method: 'POST', body: payload })
+}
+
+export async function addIncident(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('incidents', { method: 'POST', body: payload })
+}
+
+export async function addDue(side, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(side, { method: 'POST', body: payload })
+}
+
+export async function settleDue(side, id, paid) {
+  if (MOCK) { await wait(); return null }
+  return call(`${side}/${id}`, { method: 'POST', body: { paid_amount: paid } })
+}
+
+export async function addSettlement(advances, note) {
+  if (MOCK) { await wait(); return null }
+  return call('partner', { method: 'POST', body: { advances, note } })
+}
+
+export function reportUrl(key, format = 'csv') {
+  return `${BASE}/reports/${key}?format=${format}`
+}
+
+export async function addPond(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('ponds', { method: 'POST', body: payload })
+}
+
+// The cycle a new movement belongs to: the running one, else the closed one.
+export function activeCycleId(d) {
+  const running = (d?.cycles || []).find((c) => c?.cycle?.status === 'running')
+  if (running) return running.cycle.id
+  if (d?.closedCycleId) return d.closedCycleId
+  const any = (d?.cycles || [])[0]
+  return any?.cycle?.id ?? 1
+}
