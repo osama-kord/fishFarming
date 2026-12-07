@@ -140,7 +140,10 @@ if ($r === 'entries' && $method === 'POST') {
     $kind = (string)($b['kind'] ?? '');
     if (!in_array($kind, ['feed', 'expense', 'sale', 'loss', 'stock', 'delivery'], true)) ff_fail('نوع الحركة غلط');
     $amount = round((float)($b['amount'] ?? 0), 2);
-    if ($amount <= 0) ff_fail('المبلغ لازم يكون أكبر من صفر');
+    // يوم العلف بيتسجل كمية بس: فلوس العلف بتتسجل على النقلة، عشان ما تتعدّش مرتين
+    if ($amount <= 0 && !($kind === 'feed' && isset($b['kg']) && (float)$b['kg'] > 0)) {
+        ff_fail('المبلغ لازم يكون أكبر من صفر');
+    }
     $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, party, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
@@ -158,6 +161,18 @@ if ($r === 'entries' && $method === 'POST') {
     if ($kind === 'stock' && !empty($b['fish_count'])) {
         $pdo->prepare('UPDATE cycles SET stocked_count = stocked_count + ? WHERE id = ?')->execute([(int)$b['fish_count'], $cycleId]);
     }
+    $transport = isset($b['transport']) ? (float)$b['transport'] : 0.0;
+    if ($kind === 'delivery' && !empty($b['credit']) && $transport > 0) {
+        // النقلة اللي عليها فلوس: النقل يبقى دَين ظاهر في الفلوس
+        $pdo->prepare('INSERT INTO payables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
+            ->execute([
+                (int)$cycle['farm_id'],
+                (string)($b['party'] ?? '') !== '' ? (string)$b['party'] : 'النقل',
+                $transport, 0, null, $cycleId,
+                'نقل نقلة: ' . (string)($b['title'] ?? ''),
+                ff_now(),
+            ]);
+    }
     $st->execute([$cycleId]);
     $payload = ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC));
     $payload['entry_id'] = $newId;
@@ -172,6 +187,9 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
     if (!$entry) ff_fail('الحركة مش موجودة', 404);
     if ($method === 'DELETE') {
         $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([$id]);
+        if ($entry['kind'] === 'delivery' && !empty($entry['credit']) && (float)($entry['transport'] ?? 0) > 0) {
+            $pdo->prepare('DELETE FROM payables WHERE cycle_id = ? AND note = ?')->execute([$entry['cycle_id'], 'نقل نقلة: ' . (string)$entry['title']]);
+        }
         if ($entry['kind'] === 'stock' && $entry['fish_count']) {
             $pdo->prepare('UPDATE cycles SET stocked_count = MAX(0, stocked_count - ?) WHERE id = ?')->execute([(int)$entry['fish_count'], $entry['cycle_id']]);
         }

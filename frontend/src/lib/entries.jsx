@@ -9,13 +9,13 @@ const LOSS_CAUSES = ['نفوق', 'سرقة', 'مرض', 'كهرباء', 'أخرى
 
 const SPECS = {
   feed: {
-    title: 'سجّل علف',
+    title: 'سجّل علف النهاردة',
+    description: 'كمية العلف بس. فلوس العلف بتتسجل مرة واحدة في النقلة، عشان ما تتعدّش مرتين.',
     fields: () => [
-      { name: 'amount', label: 'المبلغ (جنيه)', type: 'number', required: true, placeholder: 'مثال 28000', hint: 'بالجنيه، تقديري مقبول' },
-      { name: 'kg', label: 'الكمية (كجم)', type: 'number', hint: 'لو مش متأكد، اكتب أقرب رقم' },
+      { name: 'kg', label: 'الكمية (كجم)', type: 'number', required: true, hint: 'لو مش متأكد، اكتب أقرب رقم' },
       { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
     ],
-    build: (v) => ({ kind: 'feed', category: 'علف', title: `علف ${v.kg ? v.kg + ' كجم' : ''}`.trim(), amount: +v.amount, kg: v.kg ? +v.kg : null, entry_date: v.entry_date }),
+    build: (v) => ({ kind: 'feed', category: 'علف', title: `علف ${v.kg} كجم`, amount: 0, kg: +v.kg, entry_date: v.entry_date }),
   },
   delivery: {
     title: 'سجّل نقلة',
