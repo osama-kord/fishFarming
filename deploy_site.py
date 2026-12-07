@@ -90,8 +90,43 @@ def remote_list(ftp, path):
         return []
 
 
+# كل ملف بيتكتب فوق نسخة شغالة على السيرفر، النسخة دي بتتحفظ قبل الرفع.
+# من غير php على الجهاز اللي بيرفع، الملف الواحد اللي فيه غلطة syntax بيوقف التطبيق كله،
+# فلازم يبقى فيه ملف شغال محفوظ نرجع له بأمر واحد.
+ROLLBACK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rollback")
+STAMP = time.strftime("%Y%m%d-%H%M%S")
+
+
+def snapshot(ftp, rp):
+    local = os.path.join(ROLLBACK, STAMP, rp.lstrip("/").replace("/", os.sep))
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    buf = bytearray()
+    ftp.retrbinary("RETR " + rp, buf.extend)
+    with open(local, "wb") as f:
+        f.write(bytes(buf))
+    return local
+
+
+def restore(rp):
+    if not os.path.isdir(ROLLBACK):
+        print("مفيش نسخ محفوظة")
+        return 1
+    for stamp in sorted(os.listdir(ROLLBACK), reverse=True):
+        local = os.path.join(ROLLBACK, stamp, rp.lstrip("/").replace("/", os.sep))
+        if os.path.isfile(local):
+            ftp = connect()
+            with open(local, "rb") as f:
+                ftp.storbinary("STOR " + rp, f)
+            ftp.quit()
+            print(f"رجعت {rp} من نسخة {stamp} ({os.path.getsize(local)} بايت)")
+            return 0
+    print(f"مفيش نسخة محفوظة لـ {rp}")
+    return 1
+
+
 def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
     changed = []
+    kept = []
     for dirpath, _, files in os.walk(local_dir):
         rel = os.path.relpath(dirpath, local_dir)
         rdir = "/" + (remote_dir if rel == "." else remote_dir + "/" + rel.replace(os.sep, "/"))
@@ -107,6 +142,8 @@ def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
             rs = remote_size(ftp, rp)
             if same_content(ftp, lp, rp):
                 continue
+            if rs is not None:
+                kept.append(snapshot(ftp, rp))
             with open(lp, "rb") as f:
                 ftp.storbinary("STOR " + rp, f)
             changed.append((rp, rs, size))
@@ -121,6 +158,9 @@ def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
 
 
 def main():
+    if "--restore" in sys.argv:
+        rp = sys.argv[sys.argv.index("--restore") + 1]
+        return restore(rp)
     do_build = "--no-build" not in sys.argv
     if do_build:
         print("building…", flush=True)
@@ -146,7 +186,10 @@ def main():
     for rp, old, new in changed:
         print(f"  {rp}: {old} -> {new}")
     print(f"{len(changed)} change(s)")
+    if kept:
+        print(f"نسخة من اللي اتكتب فوقه: {os.path.join(ROLLBACK, STAMP)}")
+        print("للرجوع: python3 deploy_site.py --restore /htdocs/api/index.php")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main() or 0)

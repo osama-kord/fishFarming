@@ -1,4 +1,7 @@
 <?php
+// كل رفعة بتحفظ نسخة من الملف الشغال على السيرفر في rollback/ قبل ما تكتب فوقه،
+// لأن مفيش php على الجهاز اللي بيرفع: غلطة syntax واحدة في ملف زي ده بتوقف التطبيق كله.
+// الرجوع: python3 deploy_site.py --restore /htdocs/api/lib2.php
 // Additions for the full system: machines and diesel, incidents, receivables and payables,
 // break-even, partner settlement. The cycle arithmetic stays in lib.php::ff_totals().
 require_once __DIR__ . '/lib.php';
