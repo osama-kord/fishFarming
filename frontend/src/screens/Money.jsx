@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
-import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText, Counted, NOUN } from '../lib/format'
-import { bootstrap, settleDue } from '../lib/api'
+import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText, Counted, NOUN, today } from '../lib/format'
+import { bootstrap, recordCollection, recordSupplierPayment } from '../lib/api'
 import { useData } from '../lib/useData'
 
 export default function Money({ onTab }) {
@@ -19,12 +19,23 @@ export default function Money({ onTab }) {
     if (!rows.length) { showToast('مفيش حسابات مسجّلة', 'error'); return }
     const r = await openSheet({
       title: side === 'in' ? 'سجّل قبض' : 'سجّل دفع',
+      description: side === 'in' ? 'الفلوس بتتحسب على إيد اللي استلمها.' : 'الفلوس بتطلع من إيد اللي دفعها.',
       fields: [
         { name: 'id', label: 'الحساب', type: 'select', options: rows.map((x) => ({ value: String(x.id), label: `${x.who} — ${x.amount}` })), defaultValue: String(rows[0].id) },
         { name: 'paid_amount', label: 'المبلغ', type: 'number', required: true, defaultValue: String(rows[0].amount) },
+        { name: 'hand', label: side === 'in' ? 'مين استلم الفلوس في إيده؟' : 'مين دفع الفلوس من إيده؟', required: true, placeholder: side === 'in' ? 'أسامة' : 'أسامة' },
+        { name: 'on', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+        { name: 'note', label: 'ملاحظة (اختياري)' },
       ],
       submitLabel: 'احفظ',
-      onSubmit: async (v) => { await settleDue(side === 'in' ? 'receivables' : 'payables', +v.id, +v.paid_amount); return v },
+      onSubmit: async (v) => {
+        const acc = rows.find((x) => String(x.id) === String(v.id))
+        const who = acc ? acc.who : ''
+        const common = { payer: who, amount: +v.paid_amount, hand: v.hand, on: v.on || today(), note: v.note || null }
+        if (side === 'in') await recordCollection({ ...common, receivable_id: +v.id })
+        else await recordSupplierPayment({ ...common, payable_id: +v.id })
+        return v
+      },
     })
     if (r) { showToast(side === 'in' ? 'اتسجّل القبض' : 'اتسجّل الدفع'); const fresh = await bootstrap(); setD(fresh) }
   }

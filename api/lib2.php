@@ -1380,6 +1380,8 @@ function ff_payments(PDO $pdo, int $farmId): array {
             'method' => (string)$r['method'],
             'receivedBy' => (string)$r['received_by'],
             'receivableId' => $r['receivable_id'] !== null ? (int)$r['receivable_id'] : null,
+            'payableId' => isset($r['payable_id']) && $r['payable_id'] !== null ? (int)$r['payable_id'] : null,
+            'direction' => (string)($r['direction'] ?? 'in'),
             'note' => (string)($r['note'] ?? ''),
         ];
     }
@@ -1409,11 +1411,16 @@ function ff_cash_hands(PDO $pdo, int $farmId): array {
     $add = function (string $name) use (&$people): void {
         $n = trim($name);
         if ($n === '') return;
-        if (!isset($people[$n])) $people[$n] = ['name' => $n, 'received' => 0.0, 'handedOver' => 0.0, 'taken' => 0.0];
+        if (!isset($people[$n])) $people[$n] = ['name' => $n, 'received' => 0.0, 'handedOver' => 0.0, 'taken' => 0.0, 'paid' => 0.0];
     };
+    // كل دفعة بتحرك إيد واحد: اللي استلم الفلوس بتزيد إيده، واللي دفع لمورد بتقل إيده
     foreach (ff_payments($pdo, $farmId) as $p) {
         $add($p['receivedBy']);
-        $people[$p['receivedBy']]['received'] += $p['amount'];
+        if (($p['direction'] ?? 'in') === 'out') {
+            $people[$p['receivedBy']]['paid'] = ($people[$p['receivedBy']]['paid'] ?? 0) + $p['amount'];
+        } else {
+            $people[$p['receivedBy']]['received'] += $p['amount'];
+        }
     }
     foreach (ff_handovers($pdo, $farmId) as $h) {
         $add($h['from']);
@@ -1423,8 +1430,9 @@ function ff_cash_hands(PDO $pdo, int $farmId): array {
     }
     $out = [];
     foreach ($people as $p) {
-        $p['inHand'] = round($p['received'] + $p['taken'] - $p['handedOver'], 2);
+        $p['inHand'] = round($p['received'] + $p['taken'] - $p['handedOver'] - ($p['paid'] ?? 0), 2);
         $p['received'] = round($p['received'], 2);
+        $p['paid'] = round($p['paid'] ?? 0, 2);
         $p['handedOver'] = round($p['handedOver'], 2);
         $p['taken'] = round($p['taken'], 2);
         $out[] = $p;

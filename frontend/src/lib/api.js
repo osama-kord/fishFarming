@@ -272,6 +272,17 @@ export async function settleDue(side, id, paid) {
   return call(`${side}/${id}`, { method: 'POST', body: { paid_amount: paid } })
 }
 
+// القبض والدفع بقوا دفعات حقيقية: كل واحدة على إيد واحد، فبتظهر في الفلوس في الإيد
+export async function recordCollection({ receivable_id, payer, amount, hand, on, note }) {
+  if (MOCK) { await wait(); return null }
+  return call('payments', { method: 'POST', body: { receivable_id, payer, amount, received_by: hand, paid_on: on, note } })
+}
+
+export async function recordSupplierPayment({ payable_id, payer, amount, hand, on, note }) {
+  if (MOCK) { await wait(); return null }
+  return call('payments', { method: 'POST', body: { payable_id, payer, amount, received_by: hand, paid_on: on, note } })
+}
+
 export async function addPartnerMove(payload) {
   if (MOCK) { await wait(); return null }
   return call('partner-ledger', { method: 'POST', body: payload })

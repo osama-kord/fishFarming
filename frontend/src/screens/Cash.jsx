@@ -113,6 +113,7 @@ export default function Cash() {
                 {h.received > 0 && <span>استلم {money(h.received)}</span>}
                 {h.taken > 0 && <span>حد سلّمه {money(h.taken)}</span>}
                 {h.handedOver > 0 && <span>سلّم {money(h.handedOver)}</span>}
+                {h.paid > 0 && <span>دفع لموردين {money(h.paid)}</span>}
               </div>
             </Card>
           ))}

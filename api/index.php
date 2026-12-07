@@ -1310,6 +1310,15 @@ if ($r === 'payments' && !$id && $method === 'POST') {
     $method = (string)($b['method'] ?? 'cash');
     if (!in_array($method, ['cash', 'wallet', 'bank', 'other'], true)) $method = 'cash';
     $rid = !empty($b['receivable_id']) ? (int)$b['receivable_id'] : null;
+    $pid2 = !empty($b['payable_id']) ? (int)$b['payable_id'] : null;
+    $direction = $pid2 !== null ? 'out' : 'in';
+    $pav = null;
+    if ($pid2 !== null) {
+        $chk2 = $pdo->prepare('SELECT * FROM payables WHERE id = ? AND farm_id = ?');
+        $chk2->execute([$pid2, $farmId]);
+        $pav = $chk2->fetch(PDO::FETCH_ASSOC);
+        if (!$pav) ff_fail('الدين مش موجود', 404);
+    }
     if ($rid !== null) {
         $chk = $pdo->prepare('SELECT * FROM receivables WHERE id = ? AND farm_id = ?');
         $chk->execute([$rid, $farmId]);
@@ -1317,14 +1326,19 @@ if ($r === 'payments' && !$id && $method === 'POST') {
         if (!$rec) ff_fail('الحساب مش موجود', 404);
     }
     $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
-    $pdo->prepare('INSERT INTO payments (farm_id, payer, amount, paid_on, method, received_by, receivable_id, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$farmId, $payer, $amount, $date, $method, $receivedBy, $rid, $note, ff_uid(), ff_now()]);
+    $pdo->prepare('INSERT INTO payments (farm_id, payer, amount, paid_on, method, received_by, receivable_id, payable_id, direction, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $payer, $amount, $date, $method, $receivedBy, $rid, $pid2, $direction, $note, ff_uid(), ff_now()]);
+    // دفعة لمورد بتقلل اللي عليه، من غير ما تزوّد عن المبلغ الأصلي
+    if ($pid2 !== null && $pav) {
+        $newPaid2 = min((float)$pav['amount'], (float)$pav['paid_amount'] + $amount);
+        $pdo->prepare('UPDATE payables SET paid_amount = ? WHERE id = ?')->execute([$newPaid2, $pid2]);
+    }
     // دفعة على حساب مفتوح بتقلل اللي عليه، من غير ما تزوّد عن المبلغ الأصلي
     if ($rid !== null) {
         $newPaid = min((float)$rec['amount'], (float)$rec['paid_amount'] + $amount);
         $pdo->prepare('UPDATE receivables SET paid_amount = ? WHERE id = ?')->execute([$newPaid, $rid]);
     }
-    ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables')], 201);
+    ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables'), 'payables' => ff_dues($pdo, $farmId, 'payables')], 201);
 }
 
 if ($r === 'payments' && $id && $method === 'DELETE') {
@@ -1344,8 +1358,18 @@ if ($r === 'payments' && $id && $method === 'DELETE') {
             $pdo->prepare('UPDATE receivables SET paid_amount = ? WHERE id = ?')->execute([$newPaid, (int)$r['id']]);
         }
     }
+    // مسح دفعة مورد بيرجّع اللي عليه زي ما كان
+    if (!empty($pay['payable_id'])) {
+        $pv = $pdo->prepare('SELECT * FROM payables WHERE id = ?');
+        $pv->execute([(int)$pay['payable_id']]);
+        $p = $pv->fetch(PDO::FETCH_ASSOC);
+        if ($p) {
+            $newPaid = max(0, (float)$p['paid_amount'] - (float)$pay['amount']);
+            $pdo->prepare('UPDATE payables SET paid_amount = ? WHERE id = ?')->execute([$newPaid, (int)$p['id']]);
+        }
+    }
     $pdo->prepare('DELETE FROM payments WHERE id = ?')->execute([$id]);
-    ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables')]);
+    ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables'), 'payables' => ff_dues($pdo, $farmId, 'payables')]);
 }
 
 if ($r === 'handovers' && !$id && $method === 'POST') {
