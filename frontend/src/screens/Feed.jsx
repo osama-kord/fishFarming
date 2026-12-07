@@ -46,7 +46,8 @@ export default function Feed() {
         const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
         if (!w) return null
         const kg = Math.round(Number(v.sacks) * w * 100) / 100
-        return `${v.sacks} شوال × ${w} كجم = ${kg} كجم`
+        const total = v.price ? ` · ${money(Number(v.price) * Number(v.sacks))} جنيه` : ''
+        return `${v.sacks} شوال × ${w} كجم = ${kg} كجم${total}`
       },
       onSubmit: async (v) => {
         const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
@@ -55,7 +56,7 @@ export default function Feed() {
           feed: v.feed || 'علف',
           sacks: Number(v.sacks),
           sack_kg: w,
-          price: v.price ? Number(v.price) : 0,
+          price: v.price ? Math.round(Number(v.price) * Number(v.sacks) * 100) / 100 : 0,
           who: v.who || '',
           date: v.date || today(),
           note: v.note || null,
