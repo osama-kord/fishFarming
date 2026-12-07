@@ -913,17 +913,35 @@ function ff_harvest_sync_receivable(PDO $pdo, int $truckId): void {
     $st = $pdo->prepare('SELECT t.*, h.harvest_date, h.pond_id, h.farm_id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ?');
     $st->execute([$truckId]);
     $t = $st->fetch(PDO::FETCH_ASSOC);
-    if (!$t || empty($t['receivable_id'])) return;
+    if (!$t) return;
     $sum = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM harvest_lines WHERE truck_id = ?');
     $sum->execute([$truckId]);
     $total = round((float)$sum->fetchColumn(), 2);
+    $rid = !empty($t['receivable_id']) ? (int)$t['receivable_id'] : null;
+
+    // عربية عليها حساب وملهاش حساب مسجل: يتعمل دلوقتي. من غير كده الفلوس اللي عليها
+    // ما تظهرش في "ليه عند الناس" خالص، والرقم يبقى أقل من الحقيقة.
+    if ($rid === null) {
+        if ((int)$t['paid'] === 1 || $total <= 0) return;
+        $pond = $pdo->prepare('SELECT name FROM ponds WHERE id = ?');
+        $pond->execute([(int)$t['pond_id']]);
+        $pondName = (string)($pond->fetchColumn() ?: '');
+        $who = trim((string)$t['owner_name'] . (!empty($t['owner_phone']) ? ' · ' . $t['owner_phone'] : ''));
+        $note = 'طلعة ' . $t['harvest_date'] . ($pondName !== '' ? ' · ' . $pondName : '') . ' · ' . (string)$t['owner_name'];
+        $pdo->prepare('INSERT INTO receivables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
+            ->execute([(int)$t['farm_id'], $who, $total, 0, null, null, $note, ff_now()]);
+        $newId = (int)$pdo->lastInsertId();
+        $pdo->prepare('UPDATE harvest_trucks SET receivable_id = ? WHERE id = ?')->execute([$newId, $truckId]);
+        return;
+    }
+
     // عربية فضيت من السطور: الحساب بتاعها بيتشال، ما ينفعش يفضل حساب بصفر على اسم صاحبها
     if ($total <= 0) {
-        $pdo->prepare('DELETE FROM receivables WHERE id = ?')->execute([(int)$t['receivable_id']]);
+        $pdo->prepare('DELETE FROM receivables WHERE id = ?')->execute([$rid]);
         $pdo->prepare('UPDATE harvest_trucks SET receivable_id = NULL WHERE id = ?')->execute([$truckId]);
         return;
     }
-    $pdo->prepare('UPDATE receivables SET amount = ? WHERE id = ?')->execute([$total, (int)$t['receivable_id']]);
+    $pdo->prepare('UPDATE receivables SET amount = ? WHERE id = ?')->execute([$total, $rid]);
 }
 
 // مسح عربية أو مسح طلعة لازم يشيل الحسابات اللي العربية عملتها،
