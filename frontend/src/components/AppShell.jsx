@@ -35,6 +35,38 @@ function countLine(n, forms) {
   return `${v} ${count(v, forms)}`
 }
 
+// كل حاجة المسح بيشيلها بتتقال قبل المسح. اللي عدده صفر ما بيتقالش، والباقي كله بيتقال:
+// شاشة بتعد سبع حاجات وتمسح تسعة هي نفس الغلطة بتاعة زرار الحفظ اللي ما بيحفظش.
+function purgeLine(c) {
+  const say = (n, forms) => (Number(n) || 0) === 0 ? null : countLine(n, forms)
+  const parts = [
+    say(c.ponds, NOUN.pond),
+    say(c.cycles, NOUN.cycle),
+    (Number(c.entries) || 0) === 0
+      ? null
+      : `${countLine(c.entries, NOUN.entry)}${(Number(c.sales) || 0) > 0 ? ` (منهم ${countLine(c.sales, NOUN.sale)})` : ''}`,
+    say(c.photos, NOUN.photo),
+    say(c.partnerMoves, NOUN.item) && `${countLine(c.partnerMoves, NOUN.item)} في دفتر الشريك`,
+    say(c.partnerPeriods, NOUN.period),
+    (Number(c.partners) || 0) > 0 ? 'حساب الشريك نفسه' : null,
+    say(c.workers, NOUN.worker),
+    say(c.machines, NOUN.motor),
+    say(c.feedMoves, NOUN.feedMove),
+    say(c.lots, NOUN.lot),
+    say(c.samples, NOUN.sample),
+    say(c.treatments, NOUN.treatment),
+    say(c.waterReadings, NOUN.reading),
+    say(c.fuelLogs, NOUN.fuelLog),
+    say(c.services, NOUN.service),
+    say(c.powerCuts, NOUN.powerCut),
+    say(c.settlements, NOUN.settlement),
+    say(c.obligations, NOUN.due),
+    say(c.dues, NOUN.due),
+    say(c.incidents, NOUN.incident),
+  ].filter(Boolean)
+  return parts.join(' · ')
+}
+
 // every figure in the drawer comes from the same payload the screens read
 function moreNotes(d) {
   if (!d) return {}
@@ -87,7 +119,7 @@ export default function AppShell({ tab, onTab, children }) {
     setFarmSheet(false)
     const r = await openSheet({
       title: `مسح مزرعة ${farm.name}`,
-      description: `هيتشال مع المزرعة نهائي:\n${countLine(c.ponds, NOUN.pond)} · ${countLine(c.cycles, NOUN.cycle)} · ${countLine(c.entries, NOUN.entry)} (منهم ${c.sales} بيع) · ${countLine(c.photos, NOUN.photo)} · ${countLine(c.partnerMoves, NOUN.item)} في دفتر الشريك · ${countLine(c.workers, NOUN.worker)}\n\nصور المزرعة تتمسح من السيرفر كمان، والمسح ما ينفعش يترجع. عشان تتأكد، اكتب اسم المزرعة زي ما هو.`,
+      description: `هيتشال مع المزرعة نهائي:\n${purgeLine(c)}\n\nصور المزرعة تتمسح من السيرفر كمان، والمسح ما ينفعش يترجع. عشان تتأكد، اكتب اسم المزرعة زي ما هو.`,
       fields: [{ name: 'name', label: 'اسم المزرعة', required: true, placeholder: farm.name }],
       submitLabel: 'امسح المزرعة',
       tone: 'danger',

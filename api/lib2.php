@@ -47,6 +47,13 @@ function ff_farm_counts(PDO $pdo, int $farmId): array {
         'treatments' => $q('SELECT COUNT(*) FROM treatments WHERE farm_id = ?', [$farmId]),
         'lots' => $q('SELECT COUNT(*) FROM stocking_lots WHERE farm_id = ?', [$farmId]),
         'incidents' => $q('SELECT COUNT(*) FROM incidents WHERE farm_id = ?', [$farmId]),
+        'obligations' => $q('SELECT COUNT(*) FROM obligations WHERE farm_id = ?', [$farmId]),
+        'waterReadings' => $q('SELECT COUNT(*) FROM water_readings WHERE farm_id = ?', [$farmId]),
+        'fuelLogs' => $q('SELECT COUNT(*) FROM fuel_logs WHERE machine_id IN (SELECT id FROM machines WHERE farm_id = ?)', [$farmId]),
+        'services' => $q('SELECT COUNT(*) FROM services WHERE machine_id IN (SELECT id FROM machines WHERE farm_id = ?)', [$farmId]),
+        'powerCuts' => $q('SELECT COUNT(*) FROM power_cuts WHERE farm_id = ?', [$farmId]),
+        'settlements' => $q('SELECT COUNT(*) FROM settlements WHERE cycle_id IN (' . $cy . ') OR partner_id IN (SELECT id FROM partners WHERE farm_id = ?)', [$farmId, $farmId]),
+        'partners' => $q('SELECT COUNT(*) FROM partners WHERE farm_id = ?', [$farmId]),
     ];
 }
 

@@ -111,6 +111,16 @@ export const NOUN = {
   minute: { one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' },
   sack: { one: 'شوال', two: 'شوالين', few: 'شوالات', many: 'شوال' },
   photo: { one: 'صورة', two: 'صورتين', few: 'صور', many: 'صورة' },
+  period: { one: 'فترة موقّعة', two: 'فترتين موقّعتين', few: 'فترات موقّعة', many: 'فترة موقّعة' },
+  sale: { one: 'بيعة', two: 'بيعتين', few: 'بيعات', many: 'بيعة' },
+  feedMove: { one: 'نقلة علف', two: 'نقلتين علف', few: 'نقلات علف', many: 'نقلة علف' },
+  sample: { one: 'عينة وزن', two: 'عينتي وزن', few: 'عينات وزن', many: 'عينة وزن' },
+  treatment: { one: 'علاج', two: 'علاجين', few: 'علاجات', many: 'علاج' },
+  reading: { one: 'قراية ميه', two: 'قرايتين ميه', few: 'قرايات ميه', many: 'قراية ميه' },
+  fuelLog: { one: 'تسجيل سولار', two: 'تسجيلين سولار', few: 'تسجيلات سولار', many: 'تسجيل سولار' },
+  service: { one: 'صيانة موتور', two: 'صيانتين موتور', few: 'صيانات موتور', many: 'صيانة موتور' },
+  powerCut: { one: 'قطعة كهربا', two: 'قطعتين كهربا', few: 'قطع كهربا', many: 'قطعة كهربا' },
+  settlement: { one: 'تسوية قديمة', two: 'تسويتين قديمة', few: 'تسويات قديمة', many: 'تسوية قديمة' },
 }
 
 // One rule for every due date in the app. Negative days = late, 0-14 = soon, else on time.
