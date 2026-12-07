@@ -24,7 +24,8 @@ export default function Prices() {
 
   return (
     <div className="fade-up">
-      <SectionHead title="سعر الدرجات" note={pricedCount ? <Counted n={pricedCount} forms={NOUN.grade} /> : 'مفيش أسعار مسجلة'} />
+      <SectionHead title="سعر الدرجات"
+        note={pricedCount ? <><Counted n={pricedCount} forms={NOUN.grade} /> عليها سعر</> : 'مفيش أسعار مسجلة'} />
       <div className="grid gap-2 px-5">
         {prices.length === 0 ? (
           <EmptyState title="مفيش درجات" line="الدرجات بتتظبط من أوراق البيع، وبعدها كل سطر في العربية بيسجل درجته وسعره." />
