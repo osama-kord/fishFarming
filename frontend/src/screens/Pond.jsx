@@ -5,6 +5,7 @@ import { Num, Money, money, one, Counted, NOUN, arDate, today, DateText } from '
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
+import { deleteSample } from '../lib/api'
 
 export default function Pond({ pondId, onTab }) {
   const { d, error, reload, setD } = useData()
@@ -82,6 +83,36 @@ export default function Pond({ pondId, onTab }) {
               </div>
             </Card>
           </div>
+          <SectionHead title="عينات الوزن" note={(live.samples || []).length ? `${(live.samples || []).length} عينة` : 'مفيش عينات لسه'} />
+          <div className="px-5">
+            <Card className="p-3.5">
+              {(live.samples || []).length === 0 ? (
+                <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                  سجّل عينة وزن من الرئيسية، ومتوسط الوزن وكيلو الحوض بيتحدّثوا لوحدهم.
+                </p>
+              ) : (
+                <>
+                  <Growth samples={live.samples} />
+                  <div className="mt-2 divide-y divide-line-2">
+                    {[...(live.samples || [])].reverse().map((sm) => (
+                      <div key={sm.id} className="flex items-center gap-2 py-2">
+                        <span className="min-w-0 flex-1 text-[11.5px] font-semibold text-ink-3"><DateText>{arDate(sm.date)}</DateText>{sm.fishCount ? <> · <Num>{sm.fishCount}</Num> سمكة</> : null}</span>
+                        <span className="text-[13px] font-extrabold"><Num>{one(sm.avgG)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">جم</span></span>
+                        <button type="button" aria-label={`احذف عينة ${sm.date}`}
+                          onClick={async () => {
+                            if (!(await askConfirm(`هنشيل عينة ${arDate(sm.date)} من سجل الوزن.`, { danger: true, confirmLabel: 'امسح' }))) return
+                            try { await deleteSample(sm.id); showToast('اتمسحت العينة'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح العينة', 'error') }
+                          }}
+                          className="grid h-8 w-8 place-items-center rounded-lg border border-line text-clay">
+                          <Icon name="x" size={13} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </Card>
+          </div>
           <div className="mt-3 grid grid-cols-2 gap-2 px-5">
             <button type="button" onClick={() => openEntrySheet({ kind: 'feed', cycleId: live.cycle.id, onSaved: () => bootstrap().then(setD) })}
               className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-deep text-[12.5px] font-extrabold text-white">
@@ -146,5 +177,31 @@ export default function Pond({ pondId, onTab }) {
         </>
       )}
     </div>
+  )
+}
+
+
+// منحنى الوزن: خط بسيط على الأرقام اللي هو سجلها، من غير محاور معقدة
+function Growth({ samples }) {
+  const list = (samples || []).filter((s) => s.avgG > 0)
+  if (list.length < 2) return null
+  const w = 280
+  const h = 54
+  const max = Math.max(...list.map((s) => s.avgG))
+  const min = Math.min(...list.map((s) => s.avgG))
+  const span = max - min || 1
+  const pts = list.map((s, i) => {
+    const x = (i / (list.length - 1)) * (w - 8) + 4
+    const y = h - 6 - ((s.avgG - min) / span) * (h - 14)
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  }).join(' ')
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-14 w-full" role="img" aria-label={`الوزن من ${list[0].avgG} إلى ${list[list.length - 1].avgG} جرام`}>
+      <polyline points={pts} fill="none" stroke="var(--color-green)" strokeWidth="2" strokeLinecap="round" />
+      {list.map((s, i) => {
+        const [x, y] = pts.split(' ')[i].split(',')
+        return <circle key={s.id} cx={x} cy={y} r="2.6" fill="var(--color-deep)" />
+      })}
+    </svg>
   )
 }
