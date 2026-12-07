@@ -121,6 +121,7 @@ export const NOUN = {
   service: { one: 'صيانة موتور', two: 'صيانتين موتور', few: 'صيانات موتور', many: 'صيانة موتور' },
   powerCut: { one: 'قطعة كهربا', two: 'قطعتين كهربا', few: 'قطع كهربا', many: 'قطعة كهربا' },
   settlement: { one: 'تسوية قديمة', two: 'تسويتين قديمة', few: 'تسويات قديمة', many: 'تسوية قديمة' },
+  duesAccount: { one: 'حساب مفتوح', two: 'حسابين مفتوحين', few: 'حسابات مفتوحة', many: 'حساب مفتوح' },
 }
 
 // One rule for every due date in the app. Negative days = late, 0-14 = soon, else on time.

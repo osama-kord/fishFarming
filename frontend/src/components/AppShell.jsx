@@ -61,7 +61,7 @@ function purgeLine(c) {
     say(c.powerCuts, NOUN.powerCut),
     say(c.settlements, NOUN.settlement),
     say(c.obligations, NOUN.due),
-    say(c.dues, NOUN.due),
+    say(c.dues, NOUN.duesAccount),
     say(c.incidents, NOUN.incident),
   ].filter(Boolean)
   return parts.join(' · ')
