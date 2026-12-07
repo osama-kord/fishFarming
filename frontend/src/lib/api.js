@@ -190,6 +190,13 @@ async function call(path, { method = 'GET', body } = {}) {
   return data
 }
 
+// الخروج لازم يقتل الجلسة على السيرفر كمان، مش بس يمسح التوكن من الجهاز.
+// من غير كده الكوكي بتفضل شغالة والبيانات تفضل مفتوحة لحد ما الجلسة تنتهي لوحدها.
+export async function logout() {
+  try { await call('logout', { method: 'POST' }) } catch { /* الجلسة ميتة أصلاً */ }
+  try { localStorage.removeItem('ff_token') } catch { /* ignore */ }
+}
+
 export async function login(username, password) {
   const d = await call('login', { method: 'POST', body: { username, password } })
   if (d.token) localStorage.setItem('ff_token', d.token)

@@ -57,7 +57,14 @@ if ($r === 'login' && $method === 'POST') {
 if ($r === 'logout' && $method === 'POST') {
     $t = ff_token_from_request();
     if ($t) $pdo->prepare('DELETE FROM sessions WHERE token = ?')->execute([$t]);
-    setcookie('ff_token', '', ['expires' => time() - 3600, 'path' => '/']);
+    // نفس صفات الكوكي الأصلية، وإلا المتصفح بيرفض المسح ويفضل داخل
+    setcookie('ff_token', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => (($_SERVER['HTTPS'] ?? '') === 'on'),
+    ]);
     ff_json(['ok' => true]);
 }
 

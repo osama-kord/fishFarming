@@ -4,6 +4,7 @@ import Icon from './Icon'
 import { SheetHost } from './ui'
 import { Counted, NOUN, money, one, daysUntil } from '../lib/format'
 import { useData } from '../lib/useData'
+import { logout } from '../lib/api'
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -128,7 +129,7 @@ export default function AppShell({ tab, onTab, children }) {
                   const ok = await askConfirm('هتقفل الجلسة على الجهاز ده، وهتحتاج كلمة السر تاني عشان تدخل.',
                     { title: 'خروج من الحساب', danger: true, confirmLabel: 'اخرج' })
                   if (!ok) return
-                  try { localStorage.removeItem('ff_token') } catch { /* ignore */ }
+                  await logout()
                   location.reload()
                 }}
                 className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start text-clay">
