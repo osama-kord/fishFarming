@@ -309,7 +309,7 @@ if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
 
 
 // ---- قراءات المية اليومية لكل حوض ----------------------------------------------
-if ($r === 'water') {
+if ($r === 'water' && !$id) {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
     if ($method === 'POST') {
@@ -393,7 +393,7 @@ if ($r === 'partner-setting' && $method === 'POST') {
 }
 
 // ---- workers: a name, a monthly salary, and what he was paid -------------------
-if ($r === 'workers') {
+if ($r === 'workers' && !$id) {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
     if ($method === 'POST' && !$id) {
