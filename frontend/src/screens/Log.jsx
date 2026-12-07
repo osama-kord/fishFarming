@@ -52,6 +52,7 @@ export default function Log() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13.5px] font-extrabold">{e.title}</p>
                   <p className="text-[11px] font-semibold text-ink-3">
+                    {e.pondName ? `${e.pondName} · ` : ''}
                     <DateText>{arDate(e.date)}</DateText>
                     {e.kg ? <> · <Num>{money(e.kg)}</Num> {unitFor(e)}</> : null}
                     {e.unit_price ? <> × <Num>{money(e.unit_price)}</Num></> : null}

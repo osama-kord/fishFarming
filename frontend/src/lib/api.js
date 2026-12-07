@@ -70,13 +70,16 @@ function adapt(raw) {
     closed: closedTotals ? { ...closedTotals, pond: pondOf(closed), cycle: closed.cycle } : null,
     running: runningTotals ? { ...runningTotals, pond: pondOf(running), cycle: running.cycle } : null,
     costBreakdown: closed ? closed.totals.byCategory.map((c, i) => ({ key: c.category, label: c.category, amount: c.amount, color: COLORS[i] || 'var(--color-line)' })) : [],
-    entries: (closed || running) ? [...((closed || running).entries)].sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1)).map((e) => ({
+    // كل حركة في كل دورة، مش الدورة المقفولة بس: اللي بيسجّله النهاردة لازم يلاقيه في السجل
+    entries: cycles.flatMap((c) => (c.entries || []).map((e) => ({
       id: e.id, kind: e.kind, category: e.category, title: e.title,
       amount: Number(e.amount) || 0, kg: e.kg === null ? null : Number(e.kg),
       unit_price: e.unit_price === null ? null : Number(e.unit_price),
       fish_count: e.fish_count === null ? null : Number(e.fish_count),
       credit: Number(e.credit) === 1, note: e.note, date: e.entry_date,
-    })) : [],
+      cycleId: c.cycle.id, cycleName: c.cycle.name, cycleClosed: c.cycle.status === 'closed',
+      pondName: (pondOf(c) || {}).name || '',
+    }))).sort((a, b) => (a.date === b.date ? b.id - a.id : (a.date < b.date ? 1 : -1))),
     obligations: (raw.obligations || []).map((o) => ({ id: o.id, title: o.title, amount: Number(o.amount) || 0, due: o.due_date, warn: Number(o.lead_days) || 60, kind: o.kind || 'other', paid: Number(o.paid) === 1 })),
     machines: (raw.machines || []).map((m) => ({
       id: m.id, name: m.name, pond: m.pond_id ? `حوض ${m.pond_id}` : 'المزرعة',
