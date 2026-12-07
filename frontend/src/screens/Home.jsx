@@ -218,7 +218,7 @@ export default function Home({ onOpen }) {
       <SectionHead title="مستحق قريب" note={<Counted n={obligations.length} forms={NOUN.due} />} />
       <div className="grid gap-2 px-5">
         {obligations.length === 0 ? (
-          <EmptyState title="مفيش استحقاقات مسجّلة" line="الإيجار والرخصة والأقساط بتتسجّل من شاشة الاستحقاقات." />
+          <EmptyState title="مفيش استحقاقات مسجّلة" line="الإيجار والرخصة والأقساط بتتسجّل من شاشة اللي عليك." />
         ) : obligations.slice(0, 2).map((o) => {
           const days = daysUntil(o.due)
           return (

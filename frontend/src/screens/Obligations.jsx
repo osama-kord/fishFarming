@@ -32,7 +32,7 @@ export default function Obligations() {
 
   return (
     <div>
-      <SectionHead title="الاستحقاقات" note={<Counted n={list.length} forms={NOUN.due} />} />
+      <SectionHead title="اللي عليك" note={<Counted n={list.length} forms={NOUN.due} />} />
       <div className="px-5">
         <Card className="p-4">
           <div className="flex items-center justify-between">

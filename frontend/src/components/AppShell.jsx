@@ -18,7 +18,7 @@ const MORE = [
   { key: 'machines', label: 'الموتيرات والسولار', icon: 'gear' },
   { key: 'incidents', label: 'الكوارث والخساير', icon: 'alert' },
   { key: 'money', label: 'الفلوس — ليه وعليه', icon: 'receipt' },
-  { key: 'dues', label: 'الاستحقاقات', icon: 'cal' },
+  { key: 'dues', label: 'اللي عليك', icon: 'cal' },
   { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
   { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
   { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
