@@ -12,7 +12,7 @@ const QUICK = [
   { key: 'feed', label: 'علف', icon: 'sack' },
   { key: 'expense', label: 'مصروف', icon: 'receipt' },
   { key: 'stock', label: 'تسكين', icon: 'download' },
-  { key: 'loss', label: 'نافق', icon: 'alert' },
+  { key: 'death', label: 'نافق', icon: 'alert' },
   { key: 'sample', label: 'عينة وزن', icon: 'scale' },
   { key: 'custom', label: 'سجل حر', icon: 'log' },
 ]

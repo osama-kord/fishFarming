@@ -152,11 +152,13 @@ if ($r === 'entries' && $method === 'POST') {
     $cycle = $st->fetch(PDO::FETCH_ASSOC);
     if (!$cycle) ff_fail('الدورة مش موجودة', 404);
     $kind = (string)($b['kind'] ?? '');
-    if (!in_array($kind, ['feed', 'expense', 'sale', 'loss', 'stock', 'delivery', 'custom'], true)) ff_fail('نوع الحركة غلط');
+    if (!in_array($kind, ['feed', 'expense', 'sale', 'loss', 'death', 'stock', 'delivery', 'custom'], true)) ff_fail('نوع الحركة غلط');
     $amount = round((float)($b['amount'] ?? 0), 2);
     // يوم العلف بيتسجل كمية بس: فلوس العلف بتتسجل على النقلة، عشان ما تتعدّش مرتين
     // السجل الحر ممكن يتسجل من غير مبلغ لو هو حكاية مش فلوس
-    if ($amount <= 0 && !($kind === 'feed' && isset($b['kg']) && (float)$b['kg'] > 0) && !($kind === 'custom' && trim((string)($b['title'] ?? '')) !== '')) {
+    if ($amount <= 0 && !($kind === 'feed' && isset($b['kg']) && (float)$b['kg'] > 0)
+        && !($kind === 'custom' && trim((string)($b['title'] ?? '')) !== '')
+        && !($kind === 'death' && (int)($b['fish_count'] ?? 0) > 0)) {
         ff_fail('المبلغ لازم يكون أكبر من صفر');
     }
     // الشكارة: الكيلو بيتحسب من وزن الشكارة اللي اختاره، والوزن بيتحفظ مع الحركة
@@ -165,28 +167,38 @@ if ($r === 'entries' && $method === 'POST') {
     $sackKg = isset($b['sack_kg']) && (float)$b['sack_kg'] > 0 ? (float)$b['sack_kg'] : null;
     $kg = isset($b['kg']) ? (float)$b['kg'] : null;
     if ($unit === 'شكارة' && $qty && $sackKg) $kg = round($qty * $sackKg, 2);
+    // البوكسة: وزن البوكسة بيتحفظ زي الشكارة، وعدد السمك في البوكسة بيدي العدد ومتوسط الوزن
+    $boxKg = isset($b['box_kg']) && (float)$b['box_kg'] > 0 ? (float)$b['box_kg'] : null;
+    $perBox = isset($b['fish_per_box']) && (int)$b['fish_per_box'] > 0 ? (int)$b['fish_per_box'] : null;
+    if ($unit === 'بوكسة' && $qty && $boxKg) $kg = round($qty * $boxKg, 2);
+    if ($unit === 'بوكسة' && $qty && $perBox) $fishCount = (int)round($qty * $perBox);
+    else $fishCount = isset($b['fish_count']) ? (int)$b['fish_count'] : null;
     // العامل اللي باع والنسبة بتاعته: البيع بمبلغه، والنصيب بيتحسب مصروف
     $workerId = !empty($b['worker_id']) ? (int)$b['worker_id'] : null;
     $workerPct = isset($b['worker_pct']) && (float)$b['worker_pct'] > 0 ? min(100, (float)$b['worker_pct']) : null;
     if ($workerPct !== null && $workerId === null) $workerPct = null;
     if ($kind !== 'sale' && $workerPct !== null) $workerPct = null;
-    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
             $amount, $kg,
             isset($b['unit_price']) ? (float)$b['unit_price'] : null,
-            isset($b['fish_count']) ? (int)$b['fish_count'] : null,
+            $fishCount,
             !empty($b['credit']) ? 1 : 0,
             isset($b['transport']) ? (float)$b['transport'] : 0,
             $unit, $qty, $sackKg,
             isset($b['party']) && $b['party'] !== '' ? (string)$b['party'] : null,
             $b['note'] ?? null,
             (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
-            $workerId, $workerPct,
+            $workerId, $workerPct, $boxKg, $perBox,
         ]);
     $newId = (int)$pdo->lastInsertId();
-    if ($kind === 'stock' && !empty($b['fish_count'])) {
-        $pdo->prepare('UPDATE cycles SET stocked_count = stocked_count + ? WHERE id = ?')->execute([(int)$b['fish_count'], $cycleId]);
+    if ($kind === 'stock' && !empty($fishCount)) {
+        $pdo->prepare('UPDATE cycles SET stocked_count = stocked_count + ? WHERE id = ?')->execute([$fishCount, $cycleId]);
+    }
+    // وزن الإصبعية وقت التسكين: بيمنع إن النمو يتحسب من الصفر
+    if ($kind === 'stock' && isset($b['stocked_avg_g']) && (float)$b['stocked_avg_g'] > 0) {
+        $pdo->prepare('UPDATE cycles SET stocked_avg_g = ? WHERE id = ?')->execute([(float)$b['stocked_avg_g'], $cycleId]);
     }
     $transport = isset($b['transport']) ? (float)$b['transport'] : 0.0;
     if ($kind === 'delivery' && !empty($b['credit']) && $transport > 0) {

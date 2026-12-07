@@ -197,7 +197,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
     ];
     foreach ($tables as $sql) $pdo->exec($sql . $tail);
     // حقول النقلة اتضافت بعد أول تركيب، فبنتأكد إنها موجودة على أي قاعدة قديمة
-    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)', 'qty REAL', 'sack_kg REAL', 'worker_id INT', 'worker_pct REAL'] as $col) {
+    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)', 'qty REAL', 'sack_kg REAL', 'worker_id INT', 'worker_pct REAL', 'box_kg REAL', 'fish_per_box INT'] as $col) {
         try { $pdo->exec("ALTER TABLE entries ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
     // فيه شريك ولا لأ: إعداد على المزرعة، ولحظة التقفيل بتتحفظ على الدورة نفسها

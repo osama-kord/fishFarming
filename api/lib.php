@@ -67,6 +67,9 @@ function ff_totals(array $cycle, array $entries): array {
                 $cost += $share;
                 $byCat['نصيب عامل'] = ($byCat['نصيب عامل'] ?? 0) + $share;
             }
+        } elseif ($kind === 'death') {
+            // نافق يومي بعدد بس: مفيش فلوس، ومش بيتحسب في بنود التكلفة
+            $died += (int)($e['fish_count'] ?? 0);
         } else {
             $transport = (float)($e['transport'] ?? 0);
             $cost += $amount + $transport;
