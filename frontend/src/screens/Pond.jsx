@@ -231,7 +231,7 @@ export default function Pond({ pondId, onTab }) {
               {lots.length ? (
                 <>
                   <div className="grid grid-cols-3 gap-2">
-                    {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), 'جم'], ['تكلفة التسكين', money(lotCost), 'جنيه']].map(([l, v, u], i) => (
+                    {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), lotAvg === null ? '' : 'جم'], ['تكلفة التسكين', money(lotCost), 'جنيه']].map(([l, v, u], i) => (
                       <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
                         <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
                         <div className="mt-0.5 text-[13px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
