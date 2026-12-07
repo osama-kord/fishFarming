@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Money as MoneyText, money, arDate, Counted, NOUN } from '../lib/format'
@@ -23,10 +23,8 @@ export default function Cash() {
   const ownerName = d.me?.display_name || d.me?.name || d.me?.username || 'صاحب المزرعة'
   const workerNames = (d.workers || []).map((w) => w.name).filter(Boolean)
 
-  const people = useMemo(() => {
-    const set = new Set([ownerName, ...workerNames, ...hands.map((h) => h.name)])
-    return Array.from(set).filter(Boolean)
-  }, [ownerName, hands, workerNames])
+  // مفيش useMemo بعد الـ return: الشاشة بتقع لو عدد الهوكس اتغير بين الرسمتين
+  const people = Array.from(new Set([ownerName, ...workerNames, ...hands.map((h) => h.name)])).filter(Boolean)
 
   const peopleOpts = people.map((n) => ({ value: n, label: n }))
   const recvOpts = [...peopleOpts, { value: '__other__', label: 'اسم مش في القائمة' }]
