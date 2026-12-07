@@ -420,7 +420,7 @@ if ($r === 'treatments' && !$id && $method === 'POST') {
     // تكلفة الدوا مصروف حقيقي: بتتسجل حركة في السجل عشان الحسابات تفضل في مكان واحد.
     if ($cost > 0 && $cycleId) {
         $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, entry_date, created_at) VALUES (?,?,?,?,?,?,?)')
-            ->execute([$cycleId, 'expense', 'علاج', 'علاج: ' . $product, $cost, $date, ff_now()]);
+            ->execute([$cycleId, 'expense', 'أدوية', 'علاج: ' . $product, $cost, $date, ff_now()]);
         $entryId = (int)$pdo->lastInsertId();
     }
     $pdo->prepare('INSERT INTO treatments (farm_id, pond_id, cycle_id, treat_date, product, dose, unit, reason, note, cost, entry_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
