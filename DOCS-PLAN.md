@@ -135,3 +135,13 @@ Decisions made where the design was open, and why:
 - **Growth per lot comes from the cycle's latest weight sample.** Entry grams are the lot's own; "now"
   grams are the pond's newest sample, because a sample is taken from the pond, not from one species.
   A lot with no entry weight shows growth as unknown rather than as a gain from zero.
+
+## Post-deploy gate: the sweep must be able to fail (7 Dec)
+The host answers an unauthenticated request with an HTML bot-challenge page at status 200. A sweep
+that only counts status codes therefore reports a clean pass while proving nothing, and one of mine
+did exactly that tonight and was reported as proof. `tools/sweep.js` is now the gate, and it fails
+loudly in three ways: it self-tests its HTML classifier on the app's own page and fails if the
+classifier cannot tell HTML from JSON; it fails if logout does not answer 200; and it fails on any
+route that returns a challenge or HTML body, or any status other than 401 without a session. Health
+must answer 200 with ok:true. Run it in the cloud browser after the page has loaded once, so the
+challenge cookie is already set, and read the verdict, not the status codes.
