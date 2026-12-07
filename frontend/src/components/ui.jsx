@@ -175,15 +175,25 @@ export function SheetHost() {
   const submit = async (e) => {
     e.preventDefault()
     if (busy || !ready) return
+    // الصورة: بنقراها من الإنبوت نفسه وقت الحفظ كمان، عشان لو المتصفح ما بعتش التغيير
+    // الحركة تتسجل بالصورة اللي اختارها، وما تتسجلش من غيرها وهي موجودة.
+    const vals = { ...values }
+    for (const f of spec.fields || []) {
+      if (f.type !== 'photo' || vals[f.name]) continue
+      const el = document.getElementById(`s-${f.name}`)
+      const file = el && el.files && el.files[0]
+      if (!file) continue
+      try { vals[f.name] = await shrink(file) } catch { /* الحركة تتسجل من غير صورة */ }
+    }
     const errs = {}
-    for (const f of spec.fields || []) if (f.required && !String(values[f.name] ?? '').trim()) errs[f.name] = 'الحقل ده مطلوب'
+    for (const f of spec.fields || []) if (f.required && !String(vals[f.name] ?? '').trim()) errs[f.name] = 'الحقل ده مطلوب'
     if (Object.keys(errs).length) { setErrors(errs); return }
     setBusy(true)
     try {
-      const out = await spec.onSubmit(values)
+      const out = await spec.onSubmit(vals)
       // بعد الحفظ: الصورة تترفع لوحدها، ولو فشلت الحركة تفضل مسجلة
       if (spec.afterSave) {
-        try { await spec.afterSave(values, out) } catch (err) { showToast(err?.message || 'الصورة ما اترفعتش', 'error') }
+        try { await spec.afterSave(vals, out) } catch (err) { showToast(err?.message || 'الصورة ما اترفعتش', 'error') }
       }
       setSpec(null); spec.resolve(out ?? true)
     } catch (err) {
