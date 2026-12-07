@@ -57,6 +57,27 @@ def remote_size(ftp, path):
         return None
 
 
+def sha_local(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def same_content(ftp, lp, rp):
+    """Size alone is not enough: two builds of index.html can be the same length."""
+    size = os.path.getsize(lp)
+    if remote_size(ftp, rp) != size:
+        return False
+    buf = bytearray()
+    try:
+        ftp.retrbinary("RETR " + rp, buf.extend)
+    except ftplib.error_perm:
+        return False
+    return hashlib.sha256(bytes(buf)).hexdigest() == sha_local(lp)
+
+
 def remote_list(ftp, path):
     try:
         return [n for n, f in ftp.mlsd(path) if f.get("type") == "file"]
@@ -79,7 +100,7 @@ def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
             rp = rdir + "/" + fn
             size = os.path.getsize(lp)
             rs = remote_size(ftp, rp)
-            if rs == size:
+            if same_content(ftp, lp, rp):
                 continue
             with open(lp, "rb") as f:
                 ftp.storbinary("STOR " + rp, f)
