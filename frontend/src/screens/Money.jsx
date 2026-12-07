@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
-import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText } from '../lib/format'
+import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText, Counted, NOUN } from '../lib/format'
 import { bootstrap, settleDue } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -60,7 +60,7 @@ export default function Money() {
         </div>
       </div>
 
-      <SectionHead title={side === 'in' ? 'مستحق لك' : 'مستحق عليك'} note={<><Num>{rows.length}</Num> حساب</>} />
+      <SectionHead title={side === 'in' ? 'مستحق لك' : 'مستحق عليك'} note={<Counted n={rows.length} forms={NOUN.account} />} />
       {rows.length === 0 ? (
         <EmptyState icon="receipt" title="مفيش حسابات مفتوحة" line="كل اللي ليك اتقبض، وكل اللي عليك اتدفع." />
       ) : (

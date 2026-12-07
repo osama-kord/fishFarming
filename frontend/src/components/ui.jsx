@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Num, Money, arDateFull } from '../lib/format'
 import Icon from './Icon'
 import { shrink } from '../lib/photo'
@@ -17,7 +18,7 @@ export function SectionHead({ title, note, action, onAction }) {
     <div className="mt-4 mb-2 flex items-baseline justify-between px-5">
       <h2 className="text-[17px] font-extrabold tracking-tight">{title}</h2>
       <div className="flex items-center gap-2">
-        {note ? <span className="text-[11.5px] font-semibold text-ink-3">{note}</span> : null}
+        {note ? <span className="text-[12.5px] font-bold text-ink-2">{note}</span> : null}
         {action ? (
           <button type="button" onClick={onAction} className="text-[12px] font-bold text-green">
             {action}
@@ -307,16 +308,19 @@ export function LoadState({ error, onRetry }) {
   )
 }
 
-// صورة بكامل الشاشة: بتتفتح من سطر الحركة وتتقفل بالضغط
+// صورة بكامل الشاشة: بتتفتح من سطر الحركة وتتقفل بالضغط.
+// بترسم على body مباشرة: الشاشة اللي فيها السجل عليها animation بتحوّل،
+// وأي transform على الأب بيخلّي fixed تتقاس عليه بدل الشاشة، فالصورة تطلع بره الشوفة.
 export function Lightbox({ src, onClose }) {
   if (!src) return null
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/85 p-4" onClick={onClose}>
       <img src={src} alt="صورة الحركة" className="max-h-full max-w-full rounded-2xl object-contain" />
       <button type="button" aria-label="اقفل الصورة" onClick={onClose}
         className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white">
         <Icon name="x" size={18} />
       </button>
-    </div>
+    </div>,
+    document.body,
   )
 }

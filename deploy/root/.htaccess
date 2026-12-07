@@ -8,4 +8,15 @@
 
 <IfModule mod_headers.c>
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+  # صفحة الدخول ما تتخزّنش: كل نشر بيغيّر اسم ملف الجافاسكريبت،
+  # ولو المتصفح فضل ماسك صفحة قديمة بيطلب ملف اتشال فيطلع شاشة بيضا.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # ملفات البناء اسمها فيه البصمة، فمحتواها ما بيتغيّرش أبداً
+  <FilesMatch "\.(js|css|woff2?|png|jpg|jpeg|webp|svg)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
 </IfModule>
