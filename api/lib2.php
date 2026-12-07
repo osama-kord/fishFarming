@@ -105,8 +105,11 @@ function ff_samples_sync(PDO $pdo, int $cycleId): void {
     $st = $pdo->prepare('SELECT sample_date, avg_g FROM samples WHERE cycle_id = ? ORDER BY sample_date DESC, id DESC LIMIT 1');
     $st->execute([$cycleId]);
     $last = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    // لو مفيش عينات خالص ما نمسحش المتوسط اللي على الدورة:
+    // الدورة اللي جاية من قبل السجل ده عندها متوسط مسجل ومحسوب عليه شغل
+    if (!$last) return;
     $pdo->prepare('UPDATE cycles SET last_sample_weight_g = ?, last_sample_date = ? WHERE id = ?')
-        ->execute([$last ? (float)$last['avg_g'] : null, $last ? $last['sample_date'] : null, $cycleId]);
+        ->execute([(float)$last['avg_g'], $last['sample_date'], $cycleId]);
 }
 
 // فيه شريك ولا لأ إعداد على المزرعة. نصيب الشريك بيتقفل على الدورة لحظة التقفيل،
