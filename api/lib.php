@@ -38,6 +38,20 @@ function ff_current_user(): ?array {
     return $u ?: null;
 }
 
+// صاحب الحساب اللي بيكتب دلوقتي، واسمه عشان يتكتب جنب اللي سجّله
+function ff_uid(): ?int {
+    $u = ff_current_user();
+    return $u ? (int)$u['id'] : null;
+}
+
+function ff_user_names(PDO $pdo): array {
+    $out = [];
+    foreach ($pdo->query('SELECT id, display_name, username FROM users')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[(int)$r['id']] = $r['display_name'] !== '' ? $r['display_name'] : $r['username'];
+    }
+    return $out;
+}
+
 function ff_require_user(): array {
     $u = ff_current_user();
     if (!$u) ff_fail('unauthorized', 401);
@@ -133,8 +147,11 @@ function ff_cycle_payload(array $cycle): array {
     $st = $pdo->prepare('SELECT * FROM entries WHERE cycle_id = ? ORDER BY entry_date ASC, id ASC');
     $st->execute([$cycle['id']]);
     $entries = $st->fetchAll(PDO::FETCH_ASSOC);
+    // مين سجّل كل حركة: الأسماء بتتقرا مرة واحدة وبتتحط على كل سطر
+    $names = ff_user_names($pdo);
     // كل بيعة عليها عامل: نصيبه ونصيب صاحب المزرعة بيتحسبوا مع بعض عشان الشاشة تعرضهم
     foreach ($entries as &$e) {
+        $e['author'] = !empty($e['user_id']) ? ($names[(int)$e['user_id']] ?? null) : null;
         $pct = (float)($e['worker_pct'] ?? 0);
         if ($e['kind'] === 'sale' && $pct > 0) {
             $e['workerShare'] = round((float)$e['amount'] * $pct / 100, 2);

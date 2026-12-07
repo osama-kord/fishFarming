@@ -187,7 +187,7 @@ if ($r === 'entries' && $method === 'POST') {
     if ($kind !== 'sale' && $workerPct !== null) $workerPct = null;
     $species = isset($b['species']) && trim((string)$b['species']) !== '' ? trim((string)$b['species']) : null;
     $stockedAvgG = isset($b['stocked_avg_g']) && (float)$b['stocked_avg_g'] > 0 ? (float)$b['stocked_avg_g'] : null;
-    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
             $amount, $kg,
@@ -199,7 +199,7 @@ if ($r === 'entries' && $method === 'POST') {
             isset($b['party']) && $b['party'] !== '' ? (string)$b['party'] : null,
             $b['note'] ?? null,
             (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
-            $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG,
+            $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG, ff_uid(),
         ]);
     $newId = (int)$pdo->lastInsertId();
     // عدد الإصبعية ومتوسط وزنها بيتحسبوا من التسكينات كلها، عشان النمو ومعامل التحويل ما يغلطوش
@@ -315,9 +315,9 @@ if ($r === 'power' && !$id) {
         $b = ff_body();
         $minutes = (int)($b['duration_min'] ?? 0);
         if ($minutes <= 0) ff_fail('اكتب مدة القطعة بالدقايق');
-        $pdo->prepare('INSERT INTO power_cuts (farm_id, pond_id, cut_date, start_time, duration_min, note, created_at) VALUES (?,?,?,?,?,?,?)')
+        $pdo->prepare('INSERT INTO power_cuts (farm_id, pond_id, cut_date, start_time, duration_min, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?)')
             ->execute([$farmId, !empty($b['pond_id']) ? (int)$b['pond_id'] : null, (string)($b['cut_date'] ?? date('Y-m-d')),
-                ($b['start_time'] ?? '') !== '' ? (string)$b['start_time'] : null, $minutes, $b['note'] ?? null, ff_now()]);
+                ($b['start_time'] ?? '') !== '' ? (string)$b['start_time'] : null, $minutes, $b['note'] ?? null, ff_now(), ff_uid()]);
         ff_json(['powerCuts' => ff_power_cuts($pdo, $farmId)], 201);
     }
     ff_json(['powerCuts' => ff_power_cuts($pdo, $farmId)]);
@@ -348,9 +348,9 @@ if ($r === 'water' && !$id) {
         $cs = $pdo->prepare("SELECT id FROM cycles WHERE farm_id = ? AND pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
         $cs->execute([$farmId, $pondId]);
         $cycleId = (int)($cs->fetchColumn() ?: 0) ?: null;
-        $pdo->prepare('INSERT INTO water_readings (farm_id, pond_id, cycle_id, reading_date, do_mg, temp_c, ph, ammonia, water_change_pct, aerator_hours, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        $pdo->prepare('INSERT INTO water_readings (farm_id, pond_id, cycle_id, reading_date, do_mg, temp_c, ph, ammonia, water_change_pct, aerator_hours, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
             ->execute([$farmId, $pondId, $cycleId, (string)($b['reading_date'] ?? date('Y-m-d')), $do, $temp, $ph, $am,
-                $num($b['water_change_pct'] ?? null), $num($b['aerator_hours'] ?? null), $b['note'] ?? null, ff_now()]);
+                $num($b['water_change_pct'] ?? null), $num($b['aerator_hours'] ?? null), $b['note'] ?? null, ff_now(), ff_uid()]);
         ff_json(['water' => ff_water($pdo, $farmId)], 201);
     }
     ff_json(['water' => ff_water($pdo, $farmId)]);
@@ -375,8 +375,8 @@ if ($r === 'samples' && $method === 'POST') {
     $avg = round((float)($b['avg_g'] ?? 0), 1);
     if ($avg <= 0) ff_fail('وزن السمكة لازم يكون أكبر من صفر');
     $date = (string)($b['sample_date'] ?? date('Y-m-d'));
-    $pdo->prepare('INSERT INTO samples (cycle_id, pond_id, sample_date, avg_g, fish_count, note, created_at) VALUES (?,?,?,?,?,?,?)')
-        ->execute([$cycleId, (int)$cycle['pond_id'], $date, $avg, (int)($b['fish_count'] ?? 0), $b['note'] ?? null, ff_now()]);
+    $pdo->prepare('INSERT INTO samples (cycle_id, pond_id, sample_date, avg_g, fish_count, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$cycleId, (int)$cycle['pond_id'], $date, $avg, (int)($b['fish_count'] ?? 0), $b['note'] ?? null, ff_now(), ff_uid()]);
     ff_samples_sync($pdo, $cycleId);
     $st->execute([$cycleId]);
     ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)), 201);
@@ -422,9 +422,9 @@ if ($r === 'treatments' && !$id && $method === 'POST') {
             ->execute([$cycleId, 'expense', 'أدوية', 'علاج: ' . $product, $cost, $date, ff_now()]);
         $entryId = (int)$pdo->lastInsertId();
     }
-    $pdo->prepare('INSERT INTO treatments (farm_id, pond_id, cycle_id, treat_date, product, dose, unit, reason, note, cost, entry_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    $pdo->prepare('INSERT INTO treatments (farm_id, pond_id, cycle_id, treat_date, product, dose, unit, reason, note, cost, entry_id, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$farmId, $pondId, $cycleId ?: null, $date, $product, $b['dose'] ?? null, $b['unit'] ?? null,
-            $b['reason'] ?? null, $b['note'] ?? null, $cost, $entryId, ff_now()]);
+            $b['reason'] ?? null, $b['note'] ?? null, $cost, $entryId, ff_now(), ff_uid()]);
     ff_json(['treatments' => ff_treatments($pdo, $farmId)], 201);
 }
 
@@ -469,11 +469,11 @@ if ($r === 'lots' && !$id && $method === 'POST') {
     $date = (string)($b['lot_date'] ?? date('Y-m-d'));
     $supplier = isset($b['supplier']) && trim((string)$b['supplier']) !== '' ? trim((string)$b['supplier']) : null;
     // الفلوس في مكان واحد: اللوط بيكتب حركة إصبعية في السجل، والاتنين مربوطين بـ entry_id
-    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, fish_count, party, note, entry_date, created_at, species, stocked_avg_g) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$cycleId, 'stock', 'إصبعية', 'إصبعية ' . $species, $cost, $count, $supplier, $b['note'] ?? null, $date, ff_now(), $species, $avgG]);
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, fish_count, party, note, entry_date, created_at, species, stocked_avg_g, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$cycleId, 'stock', 'إصبعية', 'إصبعية ' . $species, $cost, $count, $supplier, $b['note'] ?? null, $date, ff_now(), $species, $avgG, ff_uid()]);
     $entryId = (int)$pdo->lastInsertId();
-    $pdo->prepare('INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$farmId, $pondId, $cycleId, $species, $count, $avgG, $perThousand, $cost, $supplier, $date, $b['note'] ?? null, $entryId, ff_now()]);
+    $pdo->prepare('INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $pondId, $cycleId, $species, $count, $avgG, $perThousand, $cost, $supplier, $date, $b['note'] ?? null, $entryId, ff_now(), ff_uid()]);
     ff_cycle_stock_sync($pdo, $cycleId);
     ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)], 201);
 }
@@ -502,6 +502,52 @@ if ($r === 'lots' && $id && ($method === 'PUT' || $method === 'DELETE')) {
     $pdo->prepare('DELETE FROM stocking_lots WHERE id = ?')->execute([$id]);
     ff_cycle_stock_sync($pdo, (int)$lot['cycle_id']);
     ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)]);
+}
+
+// ---- المستخدمين: كل واحد بحسابه، وكل حركة بتتكتب باسم اللي سجلها -------------
+if ($r === 'users' && !$id && $method === 'GET') {
+    $me = ff_require_user();
+    $out = [];
+    foreach ($pdo->query('SELECT id, username, display_name, role, created_at FROM users ORDER BY id')->fetchAll(PDO::FETCH_ASSOC) as $u) {
+        $out[] = ['id' => (int)$u['id'], 'username' => $u['username'], 'name' => $u['display_name'], 'role' => $u['role']];
+    }
+    ff_json(['users' => $out, 'me' => ['id' => (int)$me['id'], 'role' => $me['role']]]);
+}
+
+if ($r === 'users' && !$id && $method === 'POST') {
+    $me = ff_require_user();
+    if ($me['role'] !== 'owner') ff_fail('الحساب ده مش صاحب المزرعة', 403);
+    $b = ff_body();
+    $name = trim((string)($b['name'] ?? ''));
+    $username = trim((string)($b['username'] ?? ''));
+    $password = (string)($b['password'] ?? '');
+    if ($name === '') ff_fail('اكتب اسم صاحب الحساب');
+    if (!preg_match('/^[a-zA-Z0-9._-]{3,32}$/', $username)) ff_fail('اسم المستخدم حروف إنجليزي وأرقام بس، 3 على الأقل');
+    if (strlen($password) < 8) ff_fail('كلمة السر 8 حروف على الأقل');
+    $st = $pdo->prepare('SELECT id FROM users WHERE username = ?');
+    $st->execute([$username]);
+    if ($st->fetchColumn()) ff_fail('اسم المستخدم محجوز', 409);
+    $role = ($b['role'] ?? 'member') === 'owner' ? 'owner' : 'member';
+    $pdo->prepare('INSERT INTO users (username, pass_hash, display_name, role, created_at) VALUES (?,?,?,?,?)')
+        ->execute([$username, password_hash($password, PASSWORD_DEFAULT), $name, $role, ff_now()]);
+    ff_json(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+}
+
+if ($r === 'users' && $id && $method === 'DELETE') {
+    $me = ff_require_user();
+    if ($me['role'] !== 'owner') ff_fail('الحساب ده مش صاحب المزرعة', 403);
+    if ((int)$me['id'] === (int)$id) ff_fail('مش هتقدر تمسح حسابك وانت داخل بيه', 400);
+    $st = $pdo->prepare('SELECT role FROM users WHERE id = ?');
+    $st->execute([$id]);
+    $role = $st->fetchColumn();
+    if ($role === false) ff_fail('الحساب مش موجود', 404);
+    if ($role === 'owner') {
+        $owners = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'owner'")->fetchColumn();
+        if ($owners <= 1) ff_fail('لازم يفضل صاحب مزرعة واحد على الأقل', 400);
+    }
+    $pdo->prepare('DELETE FROM sessions WHERE user_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+    ff_json(['ok' => true]);
 }
 
 // ---- فيه شريك ولا لأ: إعداد على المزرعة --------------------------------------

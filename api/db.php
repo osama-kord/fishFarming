@@ -268,6 +268,11 @@ function ff_migrate(PDO $pdo, string $driver): void {
     }
     // فيه شريك ولا لأ: إعداد على المزرعة، ولحظة التقفيل بتتحفظ على الدورة نفسها
     // عشان دورة قفلت من غير شريك ما تورّثش نصيب شريك لو اتضاف بعدين
+    // مين سجّل الحركة: كل سجل بياخد صاحب الحساب اللي كتبه
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN user_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    foreach (['water_readings', 'samples', 'power_cuts', 'treatments', 'stocking_lots'] as $t) {
+        try { $pdo->exec("ALTER TABLE $t ADD COLUMN user_id INT"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    }
     foreach (['has_partner INT NOT NULL DEFAULT 1'] as $col) {
         try { $pdo->exec("ALTER TABLE farms ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }

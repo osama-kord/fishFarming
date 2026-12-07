@@ -84,7 +84,7 @@ function adapt(raw) {
       fish_count: e.fish_count === null ? null : Number(e.fish_count),
       credit: Number(e.credit) === 1, note: e.note, date: e.entry_date,
       unit: e.unit || null, qty: e.qty === null || e.qty === undefined ? null : Number(e.qty),
-      species: e.species || null,
+      species: e.species || null, author: e.author || null,
       sackKg: e.sack_kg === null || e.sack_kg === undefined ? null : Number(e.sack_kg),
       transport: e.transport === null || e.transport === undefined ? 0 : Number(e.transport),
       workerId: e.worker_id ? Number(e.worker_id) : null,

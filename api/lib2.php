@@ -289,9 +289,11 @@ function ff_water(PDO $pdo, int $farmId): array {
     $st = $pdo->prepare('SELECT * FROM water_readings WHERE farm_id = ? ORDER BY reading_date DESC, id DESC LIMIT 120');
     $st->execute([$farmId]);
     $out = [];
+    $names = ff_user_names($pdo);
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $out[] = [
             'id' => (int)$r['id'],
+            'author' => !empty($r['user_id']) ? ($names[(int)$r['user_id']] ?? null) : null,
             'pondId' => (int)$r['pond_id'],
             'cycleId' => $r['cycle_id'] !== null ? (int)$r['cycle_id'] : null,
             'date' => $r['reading_date'],
@@ -313,9 +315,11 @@ function ff_power_cuts(PDO $pdo, int $farmId): array {
     $st = $pdo->prepare('SELECT * FROM power_cuts WHERE farm_id = ? ORDER BY cut_date DESC, id DESC LIMIT 120');
     $st->execute([$farmId]);
     $out = [];
+    $names = ff_user_names($pdo);
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $out[] = [
             'id' => (int)$r['id'],
+            'author' => !empty($r['user_id']) ? ($names[(int)$r['user_id']] ?? null) : null,
             'pondId' => $r['pond_id'] !== null ? (int)$r['pond_id'] : null,
             'date' => $r['cut_date'],
             'start' => $r['start_time'],
@@ -330,9 +334,11 @@ function ff_treatments(PDO $pdo, int $farmId): array {
     $st = $pdo->prepare('SELECT * FROM treatments WHERE farm_id = ? ORDER BY treat_date DESC, id DESC LIMIT 120');
     $st->execute([$farmId]);
     $out = [];
+    $names = ff_user_names($pdo);
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $out[] = [
             'id' => (int)$r['id'],
+            'author' => !empty($r['user_id']) ? ($names[(int)$r['user_id']] ?? null) : null,
             'pondId' => (int)$r['pond_id'],
             'cycleId' => $r['cycle_id'] !== null ? (int)$r['cycle_id'] : null,
             'date' => $r['treat_date'],
@@ -352,9 +358,11 @@ function ff_stocking_lots(PDO $pdo, int $farmId): array {
     $st = $pdo->prepare('SELECT * FROM stocking_lots WHERE farm_id = ? ORDER BY lot_date ASC, id ASC');
     $st->execute([$farmId]);
     $out = [];
+    $names = ff_user_names($pdo);
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $out[] = [
             'id' => (int)$r['id'],
+            'author' => !empty($r['user_id']) ? ($names[(int)$r['user_id']] ?? null) : null,
             'pondId' => (int)$r['pond_id'],
             'cycleId' => (int)$r['cycle_id'],
             'species' => $r['species'],

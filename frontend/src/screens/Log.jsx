@@ -59,6 +59,7 @@ export default function Log() {
                       : (e.kg ? <> · <Num>{money(e.kg)}</Num> {unitFor(e)}</> : null)}
                     {e.unit_price ? <> × <Num>{money(e.unit_price)}</Num></> : null}
                     {e.credit ? ' · آجل' : ''}
+                    {e.author ? <> · {e.author}</> : null}
                   </p>
                 </div>
                 <div className={`text-[14px] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
