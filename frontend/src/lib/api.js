@@ -185,6 +185,16 @@ export async function addEntry(payload) {
   return call('entries', { method: 'POST', body: payload })
 }
 
+export async function updateEntry(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`entries/${id}`, { method: 'PUT', body: payload })
+}
+
+export async function deleteEntry(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`entries/${id}`, { method: 'DELETE' })
+}
+
 export async function startCycle(payload) {
   if (MOCK) { await wait(); return null }
   return call('cycles', { method: 'POST', body: payload })

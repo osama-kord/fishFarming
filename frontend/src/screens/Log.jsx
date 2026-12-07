@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, EmptyState, LoadState } from '../components/ui'
+import { Card, SectionHead, EmptyState, LoadState, askConfirm, showToast } from '../components/ui'
 import { Num, Money, money, arDate, Counted, NOUN, DateText } from '../lib/format'
 import { useData } from '../lib/useData'
+import { openEntryEdit } from '../lib/entries'
+import { deleteEntry } from '../lib/api'
 
 const KINDS = [
   { key: 'all', label: 'الكل' },
@@ -40,7 +42,10 @@ export default function Log() {
         <div className="px-5">
           <Card className="divide-y divide-line-2 px-4">
             {rows.map((e) => (
-              <div key={e.id} className="flex items-center gap-3 py-3">
+              <div key={e.id} className="flex items-center gap-3 py-3"
+                onClick={() => openEntryEdit(e, reload)}
+                role="button" tabIndex={0}
+                onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') openEntryEdit(e, reload) }}>
                 <div className={`grid h-9 w-9 flex-none place-items-center rounded-xl ${TONE[e.kind] || TONE.expense}`}>
                   <Icon name={ICON[e.kind] || 'receipt'} size={16} />
                 </div>
@@ -56,6 +61,21 @@ export default function Log() {
                 <div className={`text-[14px] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
                   <Money value={e.amount} currency="" />
                 </div>
+                <button type="button" aria-label={`احذف ${e.title}`}
+                  onClick={async (ev) => {
+                    ev.stopPropagation()
+                    const ok = await askConfirm(`هنشيل "${e.title}" من حساب الدورة خلاص. متأكد؟`,
+                      { title: 'احذف الحركة', danger: true, confirmLabel: 'احذف' })
+                    if (!ok) return
+                    try {
+                      await deleteEntry(e.id)
+                      showToast('اتشالت الحركة')
+                      reload()
+                    } catch (err) { showToast(err?.message || 'مش قادر أحذف دلوقتي', 'error') }
+                  }}
+                  className="grid h-10 w-10 flex-none place-items-center rounded-xl text-ink-3 active:bg-paper-2">
+                  <Icon name="x" size={15} />
+                </button>
               </div>
             ))}
           </Card>

@@ -1,8 +1,8 @@
 // The one entry form. Every screen opens it with a kind and gets the same fields,
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
-import { addEntry } from './api'
-import { today } from './format'
+import { addEntry, updateEntry } from './api'
+import { today, arDate } from './format'
 
 const EXPENSE_CATS = ['سولار', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
 const LOSS_CAUSES = ['نفوق', 'سرقة', 'مرض', 'كهرباء', 'أخرى']
@@ -94,4 +94,34 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial }) {
     if (onSaved) onSaved(res)
   }
   return res
+}
+
+
+// تعديل حركة مسجّلة: نفس فكرة الشيت، بس بيمشي على PUT بدل POST.
+export async function openEntryEdit(entry, onSaved) {
+  const isFuel = /سولار|ديزل|وقود|بنزين/.test(`${entry.title || ''} ${entry.category || ''}`)
+  const fields = [
+    { name: 'amount', label: 'المبلغ (جنيه)', type: 'number', required: true, defaultValue: String(entry.amount ?? '') },
+  ]
+  if (entry.kg != null) fields.push({ name: 'kg', label: `الكمية (${isFuel ? 'لتر' : 'كجم'})`, type: 'number', defaultValue: String(entry.kg) })
+  if (entry.unit_price != null) fields.push({ name: 'unit_price', label: 'سعر الوحدة (جنيه)', type: 'number', defaultValue: String(entry.unit_price) })
+  fields.push({ name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: entry.date || today() })
+
+  return openSheet({
+    title: 'عدّل الحركة',
+    description: `${entry.title} · ${arDate(entry.date)}`,
+    fields,
+    submitLabel: 'احفظ التعديل',
+    onSubmit: async (v) => {
+      await updateEntry(entry.id, {
+        amount: +v.amount,
+        ...(entry.kg != null ? { kg: v.kg === '' ? null : +v.kg } : {}),
+        ...(entry.unit_price != null ? { unit_price: v.unit_price === '' ? null : +v.unit_price } : {}),
+        entry_date: v.entry_date || entry.date,
+      })
+      showToast('اتحفظ التعديل')
+      if (onSaved) onSaved()
+      return true
+    },
+  })
 }

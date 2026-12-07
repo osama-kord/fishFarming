@@ -1,3 +1,4 @@
+import { askConfirm } from './ui'
 import { useState } from 'react'
 import Icon from './Icon'
 import { SheetHost } from './ui'
@@ -114,6 +115,20 @@ export default function AppShell({ tab, onTab, children }) {
                   </button>
                 )
               })}
+            </div>
+            <div className="mt-3 border-t border-line-2 pt-3">
+              <button type="button"
+                onClick={async () => {
+                  const ok = await askConfirm('هتقفل الجلسة على الجهاز ده، وهتحتاج كلمة السر تاني عشان تدخل.',
+                    { title: 'خروج من الحساب', danger: true, confirmLabel: 'اخرج' })
+                  if (!ok) return
+                  try { localStorage.removeItem('ff_token') } catch { /* ignore */ }
+                  location.reload()
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start text-clay">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-clay-soft"><Icon name="x" size={15} /></span>
+                <span className="text-[13px] font-bold">خروج من الحساب</span>
+              </button>
             </div>
           </div>
         </div>
