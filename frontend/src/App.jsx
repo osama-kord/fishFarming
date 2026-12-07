@@ -12,6 +12,8 @@ import BreakEven from './screens/BreakEven'
 import Reports from './screens/Reports'
 import Partner from './screens/Partner'
 import Pond from './screens/Pond'
+import Login from './screens/Login'
+import { MOCK } from './lib/api'
 
 const SCREENS = {
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
@@ -21,6 +23,8 @@ const SCREENS = {
 
 export default function App() {
   const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'home')
+  const [authed, setAuthed] = useState(MOCK || !!localStorage.getItem('ff_token'))
+  if (!authed) return <Login onDone={() => setAuthed(true)} />
   const pondMatch = /^pond:(\d+)$/.exec(tab)
   const Screen = pondMatch ? Pond : (SCREENS[tab] || Home)
   const baseTab = pondMatch ? 'ponds' : tab

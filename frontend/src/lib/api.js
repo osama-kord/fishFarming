@@ -103,7 +103,7 @@ export async function bootstrap() {
     farm: fx.farm, ponds: fx.ponds, closed: fx.closedTotals, running: fx.runningTotals,
     costBreakdown: fx.costBreakdown, obligations: fx.obligations, entries: fx.entries,
     machines: fx.machines, incidents: fx.incidents, receivables: fx.receivables,
-    payables: fx.payables, breakEven: fx.breakEven, partner: fx.partner,
+    payables: fx.payables, breakEven: fx.breakEven, partner: fx.partner, cycles: fx.cycles,
   })
   const token = localStorage.getItem('ff_token') || ''
   const r = await fetch('/api/bootstrap', { headers: { Authorization: `Bearer ${token}` } })

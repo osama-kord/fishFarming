@@ -79,3 +79,18 @@ export const breakEven = {
 export const partner = {
   name: 'الحاج محمود', share: 50, profit: 46620, his: 23310, mine: 23310, advances: 15000, settle: 8310,
 }
+
+// The same demo farm in the shape the PHP API returns, so the screens that read
+// cycles (pond detail, closing a cycle) run on demo data too.
+export const cycles = [
+  {
+    cycle: { id: 1, pond_id: 1, name: 'دورة بلطي مارس', start_date: '2026-03-08', end_date: '2026-07-12', status: 'closed', stocked_count: 15000, last_sample_weight_g: null },
+    totals: { ...closedTotals, disasterCost: closedTotals.diedValue, kgFeed: 10800, profitPerKg: 6.47 },
+    entries: [],
+  },
+  {
+    cycle: { id: 2, pond_id: 2, name: 'دورة سبتمبر', start_date: '2026-09-12', end_date: null, status: 'running', stocked_count: 9000, last_sample_weight_g: 250 },
+    totals: { cost: runningTotals.cost, revenue: 0, profit: 0, kgSold: 0, costPerKg: runningTotals.costPerKg, avgPrice: 0, fcr: 0, diedCount: 0, disasterCost: 0, inPondKg: runningTotals.inPondKg, owedToYou: 0, byCategory: [] },
+    entries: [],
+  },
+]

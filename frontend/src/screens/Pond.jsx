@@ -47,7 +47,7 @@ export default function Pond({ pondId, onTab }) {
       <div className="mt-2 flex items-center gap-2 px-5">
         <button type="button" onClick={() => onTab('ponds')} aria-label="رجوع"
           className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-2">
-          <Icon name="back" size={16} />
+          <Icon name="back" size={16} className="-scale-x-100" />
         </button>
         <div className="min-w-0">
           <p className="truncate text-[17px] font-extrabold">{pond.name}</p>

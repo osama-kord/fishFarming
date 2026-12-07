@@ -1,0 +1,54 @@
+import { useState } from 'react'
+import Icon from '../components/Icon'
+import { showToast } from '../components/ui'
+import { login } from '../lib/api'
+
+export default function Login({ onDone }) {
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    try {
+      await login(username.trim(), password)
+      onDone()
+    } catch (err) {
+      showToast(err?.message || 'مش عارف أدخّلك', 'error')
+    }
+    setBusy(false)
+  }
+
+  const field = 'w-full rounded-xl border border-line bg-paper px-3 py-3 text-[15px] font-semibold text-ink outline-none focus:border-gold'
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-center bg-paper px-6">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-deep text-gold"><Icon name="fish" size={24} /></div>
+        <div>
+          <p className="text-[18px] font-extrabold">إدارة المزرعة</p>
+          <p className="text-[11.5px] font-semibold text-ink-3">دخول المزرعة بتاعتك</p>
+        </div>
+      </div>
+      <form onSubmit={submit} className="grid gap-3">
+        <div>
+          <label htmlFor="u" className="mb-1 block text-[12.5px] font-bold text-ink-2">اسم المستخدم</label>
+          <input id="u" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" dir="ltr" className={field} />
+        </div>
+        <div>
+          <label htmlFor="p" className="mb-1 block text-[12.5px] font-bold text-ink-2">كلمة السر</label>
+          <input id="p" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" dir="ltr" className={field} />
+        </div>
+        <button type="submit" disabled={busy}
+          className="mt-1 min-h-12 rounded-xl bg-deep text-[14px] font-extrabold text-white disabled:opacity-60">
+          {busy ? '…' : 'ادخل'}
+        </button>
+      </form>
+      <p className="mt-6 text-[11px] font-semibold leading-5 text-ink-3">
+        الحساب بيتعمل من إعدادات المزرعة على السيرفر. لو نسيت كلمة السر، اطلبها من اللي ظابط النظام.
+      </p>
+    </div>
+  )
+}
