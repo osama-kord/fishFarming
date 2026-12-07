@@ -16,7 +16,9 @@ $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = preg_replace('#^/index\.php#', '', $path);
 $path = '/' . trim($path, '/');
 $parts = $path === '/' ? [] : explode('/', trim($path, '/'));
-if ($parts && $parts[0] === 'api') array_shift($parts);
+// يعمل في أي مسار فرعي: /api/bootstrap أو /v2/api/bootstrap
+$apiAt = array_search('api', $parts, true);
+if ($apiAt !== false) $parts = array_slice($parts, $apiAt + 1);
 $r = $parts[0] ?? '';
 $id = isset($parts[1]) ? (int)$parts[1] : null;
 

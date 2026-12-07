@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, Bar, showToast, openSheet } from '../components/ui'
+import { Card, SectionHead, Pill, Bar, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText } from '../lib/format'
-import { bootstrap, activeCycleId } from '../lib/api'
+import { activeCycleId } from '../lib/api'
+import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
 const QUICK = [
@@ -15,9 +16,17 @@ const QUICK = [
 ]
 
 export default function Home({ onOpen }) {
-  const [d, setD] = useState(null)
-  useEffect(() => { bootstrap().then((x) => { setD(x); const k = new URLSearchParams(location.search).get('sheet'); if (k) openEntrySheet({ kind: k, cycleId: activeCycleId(x), initial: { kg: new URLSearchParams(location.search).get('kg') || undefined, unit_price: new URLSearchParams(location.search).get('price') || undefined } }) }).catch(() => showToast('تعذر تحميل البيانات', 'error')) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const { d, error, reload, setD } = useData()
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!d || opened.current) return
+    const qs = new URLSearchParams(location.search)
+    const k = qs.get('sheet')
+    if (!k) return
+    opened.current = true
+    openEntrySheet({ kind: k, cycleId: activeCycleId(d), initial: { kg: qs.get('kg') || undefined, unit_price: qs.get('price') || undefined } })
+  }, [d])
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const { closed, running, obligations, costBreakdown } = d
   const top = costBreakdown.slice(0, 3)

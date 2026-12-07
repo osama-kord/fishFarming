@@ -95,6 +95,7 @@ export const NOUN = {
   entry: { one: 'حركة', two: 'حركتين', few: 'حركات', many: 'حركة' },
   item: { one: 'بند', two: 'بندين', few: 'بنود', many: 'بند' },
   motor: { one: 'موتور', two: 'موتورين', few: 'موتيرات', many: 'موتور' },
+  cycle: { one: 'دورة', two: 'دورتين', few: 'دورات', many: 'دورة' },
   incident: { one: 'حادثة', two: 'حادثتين', few: 'حوادث', many: 'حادثة' },
 }
 

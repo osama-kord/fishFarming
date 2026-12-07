@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, EmptyState, showToast, openSheet } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText } from '../lib/format'
 import { bootstrap, settleDue } from '../lib/api'
 
@@ -8,7 +8,7 @@ export default function Money() {
   const [d, setD] = useState(null)
   const [side, setSide] = useState(new URLSearchParams(location.search).get('side') || 'in')
   useEffect(() => { bootstrap().then(setD) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const rows = side === 'in' ? d.receivables : d.payables
   const totalIn = d.receivables.reduce((s, r) => s + r.amount, 0)

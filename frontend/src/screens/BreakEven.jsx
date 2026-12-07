@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill } from '../components/ui'
+import { Card, SectionHead, Pill, LoadState } from '../components/ui'
 import { Num, Money, money, one } from '../lib/format'
 import { bootstrap } from '../lib/api'
+import { useData } from '../lib/useData'
 
 export default function BreakEven() {
-  const [d, setD] = useState(null)
-  useEffect(() => { bootstrap().then(setD) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const { d, error, reload, setD } = useData()
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
   const b = d.breakEven
   const price = Math.round(b.price * 100) / 100
 

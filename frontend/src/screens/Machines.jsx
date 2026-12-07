@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, showToast, openSheet } from '../components/ui'
+import { Card, SectionHead, Pill, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, Counted, NOUN, today, DateText } from '../lib/format'
 import { bootstrap, addFuel } from '../lib/api'
+import { useData } from '../lib/useData'
 
 export default function Machines() {
-  const [d, setD] = useState(null)
-  useEffect(() => { bootstrap().then(setD) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const { d, error, reload, setD } = useData()
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
   const ms = d.machines
   const liters = ms.reduce((s, m) => s + m.liters, 0)
   const cost = ms.reduce((s, m) => s + m.cost, 0)

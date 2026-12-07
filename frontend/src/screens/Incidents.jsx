@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, EmptyState, showToast } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, LoadState } from '../components/ui'
 import { Num, Money, money, arDate, DateText } from '../lib/format'
 import { bootstrap, activeCycleId } from '../lib/api'
+import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
 export default function Incidents() {
-  const [d, setD] = useState(null)
-  useEffect(() => { bootstrap().then(setD) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const { d, error, reload, setD } = useData()
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
   const list = d.incidents
   const total = list.reduce((s, i) => s + i.value, 0)
   const share = Math.round((total / d.closed.cost) * 100)

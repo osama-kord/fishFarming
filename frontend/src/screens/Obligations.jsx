@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, showToast, openSheet } from '../components/ui'
+import { Card, SectionHead, Pill, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, arDateFull, daysUntil, Counted, NOUN, DateText } from '../lib/format'
 import { bootstrap, addDue } from '../lib/api'
+import { useData } from '../lib/useData'
 
 const KIND = { machine: 'موتور', land: 'أرض', license: 'رخصة', loan: 'قسط' }
 
 export default function Obligations() {
-  const [d, setD] = useState(null)
-  useEffect(() => { bootstrap().then(setD) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const { d, error, reload, setD } = useData()
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
   const list = [...d.obligations].sort((a, b) => a.due.localeCompare(b.due))
   const total = list.reduce((s, o) => s + o.amount, 0)
   const next = list[0]

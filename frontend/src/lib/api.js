@@ -98,6 +98,13 @@ function normalise(d) {
   return out
 }
 
+let unauthorizedHandler = null
+export function onUnauthorized(fn) { unauthorizedHandler = fn }
+function sessionDead() {
+  try { localStorage.removeItem('ff_token') } catch { /* ignore */ }
+  if (unauthorizedHandler) unauthorizedHandler()
+}
+
 export async function bootstrap() {
   if (MOCK) return normalise({
     farm: fx.farm, ponds: fx.ponds, closed: fx.closedTotals, running: fx.runningTotals,
@@ -106,8 +113,9 @@ export async function bootstrap() {
     payables: fx.payables, breakEven: fx.breakEven, partner: fx.partner, cycles: fx.cycles,
   })
   const token = localStorage.getItem('ff_token') || ''
-  const r = await fetch('/api/bootstrap', { headers: { Authorization: `Bearer ${token}` } })
-  if (!r.ok) throw new Error('تعذر تحميل البيانات')
+  const r = await fetch(`${BASE}/bootstrap`, { credentials: 'include', headers: { Authorization: `Bearer ${token}` } })
+  if (r.status === 401) { sessionDead(); throw new Error('الجلسة انتهت، ادخل تاني') }
+  if (!r.ok) throw new Error('الخدمة مش راجعة دلوقتي، جرّب تاني')
   const raw = await r.json()
   return normalise(raw && raw.cycles ? adapt(raw) : raw)
 }
@@ -127,6 +135,7 @@ async function call(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = await res.json().catch(() => ({}))
+  if (res.status === 401) { sessionDead(); throw new Error('الجلسة انتهت، ادخل تاني') }
   if (!res.ok) throw new Error(data.error || 'حصلت مشكلة في الحفظ، جرّب تاني')
   return data
 }

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, EmptyState, showToast, openSheet } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, Counted, NOUN } from '../lib/format'
 import { bootstrap, addPond } from '../lib/api'
+import { useData } from '../lib/useData'
 
 export default function Ponds({ onTab }) {
-  const [d, setD] = useState(null)
-  useEffect(() => { bootstrap().then(setD) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const { d, error, reload, setD } = useData()
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const addNewPond = async () => {
     const r = await openSheet({

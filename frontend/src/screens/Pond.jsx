@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import { Num, Money, money, one, Counted, NOUN, arDate, today, DateText } from '../lib/format'
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
+import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
 export default function Pond({ pondId, onTab }) {
-  const [d, setD] = useState(null)
-  useEffect(() => { bootstrap().then(setD) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  const { d, error, reload, setD } = useData()
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const pond = d.ponds.find((p) => Number(p.id) === Number(pondId)) || d.ponds[0]
   const cycles = (d.cycles || []).filter((c) => Number(c.cycle.pond_id) === Number(pond?.id))
   const live = cycles.find((c) => c.cycle.status === 'running') || null
-  const done = cycles.filter((c) => c.cycle.status === 'closed')
+  const past = cycles.filter((c) => c.cycle.status === 'closed')
 
   const start = async () => {
     const r = await openSheet({
@@ -108,12 +108,11 @@ export default function Pond({ pondId, onTab }) {
         </div>
       )}
 
-      <SectionHead title="دورات الحوض" note={<Counted n={cycles.length} forms={NOUN.entry} />} />
-      {cycles.length === 0 ? (
-        <div className="px-5"><EmptyState icon="fish" title="مفيش دورات مسجّلة" line="أول ما تبدأ دورة، هتظهر هنا بتاريخها ونتيجتها." /></div>
-      ) : (
-        <div className="grid gap-2 px-5">
-          {[...cycles].reverse().map((c) => {
+      {past.length === 0 ? null : (
+        <>
+          <SectionHead title="الدورات السابقة" note={<Counted n={past.length} forms={NOUN.cycle} />} />
+          <div className="grid gap-2 px-5">
+          {[...past].reverse().map((c) => {
             const t = c.totals
             const open = c.cycle.status !== 'closed'
             return (
@@ -143,7 +142,8 @@ export default function Pond({ pondId, onTab }) {
               </Card>
             )
           })}
-        </div>
+          </div>
+        </>
       )}
     </div>
   )

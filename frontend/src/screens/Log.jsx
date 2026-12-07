@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, EmptyState } from '../components/ui'
+import { Card, SectionHead, EmptyState, LoadState } from '../components/ui'
 import { Num, Money, money, arDate, Counted, NOUN, DateText } from '../lib/format'
 import { bootstrap } from '../lib/api'
 
@@ -19,7 +19,7 @@ export default function Log() {
   const [d, setD] = useState(null)
   const [k, setK] = useState('all')
   useEffect(() => { bootstrap().then(setD) }, [])
-  if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
   const rows = d.entries.filter((e) => k === 'all' || e.kind === k)
 
   return (
