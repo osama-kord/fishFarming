@@ -22,6 +22,9 @@ function ff_db(): PDO {
 
 function ff_migrate(PDO $pdo, string $driver): void {
     $id = $driver === 'mysql' ? 'INT AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    // Arabic must not depend on the host's default collation: a latin1 default
+    // silently turns every Arabic letter into "?" on insert.
+    $tail = $driver === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
     $tables = [
         "CREATE TABLE IF NOT EXISTS users (
             id $id,
@@ -172,5 +175,12 @@ function ff_migrate(PDO $pdo, string $driver): void {
             created_at VARCHAR(32) NOT NULL
         )",
     ];
-    foreach ($tables as $sql) $pdo->exec($sql);
+    foreach ($tables as $sql) $pdo->exec($sql . $tail);
+    if ($driver === 'mysql') {
+        // Existing tables made before the collation was pinned get converted once.
+        $st = $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_COLLATION NOT LIKE 'utf8mb4%'");
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $t) {
+            $pdo->exec("ALTER TABLE `$t` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        }
+    }
 }

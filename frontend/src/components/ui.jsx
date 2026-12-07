@@ -244,13 +244,14 @@ export function SheetHost() {
 }
 
 export function LoadState({ error, onRetry }) {
+  if (error && typeof console !== 'undefined') console.warn('load failed', error)
   if (!error) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
   return (
     <div className="px-5 py-8">
       <Card className="p-4 text-center">
         <div className="mx-auto grid h-10 w-10 place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="alert" size={18} /></div>
         <p className="mt-2 text-[13.5px] font-extrabold">مش عارف أجيب بيانات المزرعة</p>
-        <p className="mt-1 text-[11.5px] font-semibold leading-5 text-ink-3">{error}</p>
+        <p className="mt-1 text-[11.5px] font-semibold leading-5 text-ink-3">اتأكد من الاتصال بالنت وجرّب تاني.</p>
         <button type="button" onClick={onRetry}
           className="mt-3 min-h-10 rounded-xl bg-deep px-4 text-[12.5px] font-extrabold text-white">جرّب تاني</button>
       </Card>

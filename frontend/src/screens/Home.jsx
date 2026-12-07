@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, Bar, showToast, openSheet, LoadState } from '../components/ui'
+import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText } from '../lib/format'
-import { activeCycleId } from '../lib/api'
+import { activeCycleId, bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
@@ -14,6 +14,23 @@ const QUICK = [
   { key: 'loss', label: 'نافق', icon: 'alert' },
   { key: 'sample', label: 'عينة وزن', icon: 'scale' },
 ]
+
+// A date the farm cares about, said the way a farmer says it.
+function dueText(days) {
+  if (days === null || days === undefined) return ''
+  if (days < 0) return `متأخر ${Math.abs(days)} يوم`
+  if (days === 0) return 'النهاردة'
+  return `فاضل ${days} يوم`
+}
+
+function cycleLine(cycle, pond, extra) {
+  const bits = []
+  if (pond) bits.push(`${one(pond.feddan)} فدان`)
+  if (pond && pond.species) bits.push(pond.species)
+  if (cycle && cycle.start_date) bits.push(`من ${arDate(cycle.start_date)}`)
+  if (extra) bits.push(extra)
+  return bits.join(' · ')
+}
 
 export default function Home({ onOpen }) {
   const { d, error, reload, setD } = useData()
@@ -28,10 +45,11 @@ export default function Home({ onOpen }) {
   }, [d])
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
-  const { closed, running, obligations, costBreakdown } = d
+  const { closed, running, obligations, costBreakdown, farm } = d
   const top = costBreakdown.slice(0, 3)
   const rest = costBreakdown.slice(3).reduce((s, c) => s + c.amount, 0)
   const parts = [...top.map((c) => ({ key: c.key, value: c.amount, color: c.color })), { key: 'rest', value: rest, color: 'var(--color-line)' }]
+  const hasCycle = Boolean(closed || running)
 
   const quick = async (q) => {
     const labels = { sale: 'تسجيل بيع سمك', feed: 'تسجيل علف', expense: 'تسجيل مصروف', stock: 'تسكين إصبعية', loss: 'تسجيل نافق', sample: 'عينة وزن' }
@@ -60,71 +78,108 @@ export default function Home({ onOpen }) {
         <div className="relative overflow-hidden rounded-[22px] bg-gradient-to-bl from-deep to-deep-2 p-4 text-white">
           <div className="pointer-events-none absolute -start-10 -top-16 h-48 w-48 rounded-full"
             style={{ background: 'radial-gradient(circle, rgba(201,166,90,.22), rgba(201,166,90,0) 68%)' }} />
-          <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-gold">
-            <i className="h-1.5 w-1.5 rounded-full bg-gold" /> آخر دورة قفلت
-          </div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <b className="money text-[38px] font-black leading-[44px]">{money(closed.profit)}</b>
-            <span className="text-[14px] font-semibold text-white/70">جنيه</span>
-          </div>
-          <p className="text-[12.5px] font-semibold text-white/75">حوض ١ · دورة بلطي مارس · خلصت 12 يوليو</p>
-          <div className="mt-3 flex border-t border-white/15 pt-3">
-            {[['تكلفة الكيلو', one(closed.costPerKg)], ['اتبيع بـ', one(closed.avgPrice)], ['ربح الكيلو', one(closed.avgPrice - closed.costPerKg)]].map(([l, v], i) => (
-              <div key={l} className={`flex-1 ${i ? 'border-s border-white/15 ps-3' : ''}`}>
-                <div className="text-[11px] font-semibold text-white/55">{l}</div>
-                <div className="mt-0.5 text-[16px] font-extrabold">{v}</div>
+          {closed ? (
+            <>
+              <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-gold">
+                <i className="h-1.5 w-1.5 rounded-full bg-gold" /> آخر دورة قفلت
               </div>
-            ))}
-          </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <b className="money text-[38px] font-black leading-[44px]">{money(closed.profit)}</b>
+                <span className="text-[14px] font-semibold text-white/70">جنيه</span>
+              </div>
+              <p className="text-[12.5px] font-semibold text-white/75">
+                {closed.pond ? `${closed.pond.name} · ` : ''}{closed.cycle.name}
+                {closed.cycle.end_date ? <> · خلصت <DateText>{arDate(closed.cycle.end_date)}</DateText></> : null}
+              </p>
+              <div className="mt-3 flex border-t border-white/15 pt-3">
+                {[['تكلفة الكيلو', one(closed.costPerKg)], ['اتبيع بـ', one(closed.avgPrice)], ['ربح الكيلو', closed.avgPrice !== null && closed.costPerKg !== null ? one(closed.avgPrice - closed.costPerKg) : '—']].map(([l, v], i) => (
+                  <div key={l} className={`flex-1 ${i ? 'border-s border-white/15 ps-3' : ''}`}>
+                    <div className="text-[11px] font-semibold text-white/55">{l}</div>
+                    <div className="mt-0.5 text-[16px] font-extrabold">{v}</div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-gold">
+                <i className="h-1.5 w-1.5 rounded-full bg-gold" /> لسه مفيش دورة قفلت
+              </div>
+              <div className="mt-2 text-[17px] font-extrabold leading-7">أول دورة تقفلها هتلاقي أرقامها هنا</div>
+              <p className="mt-1 text-[12.5px] font-semibold text-white/75">
+                سجّل العلف والمصاريف والبيع على الدورة الشغالة، ولما تقفلها بيطلعلك الربح وتكلفة الكيلو.
+              </p>
+            </>
+          )}
         </div>
       </button>
 
-      <SectionHead title="الدورات" note={<><Counted n={2} forms={NOUN.pond} /> · <Counted n={8} forms={NOUN.feddan} /></>} action="الكل" />
+      <SectionHead
+        title="الدورات"
+        note={<><Counted n={farm.ponds || 0} forms={NOUN.pond} /> · <Counted n={farm.feddan || 0} forms={NOUN.feddan} /></>}
+        action={hasCycle ? 'الكل' : undefined}
+      />
 
       <div className="grid gap-2.5 px-5">
-        <Card className="p-3">
-          <div className="flex items-center gap-2">
-            <b className="text-[15px] font-extrabold">حوض ١</b>
-            <Pill>مقفولة</Pill>
-            <div className="ms-auto text-end">
-              <div className="text-[11px] font-semibold text-ink-3">الربح</div>
-              <div className="text-[22px] font-extrabold leading-7 text-green">{money(closed.profit)}</div>
-            </div>
-          </div>
-          <p className="mt-1 text-[11.5px] font-semibold text-ink-3">5 فدان · بلطي · من 8 مارس لـ 12 يوليو · خرج {money(closed.kgSold)} كجم</p>
-          <div className="mt-2"><Bar parts={parts} /></div>
-          <div className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] font-semibold text-ink-3">
-            {top.map((c) => (
-              <span key={c.key} className="inline-flex items-center gap-1">
-                <i className="h-1.5 w-1.5 rounded-sm" style={{ background: c.color }} />
-                {c.label} <Num>{Math.round((c.amount / closed.cost) * 100)}%</Num>
-              </span>
-            ))}
-            <span className="inline-flex items-center gap-1">
-              <i className="h-1.5 w-1.5 rounded-sm bg-line" /> باقي <Num>{Math.round((rest / closed.cost) * 100)}%</Num>
-            </span>
-          </div>
-        </Card>
-
-        <Card className="p-3">
-          <div className="flex items-center gap-2">
-            <b className="text-[15px] font-extrabold">حوض ٢</b>
-            <Pill tone="green">شغالة</Pill>
-            <div className="ms-auto text-end">
-              <div className="text-[11px] font-semibold text-ink-3">صرفت</div>
-              <div className="text-[22px] font-extrabold leading-7">{money(running.cost)}</div>
-            </div>
-          </div>
-          <p className="mt-1 text-[11.5px] font-semibold text-ink-3">3 فدان · بلطي + بوري · من 12 سبتمبر · يوم <Num>{running.day}</Num></p>
-          <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line-2 pt-2.5">
-            {[['في الحوض', money(running.inPondKg), 'كجم'], [running.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', one(running.costPerKg), ''], ['متوسط الوزن', money(running.avgWeightG), 'جم']].map(([l, v, u], i) => (
-              <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
-                <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
-                <div className="mt-0.5 text-[13.5px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.66em] font-semibold opacity-70"> {u}</span> : null}</div>
+        {closed ? (
+          <Card className="p-3">
+            <div className="flex items-center gap-2">
+              <b className="text-[15px] font-extrabold">{closed.pond ? closed.pond.name : closed.cycle.name}</b>
+              <Pill>مقفولة</Pill>
+              <div className="ms-auto text-end">
+                <div className="text-[11px] font-semibold text-ink-3">الربح</div>
+                <div className="text-[22px] font-extrabold leading-7 text-green">{money(closed.profit)}</div>
               </div>
-            ))}
-          </div>
-        </Card>
+            </div>
+            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+              {cycleLine(closed.cycle, closed.pond, closed.cycle.end_date ? `لـ ${arDate(closed.cycle.end_date)}` : null)}
+              {closed.kgSold ? <> · خرج <Num>{money(closed.kgSold)}</Num> كجم</> : null}
+            </p>
+            <div className="mt-2"><Bar parts={parts} /></div>
+            <div className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] font-semibold text-ink-3">
+              {top.map((c) => (
+                <span key={c.key} className="inline-flex items-center gap-1">
+                  <i className="h-1.5 w-1.5 rounded-sm" style={{ background: c.color }} />
+                  {c.label} <Num>{closed.cost > 0 ? Math.round((c.amount / closed.cost) * 100) : 0}%</Num>
+                </span>
+              ))}
+              <span className="inline-flex items-center gap-1">
+                <i className="h-1.5 w-1.5 rounded-sm bg-line" /> باقي <Num>{closed.cost > 0 ? Math.round((rest / closed.cost) * 100) : 0}%</Num>
+              </span>
+            </div>
+          </Card>
+        ) : null}
+
+        {running ? (
+          <Card className="p-3">
+            <div className="flex items-center gap-2">
+              <b className="text-[15px] font-extrabold">{running.pond ? running.pond.name : running.cycle.name}</b>
+              <Pill tone="green">شغالة</Pill>
+              <div className="ms-auto text-end">
+                <div className="text-[11px] font-semibold text-ink-3">صرفت</div>
+                <div className="text-[22px] font-extrabold leading-7">{money(running.cost)}</div>
+              </div>
+            </div>
+            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+              {cycleLine(running.cycle, running.pond, running.day ? `يوم ${running.day}` : null)}
+            </p>
+            <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line-2 pt-2.5">
+              {[['في الحوض', money(running.inPondKg), 'كجم'], [running.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', one(running.costPerKg), ''], ['متوسط الوزن', running.avgWeightG ? money(running.avgWeightG) : '—', running.avgWeightG ? 'جم' : '']].map(([l, v, u], i) => (
+                <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
+                  <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-[13.5px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.66em] font-semibold opacity-70"> {u}</span> : null}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        ) : null}
+
+        {!hasCycle ? (
+          <EmptyState
+            title="مفيش دورة على الحوض"
+            line="ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا."
+          />
+        ) : null}
       </div>
 
       <SectionHead title="تسجيل سريع" note="بضغطة" />
@@ -141,19 +196,24 @@ export default function Home({ onOpen }) {
 
       <SectionHead title="مستحق قريبًا" note={<Counted n={obligations.length} forms={NOUN.due} />} />
       <div className="grid gap-2 px-5">
-        {obligations.slice(0, 2).map((o) => (
-          <Card key={o.id} className="flex items-center gap-3 p-3.5">
-            <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="cal" size={17} /></div>
-            <div className="min-w-0">
-              <p className="truncate text-[13.5px] font-extrabold">{o.title}</p>
-              <p className="text-[11px] font-semibold text-ink-3">مستحق <DateText>{arDate(o.due)}</DateText></p>
-            </div>
-            <div className="ms-auto text-end">
-              <div className="text-[14px] font-extrabold"><Money value={o.amount} /></div>
-              <div className="text-[11px] font-bold text-clay">فاضل <Num>{daysUntil(o.due)}</Num> يوم</div>
-            </div>
-          </Card>
-        ))}
+        {obligations.length === 0 ? (
+          <EmptyState title="مفيش استحقاقات مسجّلة" line="الإيجار والرخصة والأقساط بتتسجّل من شاشة الاستحقاقات." />
+        ) : obligations.slice(0, 2).map((o) => {
+          const days = daysUntil(o.due)
+          return (
+            <Card key={o.id} className="flex items-center gap-3 p-3.5">
+              <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="cal" size={17} /></div>
+              <div className="min-w-0">
+                <p className="truncate text-[13.5px] font-extrabold">{o.title}</p>
+                <p className="text-[11px] font-semibold text-ink-3">مستحق <DateText>{arDate(o.due)}</DateText></p>
+              </div>
+              <div className="ms-auto text-end">
+                <div className="text-[14px] font-extrabold"><Money value={o.amount} /></div>
+                <div className={`text-[11px] font-bold ${days !== null && days < 0 ? 'text-clay' : 'text-ink-3'}`}>{dueText(days)}</div>
+              </div>
+            </Card>
+          )
+        })}
       </div>
     </div>
   )

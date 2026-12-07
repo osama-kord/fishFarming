@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, showToast, LoadState } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, LoadState } from '../components/ui'
 import { Num, Money, money, one } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -9,6 +9,20 @@ export default function CycleClose() {
   const { d, error, reload, setD } = useData()
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const { closed, costBreakdown } = d
+  if (!closed) {
+    return (
+      <div>
+        <SectionHead title="التقفيل" note="أرقام الدورة بعد ما تقفل" />
+        <div className="px-5">
+          <EmptyState
+            icon="chart"
+            title="مفيش دورة مقفولة"
+            line="لما تقفل دورة من شاشة الحوض، التكلفة والربح وتكلفة الكيلو بتتثبت هنا."
+          />
+        </div>
+      </div>
+    )
+  }
   const costShare = closed.avgPrice > 0 ? Math.round((closed.costPerKg / closed.avgPrice) * 100) : null
 
   return (

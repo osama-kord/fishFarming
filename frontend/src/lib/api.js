@@ -53,6 +53,8 @@ function adapt(raw) {
     day: dayCount(running.cycle.start_date),
   } : null
 
+  const pondOf = (cy) => (cy ? ponds.find((p) => Number(p.id) === Number(cy.cycle.pond_id)) || null : null)
+
   return {
     ...raw,
     farm: { id: raw.farm?.id, name: raw.farm?.name || '', place: raw.farm?.place || '', feddan, ponds: ponds.length },
@@ -64,8 +66,8 @@ function adapt(raw) {
         cycle: cy?.cycle.name || 'مفيش دورة',
       }
     }),
-    closed: closedTotals,
-    running: runningTotals,
+    closed: closedTotals ? { ...closedTotals, pond: pondOf(closed), cycle: closed.cycle } : null,
+    running: runningTotals ? { ...runningTotals, pond: pondOf(running), cycle: running.cycle } : null,
     costBreakdown: closed ? closed.totals.byCategory.map((c, i) => ({ key: c.category, label: c.category, amount: c.amount, color: COLORS[i] || 'var(--color-line)' })) : [],
     entries: (closed || running) ? [...((closed || running).entries)].sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1)).map((e) => ({
       id: e.id, kind: e.kind, category: e.category, title: e.title,
@@ -118,7 +120,7 @@ export async function bootstrap() {
   const r = await fetch(`${BASE}/bootstrap`, { credentials: 'include', headers: { Authorization: `Bearer ${token}` } })
   if (r.status === 401) { sessionDead(); throw new Error('الجلسة انتهت، ادخل تاني') }
   if (!r.ok) throw new Error('الخدمة مش راجعة دلوقتي، جرّب تاني')
-  const raw = await r.json()
+  const raw = await readJson(r)
   return normalise(raw && raw.cycles ? adapt(raw) : raw)
 }
 
@@ -128,6 +130,30 @@ export { MOCK }
 const BASE = (import.meta.env.VITE_API_BASE || 'api').replace(/\/$/, '')
 const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms))
 
+// الاستضافة بتحط صفحة تحقق (aes.js) مكان الـ JSON لما تحس إن فيه طلبات كتير.
+// لو وصلتنا الصفحة دي: نعمل تحميل كامل مرة واحدة عشان المتصفح يشغّل السكربت وياخد الكوكي،
+// وما نعرضش نص الخطأ الخام للمستخدم في أي حال.
+const CHALLENGE = /aes\.js|__test=|Checking your browser|Just a moment/i
+function challengeReload() {
+  try {
+    const last = Number(sessionStorage.getItem('ff_challenge_reload') || 0)
+    if (Date.now() - last > 90000) {
+      sessionStorage.setItem('ff_challenge_reload', String(Date.now()))
+      setTimeout(() => location.reload(), 80)
+      return true
+    }
+  } catch { /* ignore */ }
+  return false
+}
+async function readJson(res) {
+  const text = await res.text()
+  try { return JSON.parse(text) } catch {
+    if (typeof console !== 'undefined') console.error('api returned non-JSON', res.status, text.slice(0, 200))
+    if (CHALLENGE.test(text) && challengeReload()) throw new Error('بنجهّز الصفحة، استنى لحظة…')
+    throw new Error('السيرفر مش راجع دلوقتي. جرّب تاني بعد شوية')
+  }
+}
+
 async function call(path, { method = 'GET', body } = {}) {
   const token = localStorage.getItem('ff_token') || ''
   const res = await fetch(`${BASE}/${path}`, {
@@ -136,7 +162,7 @@ async function call(path, { method = 'GET', body } = {}) {
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   })
-  const data = await res.json().catch(() => ({}))
+  const data = res.status === 204 ? {} : await readJson(res)
   if (res.status === 401) { sessionDead(); throw new Error('الجلسة انتهت، ادخل تاني') }
   if (!res.ok) throw new Error(data.error || 'حصلت مشكلة في الحفظ، جرّب تاني')
   return data
