@@ -33,11 +33,11 @@ export function invoiceText(day, truck, farm) {
 
 // صورة الفاتورة: بترسم على كانفس عشان تطلع صورة نضيفة تتبعت في الواتس، مش سكرين شوت.
 function drawInvoice(canvas, day, truck, farm) {
-  const W = 760
-  const pad = 40
+  const W = 780
+  const pad = 44
   const rows = truck.lines || []
-  const rowH = 42
-  const tableTop = 232
+  const rowH = 56
+  const tableTop = 236
   const totalY = tableTop + rows.length * rowH + 34
   const H = totalY + 150
 
@@ -96,36 +96,37 @@ function drawInvoice(canvas, day, truck, farm) {
 
   // رأس الجدول
   const colSpecies = W - pad
-  const colBoxes = 505
-  const colKg = 405
-  const colPrice = 290
-  const colAmount = 120
+  const colBoxes = 400
+  const colKg = 310
+  const colAmount = 130
   x.fillStyle = '#f2f4f1'
-  x.fillRect(pad, tableTop - 28, W - pad * 2, 34)
+  x.fillRect(pad, tableTop - 30, W - pad * 2, 36)
   x.fillStyle = soft
   x.font = `bold 14px ${family}`
   x.textAlign = 'right'
   x.fillText('الصنف والدرجة', colSpecies, tableTop - 6)
   x.fillText('بوكسة', colBoxes, tableTop - 6)
   x.fillText('كجم', colKg, tableTop - 6)
-  x.fillText('السعر', colPrice, tableTop - 6)
-  x.fillText('المبلغ', colAmount, tableTop - 6)
+  x.fillText('المبلغ (جنيه)', colAmount, tableTop - 6)
 
-  // السطور
-  let y = tableTop + 26
-  x.font = `15px ${family}`
+  // السطور: سطرين لكل صنف، والاسم والسعر فوق بعض عشان الأرقام تبقى ليها مساحة
+  let y = tableTop + 24
   for (const l of rows) {
     x.fillStyle = ink
+    x.font = `bold 16px ${family}`
     x.fillText(`${l.grade}${l.species ? ` · ${l.species}` : ''}`, colSpecies, y)
+    x.fillStyle = soft
+    x.font = `13px ${family}`
+    x.fillText(l.price === null || l.price === undefined ? 'من غير سعر' : `${plain(l.price)} جنيه لل${l.priceBasis === 'box' ? 'بوكسة' : 'كيلو'}`, colSpecies, y + 20)
+    x.fillStyle = ink
+    x.font = `16px ${family}`
     x.fillText(plain(l.boxes), colBoxes, y)
     x.fillText(plain(l.kg), colKg, y)
-    x.fillStyle = soft
-    x.fillText(priceText(l), colPrice, y)
-    x.fillStyle = ink
+    x.font = `bold 16px ${family}`
     x.fillText(l.amount === null || l.amount === undefined ? '—' : plain(l.amount), colAmount, y)
     x.strokeStyle = line
     x.lineWidth = 1
-    x.beginPath(); x.moveTo(pad, y + 12); x.lineTo(W - pad, y + 12); x.stroke()
+    x.beginPath(); x.moveTo(pad, y + 32); x.lineTo(W - pad, y + 32); x.stroke()
     y += rowH
   }
 
@@ -136,11 +137,12 @@ function drawInvoice(canvas, day, truck, farm) {
   x.fillStyle = ink
   x.font = `bold 19px ${family}`
   x.textAlign = 'right'
-  x.fillText('الإجمالي', colSpecies, totalY + 14)
-  x.fillText(`${plain(truck.boxes)} بوكسة`, colBoxes + 40, totalY + 14)
-  x.fillText(`${plain(truck.kg)} كجم`, colKg, totalY + 14)
+  x.fillText('الإجمالي', colSpecies, totalY + 16)
+  x.font = `16px ${family}`
+  x.fillText(plain(truck.boxes), colBoxes, totalY + 16)
+  x.fillText(plain(truck.kg), colKg, totalY + 16)
   x.font = `bold 20px ${family}`
-  x.fillText(`${plain(truck.amount)} جنيه`, colAmount, totalY + 14)
+  x.fillText(plain(truck.amount), colAmount, totalY + 16)
 
   // التوقيع في الآخر
   x.fillStyle = soft
@@ -211,19 +213,23 @@ export default function InvoiceOverlay({ day, truck, farm, onClose }) {
             </p>
           </div>
           <div className="mt-1.5 grid gap-1">
-            <div className="flex items-center justify-between text-[10px] font-bold text-ink-3">
+            <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-3 border-b border-line-2 pb-1 text-[10px] font-bold text-ink-3">
               <span>الصنف والدرجة</span>
-              <span className="flex gap-2"><span>بوكسة</span><span>كجم</span><span>السعر</span><span>المبلغ</span></span>
+              <span className="w-9 text-center">بوكسة</span>
+              <span className="w-9 text-center">كجم</span>
+              <span className="w-14 text-end">المبلغ</span>
             </div>
             {(truck.lines || []).map((l) => (
-              <div key={l.id} className="flex items-center justify-between text-[11px] font-semibold">
-                <span className="min-w-0">{l.grade}{l.species ? ` · ${l.species}` : ''}</span>
-                <span className="flex shrink-0 gap-2 tabular-nums">
-                  <span>{plain(l.boxes)}</span>
-                  <span>{plain(l.kg)}</span>
-                  <span className="text-ink-3">{priceText(l)}</span>
-                  <span className="font-extrabold">{l.amount === null || l.amount === undefined ? '—' : plain(l.amount)}</span>
+              <div key={l.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-3 text-[11px] font-semibold">
+                <span className="min-w-0">
+                  <span className="block truncate">{l.grade}{l.species ? ` · ${l.species}` : ''}</span>
+                  <span className="block text-[9.5px] text-ink-3">
+                    {l.price === null || l.price === undefined ? 'من غير سعر' : `${plain(l.price)} لل${l.priceBasis === 'box' ? 'بوكسة' : 'كيلو'}`}
+                  </span>
                 </span>
+                <span className="w-9 text-center tabular-nums">{plain(l.boxes)}</span>
+                <span className="w-9 text-center tabular-nums">{plain(l.kg)}</span>
+                <span className="w-14 text-end font-extrabold tabular-nums">{l.amount === null || l.amount === undefined ? '—' : plain(l.amount)}</span>
               </div>
             ))}
           </div>
