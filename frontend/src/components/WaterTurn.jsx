@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Icon from './Icon'
 import { Card, Pill } from './ui'
 import { DateText } from '../lib/format'
-import { dueTurn, nextTurn, unansweredPast, turnState, turnWindow, turnDay, tapTime, answerLabel } from '../lib/water'
+import { dueTurn, nextTurn, unansweredPast, turnState, turnEnd, turnWindow, turnDay, tapTime, answerLabel } from '../lib/water'
 
 // مناوبة المية: البطاقة اللي بتظهر قبل الميعاد وفي وقته.
 // الرد بضغطة واحدة على المناوبة نفسها، والوقت اللي بيتسجل هو وقت الضغط.
@@ -12,7 +12,10 @@ export default function WaterTurnCard({ turns, onAnswer, onOpen, className = '' 
   const due = dueTurn(turns, now)
   const missedPast = unansweredPast(turns, now).slice(-1)[0]
   const next = nextTurn(turns, now)
-  const t = due || missedPast || next
+  // الترتيب: مناوبة وقتها ومحدش رد → مناوبة قريبة عدّت من غير رد → اللي جاية → اللي رد عليها
+  // (عشان البطاقة ما تفضلش واقفة على مناوبة خلصت وهو محتاج يشوف اللي جاية)
+  const recentPast = missedPast && (now - turnEnd(missedPast)) < 3 * 86400000 ? missedPast : null
+  const t = (due && !due.answer ? due : null) || recentPast || next || due || null
   if (!t) return null
 
   const state = turnState(t, now)
