@@ -20,13 +20,13 @@ export default function Machines() {
   const bare = ponds.filter((p) => !ms.some((m) => m.pondId === p.id))
 
   const removeCut = async (c) => {
-    if (!(await askConfirm(`هنشيل قطعة ${arDate(c.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
-    try { await deletePower(c.id); showToast('اتمسحت القطعة'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+    if (!(await askConfirm(`هنشيل قطع الكهربا المسجّل يوم ${arDate(c.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deletePower(c.id); showToast('اتمسح قطع الكهربا'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
   const powerSheet = async () => {
     const r = await openSheet({
-      title: 'سجّل قطعة كهربا',
+      title: 'سجّل قطع الكهربا',
       description: 'المدة اللي الموتور وقف فيها، والحوض اللي وقف عليه.',
       submitLabel: 'احفظ',
       fields: [
@@ -41,7 +41,7 @@ export default function Machines() {
         return v
       },
     })
-    if (r) { showToast('اتسجلت القطعة'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتسجل قطع الكهربا'); const fresh = await bootstrap(); setD(fresh) }
   }
 
   const fuelSheet = async () => {
@@ -75,11 +75,11 @@ export default function Machines() {
         <Card className="p-3.5">
           <div className="text-[11.5px] font-semibold text-ink-3">تكلفة السولار</div>
           <div className="mt-0.5 text-[19px] font-extrabold"><Money value={cost} /></div>
-          <div className="mt-0.5 text-[11px] font-semibold text-ink-3">متوسط <Num>{price}</Num> جنيه للتر</div>
+          <div className="mt-0.5 text-[11px] font-semibold leading-5 text-ink-3">متوسط اللتر <Num>{price}</Num> جنيه</div>
         </Card>
       </div>
 
-      <SectionHead title="قطع الكهربا" note={cuts.length ? `${cuts.length} قطعة` : 'مفيش قطع مسجّل'} />
+      <SectionHead title="قطع الكهربا" note={cuts.length ? 'متسجّل' : 'مفيش قطع مسجّل'} />
       <div className="px-5">
         <Card className="p-3.5">
           {cuts.length ? (
@@ -90,7 +90,7 @@ export default function Machines() {
                   <div className="mt-0.5 text-[19px] font-extrabold"><Counted n={cutMin} forms={NOUN.minute} /></div>
                 </div>
                 <div className="text-end">
-                  <div className="text-[11px] font-semibold text-ink-3">آخر قطعة</div>
+                  <div className="text-[11px] font-semibold text-ink-3">آخر مرة</div>
                   <div className="mt-0.5 text-[12px] font-extrabold"><DateText>{arDate(cuts[0].date)}</DateText></div>
                 </div>
               </div>
@@ -109,7 +109,7 @@ export default function Machines() {
             </>
           ) : (
             <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
-              الكهربا لما تقطع، الموتور بيقف والأكسجين بيقل. سجّل كل قطعة بمدةها، وتشوف بعدها أثرها على النافق.
+              الكهربا لما تقطع، الموتور بيقف والأكسجين بيقل. سجّل كل مرة بمدةها، وتشوف بعدها أثرها على النافق.
             </p>
           )}
           {bare.length ? (
@@ -119,7 +119,7 @@ export default function Machines() {
           ) : null}
           <button type="button" onClick={powerSheet}
             className="mt-2.5 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[12px] font-extrabold text-white">
-            <Icon name="plus" size={15} className="text-gold" /> سجّل قطعة كهربا
+            <Icon name="plus" size={15} className="text-gold" /> سجّل قطع الكهربا
           </button>
         </Card>
       </div>

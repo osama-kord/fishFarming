@@ -396,6 +396,52 @@ if ($r === 'samples' && $id && $method === 'DELETE') {
     ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)));
 }
 
+// ---- سجل العلاج: الدوا اللي اتحط، وجرعته، وتكلفته لو اتسجلت ---------------
+if ($r === 'treatments' && !$id && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $farmId = ff_farm_id($pdo);
+    $pondId = (int)($b['pond_id'] ?? 0);
+    $product = trim((string)($b['product'] ?? ''));
+    if (!$pondId) ff_fail('اختار الحوض');
+    if ($product === '') ff_fail('اكتب اسم الدوا');
+    $st = $pdo->prepare('SELECT id FROM ponds WHERE id = ? AND farm_id = ?');
+    $st->execute([$pondId, $farmId]);
+    if (!$st->fetchColumn()) ff_fail('الحوض مش موجود', 404);
+    $cycleId = (int)($b['cycle_id'] ?? 0);
+    if (!$cycleId) {
+        $st = $pdo->prepare("SELECT id FROM cycles WHERE pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+        $st->execute([$pondId]);
+        $cycleId = (int)($st->fetchColumn() ?: 0);
+    }
+    $date = (string)($b['treat_date'] ?? date('Y-m-d'));
+    $cost = (float)($b['cost'] ?? 0);
+    $entryId = null;
+    // تكلفة الدوا مصروف حقيقي: بتتسجل حركة في السجل عشان الحسابات تفضل في مكان واحد.
+    if ($cost > 0 && $cycleId) {
+        $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, entry_date, created_at) VALUES (?,?,?,?,?,?,?)')
+            ->execute([$cycleId, 'expense', 'علاج', 'علاج: ' . $product, $cost, $date, ff_now()]);
+        $entryId = (int)$pdo->lastInsertId();
+    }
+    $pdo->prepare('INSERT INTO treatments (farm_id, pond_id, cycle_id, treat_date, product, dose, unit, reason, note, cost, entry_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $pondId, $cycleId ?: null, $date, $product, $b['dose'] ?? null, $b['unit'] ?? null,
+            $b['reason'] ?? null, $b['note'] ?? null, $cost, $entryId, ff_now()]);
+    ff_json(['treatments' => ff_treatments($pdo, $farmId)], 201);
+}
+
+if ($r === 'treatments' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM treatments WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $t = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$t) ff_fail('السجل مش موجود', 404);
+    // الحركة اللي اتولدت من السجل ده تمسح معاه، وإلا التكلفة تفضل في الحسابات لوحدها.
+    if (!empty($t['entry_id'])) $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([(int)$t['entry_id']]);
+    $pdo->prepare('DELETE FROM treatments WHERE id = ?')->execute([$id]);
+    ff_json(['treatments' => ff_treatments($pdo, $farmId)]);
+}
+
 // ---- فيه شريك ولا لأ: إعداد على المزرعة --------------------------------------
 if ($r === 'partner-setting' && $method === 'POST') {
     ff_require_user();

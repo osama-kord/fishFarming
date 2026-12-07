@@ -5,7 +5,7 @@ import { Num, Money, money, one, Counted, NOUN, arDate, today, DateText } from '
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
-import { deleteSample, addWater, deleteWater } from '../lib/api'
+import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment } from '../lib/api'
 
 export default function Pond({ pondId, onTab }) {
   const { d, error, reload, setD } = useData()
@@ -14,6 +14,32 @@ export default function Pond({ pondId, onTab }) {
   const pond = d.ponds.find((p) => Number(p.id) === Number(pondId)) || d.ponds[0]
   const cycles = (d.cycles || []).filter((c) => Number(c.cycle.pond_id) === Number(pond?.id))
   const live = cycles.find((c) => c.cycle.status === 'running') || null
+
+  const treatSheet = async () => {
+    const r = await openSheet({
+      title: 'سجّل علاج',
+      description: 'اسم الدوا والجرعة، والتكلفة لو دفعتها.',
+      submitLabel: 'احفظ',
+      fields: [
+        { name: 'product', label: 'اسم الدوا', type: 'text', required: true },
+        { name: 'dose', label: 'الجرعة', type: 'number' },
+        { name: 'unit', label: 'الوحدة', type: 'select', options: ['لتر', 'مل', 'كجم', 'جرام', 'كيس'].map((u) => ({ value: u, label: u })), defaultValue: 'لتر' },
+        { name: 'reason', label: 'السبب (اختياري)', type: 'text' },
+        { name: 'cost', label: 'التكلفة (اختياري)', type: 'number', hint: 'لو دفعتها، بتتحسب مصروف على الدورة' },
+        { name: 'treat_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+      ],
+      onSubmit: async (v) => {
+        await addTreatment({ pond_id: pond?.id, product: v.product, dose: v.dose || null, unit: v.unit || null, reason: v.reason || null, cost: v.cost ? +v.cost : 0, treat_date: v.treat_date || today() })
+        return v
+      },
+    })
+    if (r) { showToast('اتسجل العلاج'); const fresh = await bootstrap(); setD(fresh) }
+  }
+
+  const removeTreat = async (t) => {
+    if (!(await askConfirm(`هنشيل علاج ${t.product} بتاع ${arDate(t.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deleteTreatment(t.id); showToast('اتمسح العلاج'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
   const past = cycles.filter((c) => c.cycle.status === 'closed')
 
   const start = async () => {
@@ -155,6 +181,55 @@ export default function Pond({ pondId, onTab }) {
                           className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">
                           امسح الأخيرة
                         </button>
+                      ) : null}
+                    </div>
+                  </>
+                )
+              })()}
+            </Card>
+          </div>
+          <SectionHead title="العلاج" note={(d.treatments || []).filter((t) => t.pondId === pond?.id).length ? 'متسجّل' : 'مفيش علاج مسجّل'} />
+          <div className="px-5">
+            <Card className="p-3.5">
+              {(() => {
+                const rows = (d.treatments || []).filter((t) => t.pondId === pond?.id)
+                const last = rows[0]
+                return (
+                  <>
+                    {last ? (
+                      <>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[13.5px] font-extrabold">{last.product}</p>
+                            <p className="mt-0.5 text-[11px] font-semibold leading-5 text-ink-3">
+                              {last.dose ? <><Num>{last.dose}</Num> {last.unit || ''} · </> : null}
+                              <DateText>{arDate(last.date)}</DateText>
+                              {last.reason ? ` · ${last.reason}` : ''}
+                            </p>
+                          </div>
+                          {last.cost > 0 ? <Pill tone="gold"><Money value={last.cost} /></Pill> : null}
+                        </div>
+                        {rows.length > 1 ? (
+                          <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
+                            {rows.slice(1, 4).map((t) => (
+                              <p key={t.id} className="text-[11px] font-semibold text-ink-3">
+                                {t.product} · <DateText>{arDate(t.date)}</DateText>
+                              </p>
+                            ))}
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                        الدوا اللي بتحطه، وجرعته، والسبب. التكلفة لو كتبتها بتتحسب مصروف على الدورة.
+                      </p>
+                    )}
+                    <div className="mt-2 flex items-center gap-2">
+                      <button type="button" onClick={treatSheet}
+                        className="min-h-10 flex-1 rounded-xl bg-deep text-[12px] font-extrabold text-white">سجّل علاج</button>
+                      {rows.length ? (
+                        <button type="button" onClick={() => removeTreat(rows[0])}
+                          className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">امسح الأخير</button>
                       ) : null}
                     </div>
                   </>

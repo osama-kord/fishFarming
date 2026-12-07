@@ -206,6 +206,21 @@ function ff_migrate(PDO $pdo, string $driver): void {
             note TEXT,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS treatments (
+            id $id,
+            farm_id INT NOT NULL,
+            pond_id INT NOT NULL,
+            cycle_id INT,
+            treat_date VARCHAR(10) NOT NULL,
+            product VARCHAR(160) NOT NULL,
+            dose VARCHAR(40),
+            unit VARCHAR(40),
+            reason VARCHAR(160),
+            note TEXT,
+            cost REAL NOT NULL DEFAULT 0,
+            entry_id INT,
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS workers (
             id $id,
             farm_id INT NOT NULL,

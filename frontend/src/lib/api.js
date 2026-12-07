@@ -325,6 +325,16 @@ export async function deleteWater(id) {
   return call(`water/${id}`, { method: 'DELETE' })
 }
 
+export async function addTreatment(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('treatments', { method: 'POST', body: payload })
+}
+
+export async function deleteTreatment(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`treatments/${id}`, { method: 'DELETE' })
+}
+
 export async function addSample(payload) {
   if (MOCK) { await wait(); return null }
   return call('samples', { method: 'POST', body: payload })

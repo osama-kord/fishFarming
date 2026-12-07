@@ -326,6 +326,28 @@ function ff_power_cuts(PDO $pdo, int $farmId): array {
     return $out;
 }
 
+function ff_treatments(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM treatments WHERE farm_id = ? ORDER BY treat_date DESC, id DESC LIMIT 120');
+    $st->execute([$farmId]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[] = [
+            'id' => (int)$r['id'],
+            'pondId' => (int)$r['pond_id'],
+            'cycleId' => $r['cycle_id'] !== null ? (int)$r['cycle_id'] : null,
+            'date' => $r['treat_date'],
+            'product' => $r['product'],
+            'dose' => $r['dose'],
+            'unit' => $r['unit'],
+            'reason' => $r['reason'],
+            'note' => $r['note'],
+            'cost' => (float)$r['cost'],
+            'entryId' => $r['entry_id'] !== null ? (int)$r['entry_id'] : null,
+        ];
+    }
+    return $out;
+}
+
 // Everything the app needs on top of farm/ponds/cycles/obligations.
 function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
     $machines = ff_machines($pdo, $farmId);
@@ -340,6 +362,7 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'workers' => ff_workers($pdo, $farmId),
         'water' => ff_water($pdo, $farmId),
         'powerCuts' => ff_power_cuts($pdo, $farmId),
+        'treatments' => ff_treatments($pdo, $farmId),
         'waterRanges' => ff_water_ranges(),
         'fuelTotals' => [
             'liters' => round(array_sum(array_column($machines, 'liters')), 1),
