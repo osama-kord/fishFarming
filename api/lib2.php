@@ -462,6 +462,37 @@ function ff_water_ranges(): array {
     ];
 }
 
+// مناوبة المية: هو اللي بيسجّل التاريخ والوقت، والتطبيق بيفكّره بيها ويستقبل رده بضغطة.
+// الرد بيتسجل بوقت الضغط نفسه. مناوبة عدّت ومحدش رد عليها تفضل من غير رد (answer = null)،
+// ومش بتتحسب وصلت ولا ماوصلتش: التخمين هنا بيحط في سجله حاجة ما حدش قالها.
+function ff_water_turns(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM water_turns WHERE farm_id = ? ORDER BY turn_date DESC, from_time DESC, id DESC LIMIT 120');
+    $st->execute([$farmId]);
+    $names = ff_user_names($pdo);
+    $counts = [];
+    $cs = $pdo->prepare('SELECT turn_id, COUNT(*) AS n FROM water_readings WHERE farm_id = ? AND turn_id IS NOT NULL GROUP BY turn_id');
+    $cs->execute([$farmId]);
+    foreach ($cs->fetchAll(PDO::FETCH_ASSOC) as $row) $counts[(int)$row['turn_id']] = (int)$row['n'];
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $answer = in_array($r['answer'], ['arrived', 'missed'], true) ? $r['answer'] : null;
+        $out[] = [
+            'id' => (int)$r['id'],
+            'kind' => $r['kind'] === 'none' ? 'none' : 'turn',
+            'date' => $r['turn_date'],
+            'from' => (string)$r['from_time'],
+            'to' => (string)$r['to_time'],
+            'source' => (string)$r['source'],
+            'note' => $r['note'],
+            'answer' => $answer,
+            'answeredAt' => $answer ? $r['answered_at'] : null,
+            'answeredBy' => ($answer && !empty($r['answered_by'])) ? ($names[(int)$r['answered_by']] ?? null) : null,
+            'readings' => $counts[(int)$r['id']] ?? 0,
+        ];
+    }
+    return $out;
+}
+
 function ff_water_flags(array $r): array {
     $out = [];
     foreach (ff_water_ranges() as $k => $range) {
@@ -485,6 +516,7 @@ function ff_water(PDO $pdo, int $farmId): array {
             'author' => !empty($r['user_id']) ? ($names[(int)$r['user_id']] ?? null) : null,
             'pondId' => (int)$r['pond_id'],
             'cycleId' => $r['cycle_id'] !== null ? (int)$r['cycle_id'] : null,
+            'turnId' => !empty($r['turn_id']) ? (int)$r['turn_id'] : null,
             'date' => $r['reading_date'],
             'do' => $r['do_mg'] !== null ? (float)$r['do_mg'] : null,
             'temp' => $r['temp_c'] !== null ? (float)$r['temp_c'] : null,
@@ -640,6 +672,7 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'partnerSetting' => ff_partner_setting($pdo, $farmId),
         'workers' => ff_workers($pdo, $farmId),
         'water' => ff_water($pdo, $farmId),
+        'waterTurns' => ff_water_turns($pdo, $farmId),
         'powerCuts' => ff_power_cuts($pdo, $farmId),
         'treatments' => ff_treatments($pdo, $farmId),
         'stockingLots' => ff_stocking_lots($pdo, $farmId),

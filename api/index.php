@@ -585,8 +585,15 @@ if ($r === 'water' && !$id) {
         $cs = $pdo->prepare("SELECT id FROM cycles WHERE farm_id = ? AND pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
         $cs->execute([$farmId, $pondId]);
         $cycleId = (int)($cs->fetchColumn() ?: 0) ?: null;
-        $pdo->prepare('INSERT INTO water_readings (farm_id, pond_id, cycle_id, reading_date, do_mg, temp_c, ph, ammonia, water_change_pct, aerator_hours, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-            ->execute([$farmId, $pondId, $cycleId, (string)($b['reading_date'] ?? date('Y-m-d')), $do, $temp, $ph, $am,
+        // القراية ممكن تتعلّق بمناوبة المية، فالقراية الوحشة يبقى ليها سبب مكتوب
+        $turnId = (int)($b['turn_id'] ?? 0) ?: null;
+        if ($turnId) {
+            $ts = $pdo->prepare('SELECT id FROM water_turns WHERE id = ? AND farm_id = ?');
+            $ts->execute([$turnId, $farmId]);
+            if (!$ts->fetchColumn()) $turnId = null;
+        }
+        $pdo->prepare('INSERT INTO water_readings (farm_id, pond_id, cycle_id, turn_id, reading_date, do_mg, temp_c, ph, ammonia, water_change_pct, aerator_hours, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $pondId, $cycleId, $turnId, (string)($b['reading_date'] ?? date('Y-m-d')), $do, $temp, $ph, $am,
                 $num($b['water_change_pct'] ?? null), $num($b['aerator_hours'] ?? null), $b['note'] ?? null, ff_now(), ff_uid()]);
         ff_json(['water' => ff_water($pdo, $farmId)], 201);
     }
@@ -598,6 +605,54 @@ if ($r === 'water' && $id && $method === 'DELETE') {
     $farmId = ff_farm_id($pdo);
     $pdo->prepare('DELETE FROM water_readings WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
     ff_json(['water' => ff_water($pdo, $farmId)]);
+}
+
+// ---- مناوبة المية: تاريخ ووقت من/إلى، والرد عليها بضغطة، ومناوبة عدّت من غير رد تفضل من غير رد ----
+if ($r === 'water-turns' && !$id) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if ($method === 'POST') {
+        $b = ff_body();
+        $date = trim((string)($b['date'] ?? ''));
+        $from = trim((string)($b['from'] ?? ''));
+        $to = trim((string)($b['to'] ?? ''));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) ff_fail('اكتب تاريخ المناوبة');
+        $okTime = function ($t) { return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) === 1; };
+        if (!$okTime($from) || !$okTime($to)) ff_fail('اختار وقت المناوبة من وإلى');
+        if (strcmp($to, $from) <= 0) ff_fail('وقت النهاية لازم يكون بعد البداية');
+        $kind = (($b['kind'] ?? 'turn') === 'none') ? 'none' : 'turn';
+        $pdo->prepare('INSERT INTO water_turns (farm_id, kind, turn_date, from_time, to_time, source, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $kind, $date, $from, $to, trim((string)($b['source'] ?? '')), ($b['note'] ?? null), ff_now(), ff_uid()]);
+        ff_json(['waterTurns' => ff_water_turns($pdo, $farmId)], 201);
+    }
+    ff_json(['waterTurns' => ff_water_turns($pdo, $farmId)]);
+}
+
+if ($r === 'water-turns' && $id) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id FROM water_turns WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetchColumn()) ff_fail('المناوبة مش موجودة', 404);
+    if ($method === 'POST') {
+        $b = ff_body();
+        $a = $b['answer'] ?? null;
+        if ($a === null || $a === '') {
+            // رجوع عن الرد: المناوبة ترجع "محدش قال" بدل ما تفضل وصلت أو ماوصلتش
+            $pdo->prepare('UPDATE water_turns SET answer = NULL, answered_at = NULL, answered_by = NULL WHERE id = ? AND farm_id = ?')
+                ->execute([$id, $farmId]);
+        } else {
+            if (!in_array($a, ['arrived', 'missed'], true)) ff_fail('الرد مش معروف');
+            $pdo->prepare('UPDATE water_turns SET answer = ?, answered_at = ?, answered_by = ? WHERE id = ? AND farm_id = ?')
+                ->execute([$a, ff_now(), ff_uid(), $id, $farmId]);
+        }
+        ff_json(['waterTurns' => ff_water_turns($pdo, $farmId)]);
+    }
+    if ($method === 'DELETE') {
+        $pdo->prepare('UPDATE water_readings SET turn_id = NULL WHERE turn_id = ? AND farm_id = ?')->execute([$id, $farmId]);
+        $pdo->prepare('DELETE FROM water_turns WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+        ff_json(['waterTurns' => ff_water_turns($pdo, $farmId), 'water' => ff_water($pdo, $farmId)]);
+    }
 }
 
 // ---- عينات الوزن: سجل، ومتوسط الوزن الأخير هو اللي الحسابات بتمشي عليه --------

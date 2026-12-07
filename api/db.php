@@ -231,6 +231,24 @@ function ff_migrate(PDO $pdo, string $driver): void {
             note TEXT,
             created_at VARCHAR(32) NOT NULL
         )",
+        // مناوبة المية: هو بيسجّل التاريخ والوقت، والتطبيق بيفكّره. الرد بيتسجل بوقته.
+        // kind = 'none' محجوز لفترة مفيش مية خالص (السدة الشتوية) — العمود موجود من دلوقتي
+        // عشان السجل ما يحتاجش تغيير شكل لما تتبني.
+        "CREATE TABLE IF NOT EXISTS water_turns (
+            id $id,
+            farm_id INT NOT NULL,
+            kind VARCHAR(20) NOT NULL DEFAULT 'turn',
+            turn_date VARCHAR(10) NOT NULL,
+            from_time VARCHAR(5) NOT NULL DEFAULT '',
+            to_time VARCHAR(5) NOT NULL DEFAULT '',
+            source VARCHAR(60) NOT NULL DEFAULT '',
+            note TEXT,
+            answer VARCHAR(10),
+            answered_at VARCHAR(32),
+            answered_by INT,
+            created_at VARCHAR(32) NOT NULL,
+            user_id INT
+        )",
         "CREATE TABLE IF NOT EXISTS samples (
             id $id,
             cycle_id INT NOT NULL,
@@ -426,6 +444,8 @@ function ff_migrate(PDO $pdo, string $driver): void {
     foreach (['water_readings', 'samples', 'power_cuts', 'treatments', 'stocking_lots'] as $t) {
         try { $pdo->exec("ALTER TABLE $t ADD COLUMN user_id INT"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
+    // القراية ممكن تتعلّق بمناوبة، فالقراية الوحشة يبقى ليها سبب مكتوب جنبها
+    try { $pdo->exec('ALTER TABLE water_readings ADD COLUMN turn_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     foreach (['has_partner INT NOT NULL DEFAULT 1'] as $col) {
         try { $pdo->exec("ALTER TABLE farms ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }

@@ -61,6 +61,16 @@ export function arDateFull(iso) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
 }
 
+// الساعة بالعامية زي ما بتتقال: 6 الصبح، 12 الضهر، 6 المغرب، 11 بالليل
+export function timeAr(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''))
+  if (!m) return ''
+  const h = Number(m[1])
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  const part = h >= 5 && h < 12 ? 'الصبح' : h === 12 ? 'الضهر' : h > 12 && h < 17 ? 'بعد الضهر' : h >= 17 && h < 20 ? 'المغرب' : 'بالليل'
+  return `${h12}${m[2] === '00' ? '' : ':' + m[2]} ${part}`
+}
+
 export function daysUntil(iso) {
   if (!iso) return 0
   const d = new Date(iso)
@@ -119,6 +129,7 @@ export const NOUN = {
   sample: { one: 'عينة وزن', two: 'عينتي وزن', few: 'عينات وزن', many: 'عينة وزن' },
   treatment: { one: 'علاج', two: 'علاجين', few: 'علاجات', many: 'علاج' },
   reading: { one: 'قراية ميه', two: 'قرايتين ميه', few: 'قرايات ميه', many: 'قراية ميه' },
+  waterTurn: { one: 'مناوبة ميه', two: 'مناوبتين ميه', few: 'مناوبات ميه', many: 'مناوبة ميه' },
   fuelLog: { one: 'تسجيل سولار', two: 'تسجيلين سولار', few: 'تسجيلات سولار', many: 'تسجيل سولار' },
   service: { one: 'صيانة موتور', two: 'صيانتين موتور', few: 'صيانات موتور', many: 'صيانة موتور' },
   powerCut: { one: 'قطعة كهربا', two: 'قطعتين كهربا', few: 'قطع كهربا', many: 'قطعة كهربا' },

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct, today } from '../lib/format'
-import { activeCycleId, bootstrap, addSample } from '../lib/api'
+import { activeCycleId, bootstrap, addSample, answerWaterTurn } from '../lib/api'
+import WaterTurnCard from '../components/WaterTurn'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
 
@@ -34,7 +35,7 @@ function cycleLine(cycle, pond, extra) {
   return bits.join(' · ')
 }
 
-export default function Home({ onOpen }) {
+export default function Home({ onOpen, onTab }) {
   const { d, error, reload, setD } = useData()
   const opened = useRef(false)
   useEffect(() => {
@@ -52,6 +53,15 @@ export default function Home({ onOpen }) {
   const rest = costBreakdown.slice(3).reduce((s, c) => s + c.amount, 0)
   const parts = [...top.map((c) => ({ key: c.key, value: c.amount, color: c.color })), { key: 'rest', value: rest, color: 'var(--color-line)' }]
   const hasCycle = Boolean(closed || running)
+
+  // رد المناوبة بضغطة: الوقت اللي بيتسجل هو وقت الضغط نفسه
+  const answerWater = async (t, a) => {
+    try {
+      await answerWaterTurn(t.id, a)
+      showToast(a === 'arrived' ? 'اتسجلت إن المية وصلت' : a === 'missed' ? 'اتسجل إنها ماوصلتش' : 'الرد اترجع، بقت من غير رد')
+      setD(await bootstrap())
+    } catch (e) { showToast(e?.message || 'مش قادر أسجل الرد', 'error') }
+  }
 
   const quick = async (q) => {
     const cycleId = activeCycleId(d)
@@ -132,6 +142,10 @@ export default function Home({ onOpen }) {
           )}
         </div>
       </button>
+
+      <div className="mt-2.5 px-5">
+        <WaterTurnCard turns={d.waterTurns} onAnswer={answerWater} onOpen={() => onTab && onTab('water')} />
+      </div>
 
       <SectionHead
         title="الدورات"

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Icon from './Icon'
 import { SheetHost } from './ui'
 import { Counted, NOUN, count, money, one, daysUntil } from '../lib/format'
+import { nextTurn, turnDay, turnWindow } from '../lib/water'
 import { useData } from '../lib/useData'
 import { logout, switchFarm, createFarm, deleteFarm, farmPurgePreview } from '../lib/api'
 
@@ -14,6 +15,7 @@ const TABS = [
 ]
 
 const MORE = [
+  { key: 'water', label: 'مناوبة المية', icon: 'pond' },
   { key: 'workers', label: 'العمال والمرتبات', icon: 'user' },
   { key: 'machines', label: 'الموتيرات والسولار', icon: 'gear' },
   { key: 'feed', label: 'مخزن العلف', icon: 'sack' },
@@ -77,7 +79,9 @@ function moreNotes(d) {
   const incidents = (d.incidents || []).reduce((s, i) => s + i.value, 0)
   const owed = (d.receivables || []).reduce((s, r) => s + r.amount, 0)
   const next = [...(d.obligations || [])].sort((a, b) => String(a.due).localeCompare(String(b.due)))[0]
+  const turn = nextTurn(d.waterTurns)
   return {
+    water: turn ? `${turnDay(turn)} · ${turnWindow(turn)}` : '',
     machines: d.machines?.length ? `${d.machines.length} موتيرات` : '',
     incidents: incidents ? `${money(incidents)} جنيه` : '',
     money: owed ? `${money(owed)} ليك` : '',

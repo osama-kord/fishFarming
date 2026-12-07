@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import { Num, Money, money, one, count, Counted, NOUN, arDate, today, DateText } from '../lib/format'
+import { turnWindow } from '../lib/water'
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
@@ -203,10 +204,12 @@ export default function Pond({ pondId, onTab }) {
                               { name: 'ammonia', label: 'الأمونيا (ملجم/لتر)', type: 'number', hint: 'المعدل أقل من 0.5' },
                               { name: 'water_change_pct', label: 'تغيير المية (%)', type: 'number' },
                               { name: 'aerator_hours', label: 'ساعات الهوا', type: 'number' },
+                              { name: 'turn_id', label: 'مناوبة المية', type: 'select', hint: 'لو القراية على مناوبة، اربطها بيها',
+                                options: [{ value: '', label: 'من غير مناوبة' }, ...(d.waterTurns || []).slice(0, 12).map((t) => ({ value: String(t.id), label: `${arDate(t.date)} · ${turnWindow(t)}` }))] },
                               { name: 'reading_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
                             ],
                             onSubmit: async (v) => {
-                              await addWater({ pond_id: pond?.id, do_mg: v.do_mg || null, temp_c: v.temp_c || null, ph: v.ph || null, ammonia: v.ammonia || null, water_change_pct: v.water_change_pct || null, aerator_hours: v.aerator_hours || null, reading_date: v.reading_date || today() })
+                              await addWater({ pond_id: pond?.id, turn_id: v.turn_id ? Number(v.turn_id) : null, do_mg: v.do_mg || null, temp_c: v.temp_c || null, ph: v.ph || null, ammonia: v.ammonia || null, water_change_pct: v.water_change_pct || null, aerator_hours: v.aerator_hours || null, reading_date: v.reading_date || today() })
                               return v
                             },
                           })

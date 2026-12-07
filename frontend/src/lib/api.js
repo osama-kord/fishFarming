@@ -111,6 +111,7 @@ function adapt(raw) {
     workers: (raw.workers || []).map((w) => ({ ...w, payments: w.payments || [] })),
     fishTypes: raw.fishTypes || raw.species || [],
     water: raw.water || [],
+    waterTurns: raw.waterTurns || [],
     stockingLots: raw.stockingLots || [],
     waterRanges: raw.waterRanges || {},
   }
@@ -363,6 +364,9 @@ export async function addWater(payload) {
   return call('water', { method: 'POST', body: payload })
 }
 
+export async function addWaterTurn(payload) { return call('water-turns', { method: 'POST', body: payload }) }
+export async function answerWaterTurn(id, answer) { return call(`water-turns/${id}`, { method: 'POST', body: { answer } }) }
+export async function deleteWaterTurn(id) { return call(`water-turns/${id}`, { method: 'DELETE' }) }
 export async function deleteWater(id) {
   if (MOCK) { await wait(); return null }
   return call(`water/${id}`, { method: 'DELETE' })
