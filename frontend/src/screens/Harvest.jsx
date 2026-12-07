@@ -5,7 +5,7 @@ import { Num, Counted, NOUN, arDate, money, today } from '../lib/format'
 import {
   bootstrap, addGrade, updateGrade, deleteGrade,
   addHarvest, deleteHarvest, addTruck, deleteTruck, addHarvestLine, deleteHarvestLine,
-  setTruckPaid, setTruckEmpty, payReceivable,
+  setTruckPaid, setTruckEmpty, setTruckBroker, payReceivable,
 } from '../lib/api'
 import InvoiceOverlay from '../components/Invoice'
 import { useData } from '../lib/useData'
@@ -194,6 +194,38 @@ export default function Harvest() {
     } catch (e) { showToast(e?.message || 'مش قادر أغيّر حالة العربية', 'error') }
   }
 
+  const editBroker = async (t) => {
+    const r = await openSheet({
+      title: `الحلقة على عربية ${t.owner}`,
+      description: 'اسم السمسار، وعمولته نسبة من إجمالي العربية أو مبلغ ثابت. الصافي بعد العمولة بيظهر لوحده.',
+      fields: [
+        { name: 'broker', label: 'اسم السمسار', placeholder: 'مثال: عم سمير' },
+        { name: 'commission_kind', label: 'العمولة إزاي', type: 'select',
+          options: [{ value: 'pct', label: 'نسبة من الإجمالي (%)' }, { value: 'flat', label: 'مبلغ ثابت (جنيه)' }],
+          defaultValue: t.commissionFlat !== null ? 'flat' : 'pct' },
+        { name: 'commission_value', label: 'قيمة العمولة', type: 'number',
+          defaultValue: t.commissionPct !== null ? String(t.commissionPct) : (t.commissionFlat !== null ? String(t.commissionFlat) : '') },
+      ],
+      liveTotal: (v) => {
+        const val = Number(v.commission_value || 0)
+        const total = Number(t.amount || 0)
+        if (!val || !total) return null
+        const cut = v.commission_kind === 'flat' ? val : Math.round(total * val) / 100
+        return `العمولة ${money(cut)} جنيه · صافي في إيدك ${money(Math.max(0, total - cut))} جنيه`
+      },
+      submitLabel: 'احفظ',
+      onSubmit: async (v) => {
+        await setTruckBroker(t.id, {
+          broker: v.broker || '',
+          commission_kind: v.commission_kind || 'pct',
+          commission_value: v.commission_value === '' || v.commission_value === null ? null : v.commission_value,
+        })
+        return v
+      },
+    })
+    if (r) { showToast('اتحفظت الحلقة والعمولة'); await refresh() }
+  }
+
   const settle = async (t) => {
     if (!t.receivableId) { showToast('مفيش استحقاق على العربية دي', 'error'); return }
     const r = await openSheet({
@@ -347,6 +379,13 @@ export default function Harvest() {
                               ? <span className="ms-2 rounded-md bg-green-soft px-1.5 py-0.5 text-[10px] font-bold text-green">مدفوعة</span>
                               : <span className="ms-2 rounded-md bg-clay/10 px-1.5 py-0.5 text-[10px] font-bold text-clay">عليها حساب</span>) : null}
                           </p>
+                          {!t.empty && (t.broker || Number(t.commission) > 0) ? (
+                            <p className="mt-0.5 text-[10.5px] font-bold leading-5 text-ink-3">
+                              {t.broker ? <>الحلقة: {t.broker}</> : 'من غير سمسار'}
+                              {Number(t.commission) > 0 ? <> · عمولة {t.commissionPct !== null ? `${plain(t.commissionPct)}%` : 'مبلغ ثابت'} = <Num>{money(t.commission)}</Num> جنيه</> : null}
+                              {Number(t.commission) > 0 ? <> · صافي في إيدك <b className="text-[11.5px] font-extrabold text-ink"><Num>{money(t.net)}</Num> جنيه</b></> : null}
+                            </p>
+                          ) : null}
                         </div>
                         {t.phone ? (
                           <a href={`tel:${t.phone}`} className="shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold text-ink-2">
@@ -373,7 +412,7 @@ export default function Harvest() {
                         <p className="mt-1.5 text-[10.5px] font-semibold text-ink-3">مفيش سطور لسه</p>
                       )}
 
-                      <div className="mt-2 flex items-center gap-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         {t.empty ? (
                           <button type="button" onClick={() => toggleEmpty(t, false)} className="min-h-9 flex-1 rounded-xl border border-line text-[11.5px] font-bold text-ink-2">
                             رجّعها
@@ -386,6 +425,11 @@ export default function Harvest() {
                         {t.empty ? null : (
                         <button type="button" onClick={() => setInvoice({ day: h, truck: t })} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-2">
                           الفاتورة
+                        </button>
+                        )}
+                        {t.empty ? null : (
+                        <button type="button" onClick={() => editBroker(t)} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-2">
+                          الحلقة
                         </button>
                         )}
                         {t.phone ? (

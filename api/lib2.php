@@ -673,6 +673,9 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'workers' => ff_workers($pdo, $farmId),
         'water' => ff_water($pdo, $farmId),
         'waterTurns' => ff_water_turns($pdo, $farmId),
+        'gradePrices' => ff_grade_prices($pdo, $farmId),
+        'brokers' => ff_brokers($pdo, $farmId),
+        'buyers' => ff_buyers($pdo, $farmId),
         'powerCuts' => ff_power_cuts($pdo, $farmId),
         'treatments' => ff_treatments($pdo, $farmId),
         'stockingLots' => ff_stocking_lots($pdo, $farmId),
@@ -868,6 +871,167 @@ function ff_grades(PDO $pdo, int $farmId): array {
 
 // يوم الطلعة: العربيات تحته، وكل عربية سطورها بالأنواع والدرجات. كل الأرقام بوكسات وكيلو،
 // والدرجة بتتجمع على اليوم عشان هو يشوف الطلعة كلها من نظرة واحدة.
+// سعر الدرجة من سطور الطلعة اللي هو مسجلها: سعره هو، مش سعر سوق منشور.
+// كل سطر بيتحول لسعر كيلو، عشان سطر بالسعر على البوكسة يتقارن بسطر على الكيلو.
+function ff_grade_prices(PDO $pdo, int $farmId): array {
+    $grades = ff_grades($pdo, $farmId);
+    $st = $pdo->prepare('SELECT l.grade, l.price, l.price_basis, l.kg, l.boxes, l.box_kg, l.amount,
+            t.owner_name, h.harvest_date, h.id AS harvest_id
+        FROM harvest_lines l
+        JOIN harvest_trucks t ON t.id = l.truck_id
+        JOIN harvests h ON h.id = t.harvest_id
+        WHERE h.farm_id = ? AND COALESCE(t.empty_truck, 0) = 0
+        ORDER BY h.harvest_date ASC, l.id ASC');
+    $st->execute([$farmId]);
+    $events = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $g = trim((string)($r['grade'] ?? ''));
+        if ($g === '') continue;
+        $boxes = (float)$r['boxes'];
+        $kg = $r['kg'] !== null ? (float)$r['kg'] : ($r['box_kg'] !== null ? round($boxes * (float)$r['box_kg'], 1) : 0.0);
+        $basis = ((string)($r['price_basis'] ?? 'kg')) === 'box' ? 'box' : 'kg';
+        $price = $r['price'] !== null ? (float)$r['price'] : null;
+        $amount = $r['amount'] !== null ? (float)$r['amount'] : ($price !== null ? $price * ($basis === 'box' ? $boxes : $kg) : null);
+        $perKg = ($amount !== null && $kg > 0) ? round($amount / $kg, 2) : null;
+        $events[$g][] = [
+            'date' => (string)$r['harvest_date'],
+            'perKg' => $perKg,
+            'price' => $price,
+            'basis' => $basis,
+            'kg' => round($kg, 1),
+            'buyer' => (string)$r['owner_name'],
+        ];
+    }
+    $cut30 = gmdate('Y-m-d', time() - 30 * 86400);
+    $cut60 = gmdate('Y-m-d', time() - 60 * 86400);
+    $win = function (array $list, string $from, ?string $to) {
+        $amount = 0.0;
+        $kg = 0.0;
+        foreach ($list as $e) {
+            if ($e['perKg'] === null || $e['date'] < $from) continue;
+            if ($to !== null && $e['date'] >= $to) continue;
+            $amount += $e['perKg'] * $e['kg'];
+            $kg += $e['kg'];
+        }
+        return $kg > 0 ? ['perKg' => round($amount / $kg, 2), 'kg' => round($kg, 1)] : null;
+    };
+    $out = [];
+    foreach ($grades as $g) {
+        $list = $events[$g['name']] ?? [];
+        $priced = array_values(array_filter($list, function ($e) { return $e['perKg'] !== null; }));
+        $last = $priced ? $priced[count($priced) - 1] : null;
+        $now30 = $win($list, $cut30, null);
+        $prev30 = $win($list, $cut60, $cut30);
+        $change = ($now30 && $prev30) ? round($now30['perKg'] - $prev30['perKg'], 2) : null;
+        $changePct = ($change !== null && $prev30['perKg'] > 0) ? round($change / $prev30['perKg'] * 100, 1) : null;
+        $out[] = [
+            'grade' => $g['name'],
+            'band' => $g['band'],
+            'lastPerKg' => $last['perKg'] ?? null,
+            'lastDate' => $last['date'] ?? null,
+            'lastPrice' => $last['price'] ?? null,
+            'lastBasis' => $last['basis'] ?? null,
+            'lastBuyer' => $last['buyer'] ?? null,
+            'avg30' => $now30['perKg'] ?? null,
+            'kg30' => $now30['kg'] ?? null,
+            'avgPrev' => $prev30['perKg'] ?? null,
+            'change' => $change,
+            'changePct' => $changePct,
+            'count' => count($priced),
+            'events' => array_slice($priced, -6),
+        ];
+    }
+    return $out;
+}
+
+// الحلقة: كل سمسار اشتغل معاه، وكام عربية، وكام عمولة خدها، والصافي بعدها
+function ff_brokers(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare("SELECT t.broker, t.commission_pct, t.commission_flat,
+            COALESCE((SELECT SUM(l.amount) FROM harvest_lines l WHERE l.truck_id = t.id), 0) AS amount
+        FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id
+        WHERE h.farm_id = ? AND COALESCE(t.empty_truck, 0) = 0
+            AND t.broker IS NOT NULL AND t.broker <> ''");
+    $st->execute([$farmId]);
+    $by = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $name = trim((string)$r['broker']);
+        if ($name === '') continue;
+        $amount = round((float)$r['amount'], 2);
+        $commission = 0.0;
+        if ($r['commission_pct'] !== null && $r['commission_pct'] !== '') {
+            $commission = round($amount * ((float)$r['commission_pct'] / 100), 2);
+        } elseif ($r['commission_flat'] !== null && $r['commission_flat'] !== '') {
+            $commission = round((float)$r['commission_flat'], 2);
+        }
+        if ($commission > $amount) $commission = $amount;
+        if (!isset($by[$name])) $by[$name] = ['name' => $name, 'trucks' => 0, 'amount' => 0.0, 'commission' => 0.0, 'net' => 0.0];
+        $by[$name]['trucks']++;
+        $by[$name]['amount'] += $amount;
+        $by[$name]['commission'] += $commission;
+        $by[$name]['net'] += $amount - $commission;
+    }
+    $out = array_values($by);
+    foreach ($out as &$b) {
+        $b['amount'] = round($b['amount'], 2);
+        $b['commission'] = round($b['commission'], 2);
+        $b['net'] = round($b['net'], 2);
+    }
+    unset($b);
+    usort($out, function ($x, $y) { return $y['commission'] <=> $x['commission']; });
+    return $out;
+}
+
+// المشتري: خد إيه وامتى، ودفع إيه، وفضل عليه إيه — من العربيات والاستحقاقات اللي عنده أصلاً
+function ff_buyers(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT t.id, t.owner_name, t.owner_phone, t.receivable_id, t.paid, t.paid_amount, h.harvest_date,
+            COALESCE((SELECT SUM(l.amount) FROM harvest_lines l WHERE l.truck_id = t.id), 0) AS amount,
+            COALESCE((SELECT SUM(l.kg) FROM harvest_lines l WHERE l.truck_id = t.id), 0) AS kg
+        FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id
+        WHERE h.farm_id = ? AND COALESCE(t.empty_truck, 0) = 0
+        ORDER BY h.harvest_date ASC');
+    $st->execute([$farmId]);
+    $recv = [];
+    $rs = $pdo->prepare('SELECT id, amount, paid_amount FROM receivables WHERE farm_id = ?');
+    $rs->execute([$farmId]);
+    foreach ($rs->fetchAll(PDO::FETCH_ASSOC) as $r) $recv[(int)$r['id']] = $r;
+    $by = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $t) {
+        $name = trim((string)$t['owner_name']);
+        if ($name === '') continue;
+        $phone = trim((string)($t['owner_phone'] ?? ''));
+        $key = $name . '·' . preg_replace('/\D+/', '', $phone);
+        if (!isset($by[$key])) {
+            $by[$key] = ['name' => $name, 'phone' => $phone, 'visits' => 0, 'kg' => 0.0, 'amount' => 0.0,
+                'paid' => 0.0, 'owed' => 0.0, 'firstDate' => null, 'lastDate' => null, 'grades' => []];
+        }
+        $by[$key]['visits']++;
+        $by[$key]['kg'] += (float)$t['kg'];
+        $by[$key]['amount'] += (float)$t['amount'];
+        if ($by[$key]['firstDate'] === null) $by[$key]['firstDate'] = (string)$t['harvest_date'];
+        $by[$key]['lastDate'] = (string)$t['harvest_date'];
+        $rid = !empty($t['receivable_id']) ? (int)$t['receivable_id'] : null;
+        if ($rid && isset($recv[$rid])) {
+            $paid = (float)$recv[$rid]['paid_amount'];
+            $by[$key]['paid'] += $paid;
+            $by[$key]['owed'] += max(0, (float)$recv[$rid]['amount'] - $paid);
+        } elseif ((int)$t['paid'] === 1) {
+            $by[$key]['paid'] += (float)$t['amount'];
+        } else {
+            $by[$key]['owed'] += (float)$t['amount'];
+        }
+    }
+    $out = array_values($by);
+    foreach ($out as &$b) {
+        $b['kg'] = round($b['kg'], 1);
+        $b['amount'] = round($b['amount'], 2);
+        $b['paid'] = round($b['paid'], 2);
+        $b['owed'] = round($b['owed'], 2);
+    }
+    unset($b);
+    usort($out, function ($x, $y) { return strcmp((string)$y['lastDate'], (string)$x['lastDate']); });
+    return $out;
+}
+
 function ff_harvests(PDO $pdo, int $farmId): array {
     $st = $pdo->prepare('SELECT h.*, p.name AS pond_name FROM harvests h LEFT JOIN ponds p ON p.id = h.pond_id WHERE h.farm_id = ? ORDER BY h.harvest_date DESC, h.id DESC');
     $st->execute([$farmId]);
@@ -941,6 +1105,13 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                     'note' => (string)($l['note'] ?? ''),
                 ];
             }
+            $commission = 0.0;
+            if ($t['commission_pct'] !== null && $t['commission_pct'] !== '') {
+                $commission = round($tAmount * ((float)$t['commission_pct'] / 100), 2);
+            } elseif ($t['commission_flat'] !== null && $t['commission_flat'] !== '') {
+                $commission = round((float)$t['commission_flat'], 2);
+            }
+            if ($commission > $tAmount) $commission = round($tAmount, 2);
             $trucksOut[] = [
                 'id' => $tid,
                 'empty' => $isEmpty,
@@ -959,6 +1130,12 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                 'paidAmount' => $t['paid_amount'] !== null ? round((float)$t['paid_amount'], 2) : 0.0,
                 'receivableId' => $t['receivable_id'] !== null ? (int)$t['receivable_id'] : null,
                 'note' => (string)($t['note'] ?? ''),
+                'broker' => (string)($t['broker'] ?? ''),
+                'commissionPct' => ($t['commission_pct'] !== null && $t['commission_pct'] !== '') ? (float)$t['commission_pct'] : null,
+                'commissionFlat' => ($t['commission_flat'] !== null && $t['commission_flat'] !== '') ? (float)$t['commission_flat'] : null,
+                // العمولة بتتحسب من الإجمالي دلوقتي، والصافي رقم لوحده عشان العمولة ما تنساش
+                'commission' => $commission,
+                'net' => round($tAmount - $commission, 2),
                 'lines' => $linesOut,
             ];
             if ($isEmpty) {

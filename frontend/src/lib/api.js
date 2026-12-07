@@ -112,6 +112,9 @@ function adapt(raw) {
     fishTypes: raw.fishTypes || raw.species || [],
     water: raw.water || [],
     waterTurns: raw.waterTurns || [],
+    gradePrices: raw.gradePrices || [],
+    brokers: raw.brokers || [],
+    buyers: raw.buyers || [],
     stockingLots: raw.stockingLots || [],
     waterRanges: raw.waterRanges || {},
   }
@@ -506,6 +509,7 @@ export async function deleteTruck(id) { return call(`harvest-trucks/${id}`, { me
 export async function addHarvestLine(payload) { return call('harvest-lines', { method: 'POST', body: payload }) }
 export async function deleteHarvestLine(id) { return call(`harvest-lines/${id}`, { method: 'DELETE' }) }
 export async function setTruckPaid(id, paid) { return call(`harvest-trucks/${id}`, { method: 'POST', body: { paid } }) }
+export async function setTruckBroker(id, payload) { return call(`harvest-trucks/${id}`, { method: 'POST', body: payload }) }
 // عربية جت وما حملتش: بتفضل في السجل وتخرج من الحسابات
 export async function setTruckEmpty(id, empty) { return call(`harvest-trucks/${id}`, { method: 'POST', body: { empty } }) }
 export async function payReceivable(id, amount) { return call(`receivables/${id}`, { method: 'POST', body: { paid_amount: amount } }) }

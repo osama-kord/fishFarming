@@ -444,6 +444,11 @@ function ff_migrate(PDO $pdo, string $driver): void {
     foreach (['water_readings', 'samples', 'power_cuts', 'treatments', 'stocking_lots'] as $t) {
         try { $pdo->exec("ALTER TABLE $t ADD COLUMN user_id INT"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
+    // الحلقة: اسم السمسار وعمولته — نسبة من إجمالي العربية أو مبلغ ثابت.
+    // النسبة بتتحسب من الإجمالي وقت القراءة، عشان لو السطور اتغيرت العمولة تفضل صح.
+    foreach (['broker VARCHAR(120)', 'commission_pct REAL', 'commission_flat REAL'] as $col) {
+        try { $pdo->exec('ALTER TABLE harvest_trucks ADD COLUMN ' . $col); } catch (Throwable $e) { /* موجود بالفعل */ }
+    }
     // القراية ممكن تتعلّق بمناوبة، فالقراية الوحشة يبقى ليها سبب مكتوب جنبها
     try { $pdo->exec('ALTER TABLE water_readings ADD COLUMN turn_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     foreach (['has_partner INT NOT NULL DEFAULT 1'] as $col) {

@@ -1424,6 +1424,19 @@ if ($r === 'harvest-trucks' && $id && $method === 'POST') {
     $st->execute([$id, $farmId]);
     $t = $st->fetch(PDO::FETCH_ASSOC);
     if (!$t) ff_fail('العربية مش موجودة', 404);
+    // الحلقة والعمولة: اسم السمسار، والعمولة نسبة أو مبلغ ثابت. الصافي بيتحسب في ff_harvests
+    // من إجمالي العربية دلوقتي، فلو السطور اتغيرت العمولة تفضل صح.
+    if (array_key_exists('broker', $b)) {
+        $broker = trim((string)($b['broker'] ?? ''));
+        $ckind = (($b['commission_kind'] ?? '') === 'flat') ? 'flat' : 'pct';
+        $raw = $b['commission_value'] ?? null;
+        $val = ($raw === '' || $raw === null) ? null : (float)$raw;
+        if ($val !== null && $val < 0) ff_fail('العمولة ما تكونش بالسالب');
+        if ($ckind === 'pct' && $val !== null && $val > 100) ff_fail('النسبة ما تعديش 100%');
+        $pdo->prepare('UPDATE harvest_trucks SET broker = ?, commission_pct = ?, commission_flat = ? WHERE id = ?')
+            ->execute([$broker !== '' ? $broker : null, $ckind === 'pct' ? $val : null, $ckind === 'flat' ? $val : null, $id]);
+        ff_json(['harvests' => ff_harvests($pdo, $farmId), 'brokers' => ff_brokers($pdo, $farmId), 'buyers' => ff_buyers($pdo, $farmId)]);
+    }
     // عربية جت وما حملتش: تفضل في السجل، وتخرج من كل مجموع، وما يبقى عليها فلوس
     if (array_key_exists('empty', $b)) {
         if (!empty($b['empty'])) {
