@@ -99,6 +99,16 @@ function ff_break_even(array $totals): array {
     ];
 }
 
+// متوسط الوزن على الدورة بيتحدّث من آخر عينة مسجلة، ولو مفيش عينات بيتشال
+// عشان الشاشة ما تفضلش بتقرأ رقم عينة اتمسحت.
+function ff_samples_sync(PDO $pdo, int $cycleId): void {
+    $st = $pdo->prepare('SELECT sample_date, avg_g FROM samples WHERE cycle_id = ? ORDER BY sample_date DESC, id DESC LIMIT 1');
+    $st->execute([$cycleId]);
+    $last = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    $pdo->prepare('UPDATE cycles SET last_sample_weight_g = ?, last_sample_date = ? WHERE id = ?')
+        ->execute([$last ? (float)$last['avg_g'] : null, $last ? $last['sample_date'] : null, $cycleId]);
+}
+
 // فيه شريك ولا لأ إعداد على المزرعة. نصيب الشريك بيتقفل على الدورة لحظة التقفيل،
 // فدورة قفلت من غير شريك ما بتورّثش نصيب لو اتضاف شريك بعدها.
 function ff_partner_setting(PDO $pdo, int $farmId): array {

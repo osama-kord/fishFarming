@@ -308,6 +308,38 @@ if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
 }
 
 
+// ---- عينات الوزن: سجل، ومتوسط الوزن الأخير هو اللي الحسابات بتمشي عليه --------
+if ($r === 'samples' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $cycleId = (int)($b['cycle_id'] ?? 0);
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
+    $st->execute([$cycleId]);
+    $cycle = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$cycle) ff_fail('الدورة مش موجودة', 404);
+    $avg = round((float)($b['avg_g'] ?? 0), 1);
+    if ($avg <= 0) ff_fail('وزن السمكة لازم يكون أكبر من صفر');
+    $date = (string)($b['sample_date'] ?? date('Y-m-d'));
+    $pdo->prepare('INSERT INTO samples (cycle_id, pond_id, sample_date, avg_g, fish_count, note, created_at) VALUES (?,?,?,?,?,?,?)')
+        ->execute([$cycleId, (int)$cycle['pond_id'], $date, $avg, (int)($b['fish_count'] ?? 0), $b['note'] ?? null, ff_now()]);
+    ff_samples_sync($pdo, $cycleId);
+    $st->execute([$cycleId]);
+    ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)), 201);
+}
+
+if ($r === 'samples' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $st = $pdo->prepare('SELECT * FROM samples WHERE id = ?');
+    $st->execute([$id]);
+    $smp = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$smp) ff_fail('العينة مش موجودة', 404);
+    $pdo->prepare('DELETE FROM samples WHERE id = ?')->execute([$id]);
+    ff_samples_sync($pdo, (int)$smp['cycle_id']);
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
+    $st->execute([(int)$smp['cycle_id']]);
+    ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)));
+}
+
 // ---- فيه شريك ولا لأ: إعداد على المزرعة --------------------------------------
 if ($r === 'partner-setting' && $method === 'POST') {
     ff_require_user();

@@ -171,6 +171,16 @@ function ff_migrate(PDO $pdo, string $driver): void {
             share_pct REAL NOT NULL DEFAULT 50,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS samples (
+            id $id,
+            cycle_id INT NOT NULL,
+            pond_id INT NOT NULL,
+            sample_date VARCHAR(10) NOT NULL,
+            avg_g REAL NOT NULL DEFAULT 0,
+            fish_count INT NOT NULL DEFAULT 0,
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS workers (
             id $id,
             farm_id INT NOT NULL,

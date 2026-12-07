@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct, today } from '../lib/format'
-import { activeCycleId, bootstrap, updateCycle } from '../lib/api'
+import { activeCycleId, bootstrap, addSample } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
@@ -65,11 +65,15 @@ export default function Home({ onOpen }) {
     if (!runningCycle) { showToast('مفيش دورة شغالة تتسجل عليها العينة', 'error'); return null }
     const r = await openSheet({
       title: 'عينة وزن',
-      description: `بتتسجل على ${runningCycle.name}، وبتحدّث متوسط الوزن وكيلو الحوض.`,
+      description: `بتتسجل على ${runningCycle.name}، ومتوسط الوزن بيتحدّث من آخر عينة.`,
       submitLabel: 'احفظ',
-      fields: [{ name: 'weight', label: 'وزن السمكة', type: 'number', required: true, hint: 'جرام' }],
+      fields: [
+        { name: 'weight', label: 'متوسط وزن السمكة', type: 'number', required: true, hint: 'جرام' },
+        { name: 'count', label: 'عدد السمك اللي اتوزن', type: 'number', hint: 'لو وزنت ٣٠ سمكة، اكتب ٣٠' },
+        { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+      ],
       onSubmit: async (v) => {
-        await updateCycle(runningCycle.id, { last_sample_weight_g: +v.weight, last_sample_date: today() })
+        await addSample({ cycle_id: runningCycle.id, avg_g: +v.weight, fish_count: v.count ? +v.count : 0, sample_date: v.entry_date || today() })
         showToast('اتسجلت العينة، ومتوسط الوزن اتحدّث')
         const fresh = await bootstrap(); setD(fresh)
         return v

@@ -142,5 +142,18 @@ function ff_cycle_payload(array $cycle): array {
         }
     }
     unset($e);
-    return ['cycle' => $cycle, 'entries' => $entries, 'totals' => ff_totals($cycle, $entries)];
+    // عينات الوزن: تاريخ النمو، ومتوسط الوزن اللي الحركة الأخيرة بنت عليه
+    $ss = $pdo->prepare('SELECT * FROM samples WHERE cycle_id = ? ORDER BY sample_date ASC, id ASC');
+    $ss->execute([$cycle['id']]);
+    $samples = [];
+    foreach ($ss->fetchAll(PDO::FETCH_ASSOC) as $smp) {
+        $samples[] = [
+            'id' => (int)$smp['id'],
+            'date' => $smp['sample_date'],
+            'avgG' => round((float)$smp['avg_g'], 1),
+            'fishCount' => (int)$smp['fish_count'],
+            'note' => $smp['note'],
+        ];
+    }
+    return ['cycle' => $cycle, 'entries' => $entries, 'samples' => $samples, 'totals' => ff_totals($cycle, $entries)];
 }

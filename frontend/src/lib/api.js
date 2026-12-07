@@ -46,11 +46,14 @@ function adapt(raw) {
     inPondKg: closed.totals.inPondKg,
     owedToYou: closed.totals.owedToYou,
     entryCount: (closed.entries || []).length,
+    samples: closed.samples || [],
   } : null
 
   const runningTotals = running ? {
     cost: running.totals.cost,
     inPondKg: running.totals.inPondKg,
+    samples: running.samples || [],
+    lastSample: (running.samples || []).slice(-1)[0] || null,
     costPerKg: running.totals.costPerKg,
     costPerKgBasis: running.totals.costPerKgBasis || null,
     avgWeightG: Number(running.cycle.last_sample_weight_g) || 0,
@@ -308,6 +311,16 @@ export async function deleteWorker(id) {
 export async function payWorker(id, payload) {
   if (MOCK) { await wait(); return null }
   return call(`workers/${id}/pay`, { method: 'POST', body: payload })
+}
+
+export async function addSample(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('samples', { method: 'POST', body: payload })
+}
+
+export async function deleteSample(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`samples/${id}`, { method: 'DELETE' })
 }
 
 export async function setPartnerSetting(payload) {
