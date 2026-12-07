@@ -34,3 +34,22 @@ via `tools vault fill --name "Aquapilot admin (aquapilot.nfy.fyi)"` (login form 
 - index.html is no-cache now; hashed assets immutable. Old bundle URLs die on deploy, so always load
   with a cache-busting query when verifying (?tab=x&cb=N).
 - deploy compares content hashes; same-size files still upload.
+
+# Multi-farm plan (queue item 4)
+
+The code takes the first farm row in these places:
+- api/lib2.php:6 ff_farm_id() -> SELECT id FROM farms ORDER BY id LIMIT 1
+- api/index.php:89 (bootstrap), 119 (cycles POST), 304 + 327 (ponds/obligations POST)
+- api/seed.php:18 (fine, seed only)
+
+Plan:
+1. ff_migrate: ALTER TABLE sessions ADD COLUMN farm_id INT (try/catch, like the others).
+2. ff_farm_id(): read the session's farm_id via ff_token_from_request(); if it is set and the farm
+   exists, use it; else fall back to the first farm (so an install with one farm behaves exactly as now).
+3. Routes: POST /api/farm {id} switches the session's farm; POST /api/farms {name, place} creates one;
+   bootstrap returns `farms` (id, name, place, ponds) + `farmId` so the shell can show a switcher.
+4. Replace the four first-farm lookups with ff_farm_id($pdo).
+5. UI: the farm name in the header opens a sheet: list of farms + "ضيف مزرعة". Switching reloads the data.
+6. Then: use the scratch farm to test the signed partner period (close one, see it render), and ask him
+   the open question the parent flagged: can a signed period be reversed, by whom, and with a reason.
+   Do not invent that rule and do not leave a test period in his real farm.

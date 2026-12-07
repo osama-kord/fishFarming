@@ -307,6 +307,19 @@ export async function downloadReport(key, format = 'csv') {
   return name
 }
 
+// المزارع: تبديل المزرعة الشغالة على الجلسة، وإضافة مزرعة جديدة
+export async function switchFarm(id) {
+  return call('farm', { method: 'POST', body: { id } })
+}
+
+export async function createFarm(payload) {
+  return call('farms', { method: 'POST', body: payload })
+}
+
+export async function deleteFarm(id) {
+  return call(`farms/${id}`, { method: 'DELETE' })
+}
+
 export async function addPond(payload) {
   if (MOCK) { await wait(); return null }
   return call('ponds', { method: 'POST', body: payload })

@@ -341,6 +341,9 @@ function ff_migrate(PDO $pdo, string $driver): void {
     foreach (['has_partner INT NOT NULL DEFAULT 1'] as $col) {
         try { $pdo->exec("ALTER TABLE farms ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
+    // المزرعة اللي الحساب شغال عليها دلوقتي: على الجلسة نفسها، عشان مزرعتين على نفس الحساب
+    // والتبديل بينهم ما يغيّرش بيانات التانية
+    try { $pdo->exec('ALTER TABLE sessions ADD COLUMN farm_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // متوسط وزن الإصبعية وقت التسكين، عشان معامل التحويل يحسب النمو مش البيع بس
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN stocked_avg_g REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }

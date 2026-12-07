@@ -1,10 +1,10 @@
-import { askConfirm } from './ui'
+import { askConfirm, openSheet, showToast } from './ui'
 import { useState } from 'react'
 import Icon from './Icon'
 import { SheetHost } from './ui'
 import { Counted, NOUN, money, one, daysUntil } from '../lib/format'
 import { useData } from '../lib/useData'
-import { logout } from '../lib/api'
+import { logout, switchFarm, createFarm, deleteFarm } from '../lib/api'
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -47,6 +47,8 @@ function moreNotes(d) {
 
 export default function AppShell({ tab, onTab, children }) {
   const [menu, setMenu] = useState(new URLSearchParams(location.search).get('menu') === '1')
+  const [farmSheet, setFarmSheet] = useState(false)
+  const [busyFarm, setBusyFarm] = useState(false)
   const { d } = useData()
   const notes = moreNotes(d)
   // مفيش شريك يعني مفيش شاشة حساب شريك أصلاً
@@ -55,6 +57,36 @@ export default function AppShell({ tab, onTab, children }) {
     : MORE
   const farm = d?.farm || { name: 'مزرعتي', place: '', feddan: 0, ponds: 0 }
   const go = (k) => { setMenu(false); onTab(k) }
+  // مزرعة واحدة يعني ما فيش داعي لقايمة تبديل، والزرار يفضل زي ما هو
+  const farms = (d && d.farms && d.farms.length) ? d.farms : (d && d.farm ? [{ ...d.farm }] : [])
+  const manyFarms = farms.length > 1
+  const pickFarm = async (id) => {
+    if (busyFarm || Number(id) === Number(farm.id)) { setFarmSheet(false); return }
+    setBusyFarm(true)
+    try { await switchFarm(id); location.reload() }
+    catch (e) { setBusyFarm(false); showToast(e?.message || 'ما قدرتش أبدّل المزرعة', 'error') }
+  }
+  const removeEmptyFarm = async () => {
+    const ok = await askConfirm('المزرعة دي فاضية، هتتمسح خالص. البيانات بتاعة المزارع التانية ما تتأثرش.',
+      { title: 'مسح المزرعة', danger: true, confirmLabel: 'امسح' })
+    if (!ok) return
+    setBusyFarm(true)
+    try { await deleteFarm(farm.id); location.reload() }
+    catch (e) { setBusyFarm(false); showToast(e?.message || 'ما قدرتش أمسح المزرعة', 'error') }
+  }
+  const addFarm = async () => {
+    const r = await openSheet({
+      title: 'ضيف مزرعة',
+      description: 'المزرعة الجديدة تبدأ فاضية: أحواض وموتيرات وحسابات لوحدها.',
+      fields: [
+        { name: 'name', label: 'اسم المزرعة', required: true, placeholder: 'مزرعة تانية' },
+        { name: 'place', label: 'المكان', placeholder: 'مش لازم' },
+      ],
+      submitLabel: 'ضيف',
+      onSubmit: async (v) => { await createFarm({ name: v.name, place: v.place }); return v },
+    })
+    if (r) { showToast('اتضافت المزرعة، وجبناها هي الشغالة'); setTimeout(() => location.reload(), 400) }
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper">
@@ -63,14 +95,18 @@ export default function AppShell({ tab, onTab, children }) {
           className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="menu" size={18} />
         </button>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-extrabold leading-6">{farm.name}</p>
+        <button type="button" onClick={() => setFarmSheet(true)} aria-label="المزارع"
+          className="min-w-0 flex-1 text-start">
+          <p className="flex items-center gap-1.5 truncate text-[16px] font-extrabold leading-6">
+            <span className="truncate">{farm.name}</span>
+            {manyFarms ? <span className="shrink-0 rounded-full bg-green-soft px-1.5 py-0.5 text-[10px] font-extrabold text-green">بدّل</span> : null}
+          </p>
           {d ? (
-            <p className="text-[11.5px] font-semibold text-ink-3">
+            <p className="truncate text-[11.5px] font-semibold text-ink-3">
               {farm.place} · <Counted n={farm.feddan} forms={NOUN.feddan} /> · <Counted n={farm.ponds} forms={NOUN.pond} />
             </p>
           ) : null}
-        </div>
+        </button>
         <button type="button" aria-label="التنبيهات"
           className="relative grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="bell" size={18} />
@@ -140,6 +176,62 @@ export default function AppShell({ tab, onTab, children }) {
                 <span className="text-[13px] font-bold">خروج من الحساب</span>
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {farmSheet ? (
+        <div className="fixed inset-0 z-[70] flex items-end bg-black/45" onClick={() => setFarmSheet(false)}>
+          <div onClick={(e) => e.stopPropagation()}
+            className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-2xl"
+            style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+            <div className="flex items-center justify-between">
+              <p className="text-[15px] font-extrabold">المزارع</p>
+              <button type="button" onClick={() => setFarmSheet(false)} aria-label="اقفل"
+                className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2">
+                <Icon name="x" size={16} />
+              </button>
+            </div>
+            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+              كل مزرعة بحساباتها لوحدها. اللي بتسجله بيتحسب على المزرعة الشغالة بس.
+            </p>
+            <div className="mt-3 grid gap-1.5">
+              {farms.map((f) => {
+                const on = Number(f.id) === Number(farm.id)
+                return (
+                  <button key={f.id} type="button" onClick={() => pickFarm(f.id)} disabled={busyFarm}
+                    className={`flex min-h-14 items-center gap-3 rounded-xl px-3 text-start ${on ? 'bg-green-soft' : 'border border-line-2'}`}>
+                    <span className={`grid h-9 w-9 place-items-center rounded-lg ${on ? 'bg-green text-white' : 'bg-paper-2 text-deep'}`}>
+                      <Icon name="pond" size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-[13.5px] ${on ? 'font-extrabold text-green' : 'font-extrabold'}`}>{f.name}</span>
+                      <span className="block truncate text-[11px] font-semibold text-ink-3">
+                        {f.place ? `${f.place} · ` : ''}<Counted n={f.ponds} forms={NOUN.pond} />
+                      </span>
+                    </span>
+                    {on ? <span className="shrink-0 text-[10.5px] font-extrabold text-green">شغال عليها</span> : null}
+                  </button>
+                )
+              })}
+            </div>
+            <button type="button" onClick={() => { setFarmSheet(false); addFarm() }} disabled={busyFarm}
+              className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl border border-dashed border-line px-3 text-start">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep"><Icon name="plus" size={15} /></span>
+              <span className="text-[13px] font-extrabold">ضيف مزرعة</span>
+            </button>
+            {manyFarms && Number(farm.ponds) === 0 ? (
+              <button type="button" onClick={removeEmptyFarm} disabled={busyFarm}
+                className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start text-clay">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-clay-soft"><Icon name="x" size={15} /></span>
+                <span className="text-[13px] font-bold">امسح المزرعة الفاضية دي</span>
+              </button>
+            ) : null}
+            {!manyFarms ? (
+              <p className="mt-3 text-[11px] font-semibold text-ink-3">
+                عندك مزرعة واحدة دلوقتي. لو بتدير أكتر من مزرعة، ضيف التانية وهتلاقي الاتنين هنا.
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

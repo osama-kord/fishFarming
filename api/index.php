@@ -86,8 +86,13 @@ if ($r === 'me') {
 
 if ($r === 'bootstrap') {
     ff_require_user();
-    $farm = $pdo->query('SELECT * FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
-    if (!$farm) ff_json(['farm' => null, 'ponds' => [], 'cycles' => [], 'obligations' => []]);
+    $farm = ff_farm_row($pdo);
+    // كل مزارع الحساب: عشان يبدّل بينهم من غير ما يخرج ويدخل تاني
+    $farmsList = [];
+    foreach ($pdo->query('SELECT f.id, f.name, f.place, (SELECT COUNT(*) FROM ponds p WHERE p.farm_id = f.id) AS pond_count FROM farms f ORDER BY f.id')->fetchAll(PDO::FETCH_ASSOC) as $fr) {
+        $farmsList[] = ['id' => (int)$fr['id'], 'name' => $fr['name'], 'place' => (string)$fr['place'], 'ponds' => (int)$fr['pond_count']];
+    }
+    if (!$farm) ff_json(['farm' => null, 'farms' => $farmsList, 'ponds' => [], 'cycles' => [], 'obligations' => []]);
     $ponds = $pdo->prepare('SELECT * FROM ponds WHERE farm_id = ? ORDER BY id');
     $ponds->execute([$farm['id']]);
     $cycles = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? ORDER BY id');
@@ -104,6 +109,7 @@ if ($r === 'bootstrap') {
     $obligations = $obs->fetchAll(PDO::FETCH_ASSOC);
     ff_json(array_merge([
         'farm' => $farm,
+        'farms' => $farmsList,
         'ponds' => $ponds->fetchAll(PDO::FETCH_ASSOC),
         'cycles' => $cyclesOut,
         'closedCycleId' => $closed['cycle']['id'] ?? null,
@@ -113,10 +119,64 @@ if ($r === 'bootstrap') {
     ], ff_extra($pdo, (int)$farm['id'], $closed)));
 }
 
+// المزارع: تبديل المزرعة الشغالة، وإضافة مزرعة جديدة
+if ($r === 'farm' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $fid = (int)($b['id'] ?? 0);
+    $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
+    $st->execute([$fid]);
+    $farm = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$farm) ff_fail('المزرعة مش موجودة', 404);
+    $t = ff_token_from_request();
+    if ($t) $pdo->prepare('UPDATE sessions SET farm_id = ? WHERE token = ?')->execute([$fid, $t]);
+    ff_json(['farm' => $farm]);
+}
+
+if ($r === 'farms' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $name = trim((string)($b['name'] ?? ''));
+    if ($name === '') ff_fail('اكتب اسم المزرعة');
+    $pdo->prepare('INSERT INTO farms (name, place, created_at) VALUES (?,?,?)')
+        ->execute([$name, trim((string)($b['place'] ?? '')), ff_now()]);
+    $newId = (int)$pdo->lastInsertId();
+    // المزرعة الجديدة تبقى شغالة على طول، عشان يبدأ يضيف فيها
+    $t = ff_token_from_request();
+    if ($t) $pdo->prepare('UPDATE sessions SET farm_id = ? WHERE token = ?')->execute([$newId, $t]);
+    $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
+    $st->execute([$newId]);
+    ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC)], 201);
+}
+
+// مسح مزرعة فاضية بس: مزرعة فيها أي بيانات دي قرار صاحب المزرعة، مش قرار الكود
+if ($r === 'farms' && $id && $method === 'DELETE') {
+    $me = ff_require_user();
+    if (($me['role'] ?? '') !== 'owner') ff_fail('الحساب ده مش صاحب المزرعة', 403);
+    $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
+    $st->execute([$id]);
+    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('المزرعة مش موجودة', 404);
+    if ((int)$pdo->query('SELECT COUNT(*) FROM farms')->fetchColumn() <= 1) ff_fail('دي المزرعة الوحيدة، ما ينفعش تتمسح');
+    $scoped = ['ponds', 'cycles', 'obligations', 'machines', 'incidents', 'receivables', 'payables', 'partners',
+        'power_cuts', 'feed_moves', 'water_readings', 'treatments', 'stocking_lots', 'workers',
+        'partner_ledger', 'partner_periods'];
+    // أنواع السمك بتتزرع لوحدها لأي مزرعة جديدة، فهي مش بيانات يخاف عليها
+    foreach ($scoped as $t) {
+        $q = $pdo->prepare("SELECT COUNT(*) FROM $t WHERE farm_id = ?");
+        $q->execute([$id]);
+        if ((int)$q->fetchColumn() > 0) ff_fail('المزرعة فيها بيانات، ما تتمسحش من هنا', 409);
+    }
+    $pdo->prepare('DELETE FROM fish_types WHERE farm_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE FROM farms WHERE id = ?')->execute([$id]);
+    $tok = ff_token_from_request();
+    if ($tok) $pdo->prepare('UPDATE sessions SET farm_id = NULL WHERE token = ? AND farm_id = ?')->execute([$tok, $id]);
+    ff_json(['ok' => true]);
+}
+
 if ($r === 'cycles' && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
-    $farm = $pdo->query('SELECT * FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    $farm = ff_farm_row($pdo);
     if (!$farm) ff_fail('مفيش مزرعة');
     $pondId = (int)($b['pond_id'] ?? 0);
     if (!$pondId) ff_fail('اختار الحوض');
@@ -301,7 +361,7 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
 if ($r === 'ponds' && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
-    $farm = $pdo->query('SELECT * FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    $farm = ff_farm_row($pdo);
     if (!$farm) ff_fail('مفيش مزرعة');
     if (trim((string)($b['name'] ?? '')) === '') ff_fail('اسم الحوض مطلوب');
     $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, created_at) VALUES (?,?,?,?,?,?)')
@@ -324,7 +384,7 @@ if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
 if ($r === 'obligations' && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
-    $farm = $pdo->query('SELECT * FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    $farm = ff_farm_row($pdo);
     if (!$farm) ff_fail('مفيش مزرعة');
     if (trim((string)($b['title'] ?? '')) === '' || empty($b['due_date'])) ff_fail('البيان والتاريخ مطلوبين');
     $pdo->prepare('INSERT INTO obligations (farm_id, title, amount, due_date, lead_days, paid, note, created_at) VALUES (?,?,?,?,?,?,?,?)')

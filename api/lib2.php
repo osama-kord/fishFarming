@@ -3,9 +3,33 @@
 // break-even, partner settlement. The cycle arithmetic stays in lib.php::ff_totals().
 require_once __DIR__ . '/lib.php';
 
+// المزرعة الشغالة: المختارة على الجلسة، وإلا أول مزرعة (نفس السلوك القديم لمزرعة واحدة)
 function ff_farm_id(PDO $pdo): int {
+    $t = ff_token_from_request();
+    if ($t) {
+        try {
+            $st = $pdo->prepare('SELECT farm_id FROM sessions WHERE token = ?');
+            $st->execute([$t]);
+            $fid = (int)($st->fetchColumn() ?: 0);
+            if ($fid) {
+                $ck = $pdo->prepare('SELECT id FROM farms WHERE id = ?');
+                $ck->execute([$fid]);
+                if ($ck->fetchColumn()) return $fid;
+            }
+        } catch (Throwable $e) { /* العمود لسه بيتعمل */ }
+    }
     $f = $pdo->query('SELECT id FROM farms ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
     return $f ? (int)$f['id'] : 0;
+}
+
+// صف المزرعة الشغالة كامل، من مكان واحد
+function ff_farm_row(PDO $pdo): ?array {
+    $fid = ff_farm_id($pdo);
+    if (!$fid) return null;
+    $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
+    $st->execute([$fid]);
+    $f = $st->fetch(PDO::FETCH_ASSOC);
+    return $f ?: null;
 }
 
 function ff_days_left(?string $date): ?int {
