@@ -630,6 +630,7 @@ function ff_stocking_lots(PDO $pdo, int $farmId): array {
             'date' => $r['lot_date'],
             'note' => $r['note'],
             'entryId' => $r['entry_id'] !== null ? (int)$r['entry_id'] : null,
+            'dryingId' => ($r['drying_id'] ?? null) !== null ? (int)$r['drying_id'] : null,
         ];
     }
     // لكل تسكينة: أيامها في الحوض، النمو من وزن التسكين لآخر وزن عينة، ونصيبها من تكاليف
@@ -679,6 +680,24 @@ function ff_stocking_lots(PDO $pdo, int $farmId): array {
             $out[$i]['cycleLots'] = $lotsByCycle[$cid] ?? 1;
         }
     }
+    // التسكينة اللي مربوطة بقفلة: بنقول قبله الحوض كان قافل كام يوم، عشان بداية الدورة
+    // الحقيقية تبان مش تاريخ التسكين لوحده.
+    $dryIds = [];
+    foreach ($out as $l) {
+        if (!empty($l['dryingId'])) $dryIds[(int)$l['dryingId']] = true;
+    }
+    if ($dryIds) {
+        $in = implode(',', array_fill(0, count($dryIds), '?'));
+        $ds = $pdo->prepare("SELECT id, from_date FROM pond_dryings WHERE id IN ($in)");
+        $ds->execute(array_keys($dryIds));
+        $dry = [];
+        foreach ($ds->fetchAll(PDO::FETCH_ASSOC) as $r) $dry[(int)$r['id']] = (string)$r['from_date'];
+        foreach ($out as $i => $l) {
+            if (empty($l['dryingId']) || !isset($dry[(int)$l['dryingId']])) continue;
+            $out[$i]['dryingFrom'] = $dry[(int)$l['dryingId']];
+            $out[$i]['dryingDays'] = ff_days_between($dry[(int)$l['dryingId']], (string)$l['date']);
+        }
+    }
     return $out;
 }
 
@@ -694,9 +713,88 @@ function ff_cycle_stock_sync(PDO $pdo, int $cycleId): void {
         ->execute([(int)$r['n'], $avg, $cycleId]);
 }
 
+// عدد الأيام بين تاريخين، من غير يوم البداية: من 12 لـ20 = 8 أيام.
+function ff_days_between(?string $a, ?string $b): ?int {
+    if (!$a || !$b) return null;
+    $ta = strtotime($a);
+    $tb = strtotime($b);
+    if ($ta === false || $tb === false) return null;
+    return max(0, (int)round(($tb - $ta) / 86400));
+}
+
+// التجفيف: الحوض بيفضل فاضي بين الحصاد والتسكينة اللي بعده، والفترة دي كانت مش ظاهرة،
+// فالدورة الجديدة كانت بتبان كأنها بدأت متأخرة من غير سبب. الأيام بتتحسب من التواريخ
+// المسجلة: من أول يوم قفلة لحد التسكين اللي بعدها، أو للنهاردة لو الحوض لسه فاضي.
+function ff_dryings(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM pond_dryings WHERE farm_id = ? ORDER BY from_date DESC, id DESC LIMIT 200');
+    $st->execute([$farmId]);
+    $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+    if (!$rows) return [];
+    $pondNames = [];
+    $ps = $pdo->prepare('SELECT id, name FROM ponds WHERE farm_id = ?');
+    $ps->execute([$farmId]);
+    foreach ($ps->fetchAll(PDO::FETCH_ASSOC) as $p) $pondNames[(int)$p['id']] = $p['name'];
+    $byPond = [];
+    $ls = $pdo->prepare('SELECT pond_id, lot_date, cycle_id, species FROM stocking_lots WHERE farm_id = ? ORDER BY lot_date ASC, id ASC');
+    $ls->execute([$farmId]);
+    foreach ($ls->fetchAll(PDO::FETCH_ASSOC) as $l) $byPond[(int)$l['pond_id']][] = $l;
+    $today = date('Y-m-d');
+    $out = [];
+    foreach ($rows as $r) {
+        $pid = (int)$r['pond_id'];
+        $from = (string)$r['from_date'];
+        $ready = ($r['ready_date'] !== null && $r['ready_date'] !== '') ? (string)$r['ready_date'] : null;
+        // أول تسكينة بعد القفلة: بيها بنعرف الحوض رجع اشتغل ولا لسه فاضي
+        $lot = null;
+        foreach (($byPond[$pid] ?? []) as $l) {
+            if ((string)$l['lot_date'] >= $from) { $lot = $l; break; }
+        }
+        $out[] = [
+            'id' => (int)$r['id'],
+            'pondId' => $pid,
+            'pondName' => $pondNames[$pid] ?? ('حوض ' . $pid),
+            'from' => $from,
+            'to' => ($r['to_date'] !== null && $r['to_date'] !== '') ? (string)$r['to_date'] : null,
+            'ready' => $ready,
+            'treatments' => (string)$r['treatments'],
+            'note' => $r['note'],
+            'cost' => (float)$r['cost'],
+            // الأيام اللي الحوض قعدها فاضي فعلاً: لحد التسكين اللي بعده، أو للنهاردة
+            'days' => ff_days_between($from, $lot ? (string)$lot['lot_date'] : $today),
+            'daysReady' => ff_days_between($from, $ready),
+            'empty' => $lot === null,
+            'restocked' => $lot ? ['date' => (string)$lot['lot_date'], 'cycleId' => (int)$lot['cycle_id'], 'species' => $lot['species']] : null,
+        ];
+    }
+    return $out;
+}
+
+// الحوض اللي واقف فاضي دلوقتي: آخر قفلة على كل حوض ولسه ما اتسكنش بعدها.
+// القايمة جاية مرتبة الأحدث الأول، فأول مرة نشوف الحوض هي آخر قفلة عليه.
+function ff_empty_ponds(array $dryings): array {
+    $seen = [];
+    $out = [];
+    foreach ($dryings as $d) {
+        $pid = (int)$d['pondId'];
+        if (isset($seen[$pid])) continue;
+        $seen[$pid] = true;
+        if (!empty($d['restocked'])) continue;
+        $out[] = [
+            'pondId' => $pid,
+            'pondName' => $d['pondName'],
+            'dryingId' => (int)$d['id'],
+            'since' => $d['from'],
+            'days' => $d['days'],
+            'ready' => $d['ready'],
+        ];
+    }
+    return $out;
+}
+
 // Everything the app needs on top of farm/ponds/cycles/obligations.
 function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
     $machines = ff_machines($pdo, $farmId);
+    $dryings = ff_dryings($pdo, $farmId);
     return [
         'machines' => $machines,
         'incidents' => ff_incidents($pdo, $farmId),
@@ -708,6 +806,8 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'workers' => ff_workers($pdo, $farmId),
         'water' => ff_water($pdo, $farmId),
         'waterTurns' => ff_water_turns($pdo, $farmId),
+        'dryings' => $dryings,
+        'emptyPonds' => ff_empty_ponds($dryings),
         'gradePrices' => ff_grade_prices($pdo, $farmId),
         'brokers' => ff_brokers($pdo, $farmId),
         'buyers' => ff_buyers($pdo, $farmId),

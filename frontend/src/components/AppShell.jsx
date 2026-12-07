@@ -28,6 +28,7 @@ const MORE = [
   { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
   { key: 'harvest', label: 'الطلعة', icon: 'truck' },
   { key: 'prices', label: 'الحلقة والسعر', icon: 'scale' },
+  { key: 'dryings', label: 'التجفيف والجير', icon: 'pond' },
   { key: 'papers', label: 'أوراق البيع', icon: 'truck' },
   { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
   { key: 'users', label: 'المستخدمين والحسابات', icon: 'user' },

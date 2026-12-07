@@ -300,9 +300,14 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
 
 // لوط التسكين: نوع + عدد + وزن وقت التسكين + سعر الألف + المفرخ.
 // اللوط بيكتب حركة إصبعية في السجل، فالفلوس تفضل في مكان واحد والحسابات ما تفرقش.
-export async function openLotSheet({ pondId, cycleId, fishTypes, onSaved }) {
+export async function openLotSheet({ pondId, cycleId, fishTypes, dryings, onSaved }) {
   const types = (fishTypes || []).map((t) => (typeof t === 'string' ? t : t.name)).filter(Boolean)
   const opts = (types.length ? types : ['بلطي', 'بوري', 'قراميط']).map((t) => ({ value: t, label: t }))
+  // لو الحوض كان قافل قبل التسكينة، التسكينة بتتعلّم على القفلة عشان بداية الدورة تبان
+  const dryOpts = [{ value: '', label: 'مفيش' }].concat((dryings || []).map((x) => ({
+    value: String(x.id),
+    label: `قافل من ${arDate(x.from)}${x.ready ? ` لـ${arDate(x.ready)}` : ' (لسه)'} · ${x.days} يوم`,
+  })))
   const res = await openSheet({
     title: 'سجّل تسكينة',
     description: 'كل نوع لوحده: عدده ووزنه وسعره. المجموع والوزن المتوسط بيتحسبوا لوحدهم.',
@@ -314,12 +319,14 @@ export async function openLotSheet({ pondId, cycleId, fishTypes, onSaved }) {
       { name: 'unit_price', label: 'السعر للألف (جنيه)', type: 'number', hint: 'التكلفة بتتحسب لوحدها' },
       { name: 'supplier', label: 'المفرخ (اختياري)', type: 'text' },
       { name: 'lot_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+      ...(dryings && dryings.length ? [{ name: 'drying_id', label: 'الحوض كان قافل قبله؟', type: 'select', options: dryOpts, defaultValue: '', hint: 'لو التسكينة بعد تجفيف، الدورة تبدأ من هنا' }] : []),
     ],
     onSubmit: async (v) => {
       await addLot({
         pond_id: pondId, cycle_id: cycleId, species: v.species, fish_count: +v.fish_count,
         avg_g: v.avg_g ? +v.avg_g : null, unit_price: v.unit_price ? +v.unit_price : null,
         supplier: v.supplier || null, lot_date: v.lot_date || today(),
+        drying_id: v.drying_id ? +v.drying_id : null,
       })
       return v
     },

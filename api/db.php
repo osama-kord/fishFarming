@@ -249,6 +249,21 @@ function ff_migrate(PDO $pdo, string $driver): void {
             created_at VARCHAR(32) NOT NULL,
             user_id INT
         )",
+        // التجفيف: الفترة اللي الحوض بيقف فيها بين دورة ودورة. من أول يوم قفلة لحد ما يبقى
+        // جاهز للتسكين. الأيام اللي قعدها فاضي بتتحسب من التواريخ دي، مش من الذاكرة.
+        "CREATE TABLE IF NOT EXISTS pond_dryings (
+            id $id,
+            farm_id INT NOT NULL,
+            pond_id INT NOT NULL,
+            from_date VARCHAR(10) NOT NULL,
+            to_date VARCHAR(10),
+            ready_date VARCHAR(10),
+            treatments VARCHAR(160) NOT NULL DEFAULT '',
+            note TEXT,
+            cost REAL NOT NULL DEFAULT 0,
+            created_at VARCHAR(32) NOT NULL,
+            user_id INT
+        )",
         "CREATE TABLE IF NOT EXISTS samples (
             id $id,
             cycle_id INT NOT NULL,
@@ -457,6 +472,8 @@ function ff_migrate(PDO $pdo, string $driver): void {
     foreach (['broker VARCHAR(120)', 'commission_pct REAL', 'commission_flat REAL'] as $col) {
         try { $pdo->exec('ALTER TABLE harvest_trucks ADD COLUMN ' . $col); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
+    // التسكينة اللي بعد قفلة بتتعلّم على القفلة اللي قبلها، عشان بداية الدورة الحقيقية تبان
+    try { $pdo->exec('ALTER TABLE stocking_lots ADD COLUMN drying_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // القراية ممكن تتعلّق بمناوبة، فالقراية الوحشة يبقى ليها سبب مكتوب جنبها
     try { $pdo->exec('ALTER TABLE water_readings ADD COLUMN turn_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     foreach (['has_partner INT NOT NULL DEFAULT 1'] as $col) {

@@ -112,6 +112,8 @@ function adapt(raw) {
     fishTypes: raw.fishTypes || raw.species || [],
     water: raw.water || [],
     waterTurns: raw.waterTurns || [],
+    dryings: raw.dryings || [],
+    emptyPonds: raw.emptyPonds || [],
     gradePrices: raw.gradePrices || [],
     brokers: raw.brokers || [],
     buyers: raw.buyers || [],
@@ -414,6 +416,21 @@ export async function deleteLot(id) {
 export async function updateLot(id, payload) {
   if (MOCK) { await wait(); return null }
   return call(`lots/${id}`, { method: 'PUT', body: payload })
+}
+
+export async function addDrying(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('dryings', { method: 'POST', body: payload })
+}
+
+export async function updateDrying(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`dryings/${id}`, { method: 'POST', body: payload })
+}
+
+export async function deleteDrying(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`dryings/${id}`, { method: 'DELETE' })
 }
 
 export async function addSample(payload) {

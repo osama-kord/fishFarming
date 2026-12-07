@@ -655,6 +655,71 @@ if ($r === 'water-turns' && $id) {
     }
 }
 
+// ---- التجفيف: الحوض بين دورة ودورة ----------------------------------------------
+if ($r === 'dryings' && !$id) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if ($method === 'POST') {
+        $b = ff_body();
+        $pondId = (int)($b['pond_id'] ?? 0);
+        if (!$pondId) ff_fail('اختار الحوض');
+        $ps = $pdo->prepare('SELECT id FROM ponds WHERE id = ? AND farm_id = ?');
+        $ps->execute([$pondId, $farmId]);
+        if (!$ps->fetchColumn()) ff_fail('الحوض مش موجود', 404);
+        $from = trim((string)($b['from_date'] ?? ''));
+        if ($from === '') ff_fail('اكتب من إمتى الحوض قافل');
+        $to = trim((string)($b['to_date'] ?? ''));
+        $ready = trim((string)($b['ready_date'] ?? ''));
+        if ($to !== '' && $to < $from) ff_fail('آخر يوم تجفيف قبل أول يوم');
+        if ($ready !== '' && $ready < $from) ff_fail('يوم الجاهزية قبل القفلة');
+        $note = trim((string)($b['note'] ?? ''));
+        $pdo->prepare('INSERT INTO pond_dryings (farm_id, pond_id, from_date, to_date, ready_date, treatments, note, cost, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $pondId, $from, $to !== '' ? $to : null, $ready !== '' ? $ready : null,
+                trim((string)($b['treatments'] ?? '')), $note !== '' ? $note : null,
+                isset($b['cost']) ? round((float)$b['cost'], 2) : 0.0, ff_now(), ff_uid()]);
+        $dry = ff_dryings($pdo, $farmId);
+        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds($dry)], 201);
+    }
+    $dry = ff_dryings($pdo, $farmId);
+    ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds($dry)]);
+}
+
+// القفلة المفتوحة بتتقفل بتاريخ جاهزية، أو بتتعدل، أو بتتشال. أي حقل مش مبعوت يفضل زي ما هو.
+if ($r === 'dryings' && $id) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM pond_dryings WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$row) ff_fail('التجفيف مش موجود', 404);
+    if ($method === 'DELETE') {
+        $pdo->prepare('UPDATE stocking_lots SET drying_id = NULL WHERE drying_id = ? AND farm_id = ?')->execute([$id, $farmId]);
+        $pdo->prepare('DELETE FROM pond_dryings WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+        $dry = ff_dryings($pdo, $farmId);
+        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds($dry), 'stockingLots' => ff_stocking_lots($pdo, $farmId)]);
+    }
+    if ($method === 'POST' || $method === 'PUT') {
+        $b = ff_body();
+        $pick = function (string $k, $cur) use ($b) {
+            if (!array_key_exists($k, $b)) return $cur === null ? '' : (string)$cur;
+            return $b[$k] === null ? '' : trim((string)$b[$k]);
+        };
+        $from = $pick('from_date', $row['from_date']);
+        if ($from === '') ff_fail('اكتب من إمتى الحوض قافل');
+        $to = $pick('to_date', $row['to_date']);
+        $ready = $pick('ready_date', $row['ready_date']);
+        if ($to !== '' && $to < $from) ff_fail('آخر يوم تجفيف قبل أول يوم');
+        if ($ready !== '' && $ready < $from) ff_fail('يوم الجاهزية قبل القفلة');
+        $note = $pick('note', $row['note']);
+        $pdo->prepare('UPDATE pond_dryings SET from_date = ?, to_date = ?, ready_date = ?, treatments = ?, note = ?, cost = ? WHERE id = ? AND farm_id = ?')
+            ->execute([$from, $to !== '' ? $to : null, $ready !== '' ? $ready : null, $pick('treatments', $row['treatments']),
+                $note !== '' ? $note : null,
+                array_key_exists('cost', $b) ? round((float)$b['cost'], 2) : (float)$row['cost'], $id, $farmId]);
+        $dry = ff_dryings($pdo, $farmId);
+        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds($dry), 'stockingLots' => ff_stocking_lots($pdo, $farmId)]);
+    }
+}
+
 // ---- عينات الوزن: سجل، ومتوسط الوزن الأخير هو اللي الحسابات بتمشي عليه --------
 if ($r === 'samples' && $method === 'POST') {
     ff_require_user();
@@ -760,12 +825,19 @@ if ($r === 'lots' && !$id && $method === 'POST') {
         : ($perThousand !== null ? round(($count / 1000) * $perThousand, 2) : 0.0);
     $date = (string)($b['lot_date'] ?? date('Y-m-d'));
     $supplier = isset($b['supplier']) && trim((string)$b['supplier']) !== '' ? trim((string)$b['supplier']) : null;
+    // التسكينة ممكن تتعلّم على القفلة اللي قبلها، فبداية الدورة الحقيقية تبان
+    $dryingId = (int)($b['drying_id'] ?? 0);
+    if ($dryingId) {
+        $ds = $pdo->prepare('SELECT id FROM pond_dryings WHERE id = ? AND farm_id = ? AND pond_id = ?');
+        $ds->execute([$dryingId, $farmId, $pondId]);
+        if (!$ds->fetchColumn()) $dryingId = 0;
+    }
     // الفلوس في مكان واحد: اللوط بيكتب حركة إصبعية في السجل، والاتنين مربوطين بـ entry_id
     $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, fish_count, party, note, entry_date, created_at, species, stocked_avg_g, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$cycleId, 'stock', 'إصبعية', 'إصبعية ' . $species, $cost, $count, $supplier, $b['note'] ?? null, $date, ff_now(), $species, $avgG, ff_uid()]);
     $entryId = (int)$pdo->lastInsertId();
-    $pdo->prepare('INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$farmId, $pondId, $cycleId, $species, $count, $avgG, $perThousand, $cost, $supplier, $date, $b['note'] ?? null, $entryId, ff_now(), ff_uid()]);
+    $pdo->prepare('INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at, user_id, drying_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $pondId, $cycleId, $species, $count, $avgG, $perThousand, $cost, $supplier, $date, $b['note'] ?? null, $entryId, ff_now(), ff_uid(), $dryingId ?: null]);
     ff_cycle_stock_sync($pdo, $cycleId);
     ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)], 201);
 }

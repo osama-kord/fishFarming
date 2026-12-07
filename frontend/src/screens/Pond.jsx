@@ -42,6 +42,7 @@ export default function Pond({ pondId, onTab }) {
     try { await deleteTreatment(t.id); showToast('اتمسح العلاج'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
+  const pondDryings = (d.dryings || []).filter((x) => Number(x.pondId) === Number(pond?.id))
   const lots = (d.stockingLots || []).filter((l) => live && Number(l.cycleId) === Number(live.cycle.id))
   const lotCount = lots.reduce((s, l) => s + l.count, 0)
   const lotCost = lots.reduce((s, l) => s + (l.cost || 0), 0)
@@ -57,7 +58,7 @@ export default function Pond({ pondId, onTab }) {
   }, {})).map((s) => ({ ...s, avgG: s.wn > 0 ? Math.round((s.w / s.wn) * 10) / 10 : null }))
 
   const lotSheet = async () => {
-    const r = await openLotSheet({ pondId: pond?.id, cycleId: live?.cycle?.id, fishTypes: d.fishTypes })
+    const r = await openLotSheet({ pondId: pond?.id, cycleId: live?.cycle?.id, fishTypes: d.fishTypes, dryings: pondDryings })
     if (r) { const fresh = await bootstrap(); setD(fresh) }
   }
 
@@ -262,6 +263,11 @@ export default function Pond({ pondId, onTab }) {
                       </div>
                     ))}
                   </div>
+                  {lots.some((l) => l.dryingDays !== null && l.dryingDays !== undefined) ? (
+                    <p className="mt-2 text-[10.5px] font-semibold text-ink-3">
+                      الحوض كان قافل {Math.max(...lots.map((l) => Number(l.dryingDays) || 0))} يوم قبل التسكين.
+                    </p>
+                  ) : null}
                   </div>
                   <div className="mt-2 grid gap-1">
                     {lots.map((l) => (
@@ -311,6 +317,37 @@ export default function Pond({ pondId, onTab }) {
                     className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">امسح الأخيرة</button>
                 ) : null}
               </div>
+            </Card>
+          </div>
+          <SectionHead title="التجفيف" note={pondDryings.length ? <Counted n={pondDryings.length} forms={NOUN.drying} /> : 'مفيش تجفيف مسجّل'} />
+          <div className="px-5">
+            <Card className="p-3.5">
+              {pondDryings.length ? (
+                <div className="grid gap-1.5">
+                  {pondDryings.slice(0, 3).map((x) => (
+                    <div key={x.id} className="rounded-xl border border-line-2 bg-paper-2/40 px-2.5 py-2">
+                      <div className="flex items-center gap-2">
+                        <p className="min-w-0 text-[12px] font-extrabold">
+                          من <DateText>{arDate(x.from)}</DateText>
+                          {x.ready ? <> · جاهز <DateText>{arDate(x.ready)}</DateText></> : null}
+                        </p>
+                        <span className="ms-auto flex-none">{x.empty ? <Pill tone="clay">قافل</Pill> : null}</span>
+                      </div>
+                      <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                        قعد فاضي <Num>{x.days}</Num> يوم
+                        {x.treatments ? ` · ${x.treatments}` : ''}
+                        {x.cost ? ` · ${money(x.cost)} جنيه` : ''}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                  الحوض بين دورة ودورة بيقف فاضي. سجّل القفلة، والتطبيق يعد الأيام ويوريك الحوض قعد فاضي كام يوم.
+                </p>
+              )}
+              <button type="button" onClick={() => onTab('dryings')}
+                className="mt-2 min-h-10 w-full rounded-xl border border-line text-[12px] font-bold text-ink-2">شاشة التجفيف</button>
             </Card>
           </div>
           <SectionHead title="العلاج" note={(d.treatments || []).filter((t) => t.pondId === pond?.id).length ? 'متسجّل' : 'مفيش علاج مسجّل'} />
