@@ -478,13 +478,26 @@ if ($r === 'lots' && !$id && $method === 'POST') {
     ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)], 201);
 }
 
-if ($r === 'lots' && $id && $method === 'DELETE') {
+if ($r === 'lots' && $id && ($method === 'PUT' || $method === 'DELETE')) {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
     $st = $pdo->prepare('SELECT * FROM stocking_lots WHERE id = ? AND farm_id = ?');
     $st->execute([$id, $farmId]);
     $lot = $st->fetch(PDO::FETCH_ASSOC);
     if (!$lot) ff_fail('التسكينة مش موجودة', 404);
+    if ($method === 'PUT') {
+        // النوع بس هو اللي يتعدل: التسكينات القديمة اتسجلت قبل اللوطات،
+        // ونوعها "غير محدد" لحد ما هو يقول.
+        $b = ff_body();
+        $species = trim((string)($b['species'] ?? ''));
+        if ($species === '') ff_fail('اكتب نوع السمك');
+        $pdo->prepare('UPDATE stocking_lots SET species = ? WHERE id = ?')->execute([$species, $id]);
+        if (!empty($lot['entry_id'])) {
+            $pdo->prepare('UPDATE entries SET species = ?, category = ?, title = ? WHERE id = ?')
+                ->execute([$species, 'إصبعية', 'إصبعية ' . $species, (int)$lot['entry_id']]);
+        }
+        ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)]);
+    }
     if (!empty($lot['entry_id'])) $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([(int)$lot['entry_id']]);
     $pdo->prepare('DELETE FROM stocking_lots WHERE id = ?')->execute([$id]);
     ff_cycle_stock_sync($pdo, (int)$lot['cycle_id']);

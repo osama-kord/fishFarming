@@ -5,7 +5,7 @@ import { Num, Money, money, one, Counted, NOUN, arDate, today, DateText } from '
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
-import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment, deleteLot } from '../lib/api'
+import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment, deleteLot, updateLot } from '../lib/api'
 
 export default function Pond({ pondId, onTab }) {
   const { d, error, reload, setD } = useData()
@@ -63,6 +63,19 @@ export default function Pond({ pondId, onTab }) {
   const removeLot = async (l) => {
     if (!(await askConfirm(`هنشيل تسكينة ${l.species} بعدد ${l.count}.`, { danger: true, confirmLabel: 'امسح' }))) return
     try { await deleteLot(l.id); showToast('اتمسحت التسكينة'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  const nameLot = async (l) => {
+    const types = (d.fishTypes || []).map((t) => (typeof t === 'string' ? t : t.name)).filter(Boolean)
+    const opts = (types.length ? types : ['بلطي', 'بوري', 'قراميط']).map((t) => ({ value: t, label: t }))
+    const r = await openSheet({
+      title: 'نوع التسكينة',
+      description: 'التسكينة دي اتسجلت قبل ما التسكين يتقسم بالنوع. اختار نوعها.',
+      submitLabel: 'احفظ',
+      fields: [{ name: 'species', label: 'نوع السمك', type: 'select', options: opts, defaultValue: opts[0]?.value }],
+      onSubmit: async (v) => { await updateLot(l.id, { species: v.species }); return v },
+    })
+    if (r) { showToast('اتحدد النوع'); const fresh = await bootstrap(); setD(fresh) }
   }
   const past = cycles.filter((c) => c.cycle.status === 'closed')
 
@@ -235,6 +248,19 @@ export default function Pond({ pondId, onTab }) {
                           </p>
                         </div>
                         <span className="text-[11.5px] font-extrabold"><Num>{money(s.cost)}</Num> <span className="text-[0.8em] font-semibold opacity-70">جنيه</span></span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
+                    {lots.map((l) => (
+                      <div key={l.id} className="flex items-center justify-between gap-2">
+                        <p className="min-w-0 text-[10.5px] font-semibold text-ink-3">
+                          {l.species} · <Num>{l.count.toLocaleString('en-US')}</Num> سمكة · <DateText>{arDate(l.date)}</DateText>
+                        </p>
+                        {l.species === 'غير محدد' ? (
+                          <button type="button" onClick={() => nameLot(l)}
+                            className="shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold text-clay">حدّد النوع</button>
+                        ) : null}
                       </div>
                     ))}
                   </div>

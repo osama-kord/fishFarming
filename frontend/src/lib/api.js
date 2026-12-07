@@ -347,6 +347,11 @@ export async function deleteLot(id) {
   return call(`lots/${id}`, { method: 'DELETE' })
 }
 
+export async function updateLot(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`lots/${id}`, { method: 'PUT', body: payload })
+}
+
 export async function addSample(payload) {
   if (MOCK) { await wait(); return null }
   return call('samples', { method: 'POST', body: payload })
