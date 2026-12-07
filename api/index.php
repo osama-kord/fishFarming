@@ -241,6 +241,11 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
     $entry = $st->fetch(PDO::FETCH_ASSOC);
     if (!$entry) ff_fail('الحركة مش موجودة', 404);
     if ($method === 'DELETE') {
+        // صور الحركة تمسح معاها من الديسك كمان، عشان المساحة ما تتاكلش
+        $ph = $pdo->prepare('SELECT filename FROM entry_photos WHERE entry_id = ?');
+        $ph->execute([$id]);
+        foreach ($ph->fetchAll(PDO::FETCH_ASSOC) as $row) { @unlink(dirname(__DIR__) . '/uploads/' . $row['filename']); }
+        $pdo->prepare('DELETE FROM entry_photos WHERE entry_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([$id]);
         if ($entry['kind'] === 'delivery' && !empty($entry['credit']) && (float)($entry['transport'] ?? 0) > 0) {
             $pdo->prepare('DELETE FROM payables WHERE cycle_id = ? AND note = ?')->execute([$entry['cycle_id'], 'نقل نقلة: ' . (string)$entry['title']]);
@@ -340,6 +345,53 @@ if ($r === 'power' && $id && $method === 'DELETE') {
     $farmId = ff_farm_id($pdo);
     $pdo->prepare('DELETE FROM power_cuts WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
     ff_json(['powerCuts' => ff_power_cuts($pdo, $farmId)]);
+}
+
+// ---- صور الحركات ---------------------------------------------------------------
+if ($r === 'photos' && !$id && $method === 'POST') {
+    $u = ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $entryId = (int)($_POST['entry_id'] ?? 0);
+    if ($entryId <= 0) ff_fail('الحركة مش معروفة', 400);
+    $st = $pdo->prepare('SELECT e.id FROM entries e JOIN cycles c ON c.id = e.cycle_id WHERE e.id = ? AND c.farm_id = ?');
+    $st->execute([$entryId, $farmId]);
+    if (!$st->fetch()) ff_fail('الحركة مش موجودة', 404);
+    $cnt = $pdo->prepare('SELECT COUNT(*) FROM entry_photos WHERE entry_id = ?');
+    $cnt->execute([$entryId]);
+    if ((int)$cnt->fetchColumn() >= 3) ff_fail('الحركة ليها 3 صور خلاص', 400);
+    if (empty($_FILES['file']) || (int)($_FILES['file']['error'] ?? 1) !== UPLOAD_ERR_OK) ff_fail('الصورة ما وصلتش', 400);
+    $f = $_FILES['file'];
+    if ((int)$f['size'] <= 0) ff_fail('الملف فاضي', 400);
+    if ((int)$f['size'] > 2 * 1024 * 1024) ff_fail('الصورة كبيرة، خليها أصغر من 2 ميجا', 400);
+    $info = @getimagesize($f['tmp_name']);
+    $mimes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $mime = $info['mime'] ?? '';
+    if (!$info || !isset($mimes[$mime])) ff_fail('الملف مش صورة', 400);
+    $dir = dirname(__DIR__) . '/uploads';
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $name = 'p' . $entryId . '-' . bin2hex(random_bytes(6)) . '.' . $mimes[$mime];
+    if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $name)) ff_fail('مش قادر أحفظ الصورة', 500);
+    $pdo->prepare('INSERT INTO entry_photos (entry_id, filename, mime, bytes, width, height, user_id, created_at) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$entryId, $name, $mime, (int)$f['size'], (int)$info[0], (int)$info[1], (int)$u['id'], ff_now()]);
+    $st = $pdo->prepare('SELECT id, filename, mime, bytes FROM entry_photos WHERE entry_id = ? ORDER BY id ASC');
+    $st->execute([$entryId]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $ph) {
+        $out[] = ['id' => (int)$ph['id'], 'url' => '/uploads/' . $ph['filename'], 'mime' => $ph['mime'], 'bytes' => (int)$ph['bytes']];
+    }
+    ff_json(['photos' => $out], 201);
+}
+
+if ($r === 'photos' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT p.* FROM entry_photos p JOIN entries e ON e.id = p.entry_id JOIN cycles c ON c.id = e.cycle_id WHERE p.id = ? AND c.farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $ph = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$ph) ff_fail('الصورة مش موجودة', 404);
+    @unlink(dirname(__DIR__) . '/uploads/' . $ph['filename']);
+    $pdo->prepare('DELETE FROM entry_photos WHERE id = ?')->execute([$id]);
+    ff_json(['ok' => true]);
 }
 
 // ---- مخزن العلف ---------------------------------------------------------------

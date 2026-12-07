@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Num, Money, arDateFull } from '../lib/format'
 import Icon from './Icon'
+import { shrink } from '../lib/photo'
 
 /* ── surfaces ─────────────────────────────────────────────── */
 export function Card({ children, className = '', as: Tag = 'div', ...rest }) {
@@ -180,6 +181,10 @@ export function SheetHost() {
     setBusy(true)
     try {
       const out = await spec.onSubmit(values)
+      // بعد الحفظ: الصورة تترفع لوحدها، ولو فشلت الحركة تفضل مسجلة
+      if (spec.afterSave) {
+        try { await spec.afterSave(values, out) } catch (err) { showToast(err?.message || 'الصورة ما اترفعتش', 'error') }
+      }
       setSpec(null); spec.resolve(out ?? true)
     } catch (err) {
       if (err && err.fieldErrors) setErrors(err.fieldErrors)
@@ -223,6 +228,22 @@ export function SheetHost() {
                       <span className={values[f.name] ? '' : 'text-ink-3'}>{values[f.name] ? arDateFull(values[f.name]) : 'اختار التاريخ'}</span>
                       <Icon name="cal" size={16} className="text-ink-3" />
                     </button>
+                  </div>
+                ) : f.type === 'photo' ? (
+                  <div>
+                    <input id={`s-${f.name}`} name={f.name} type="file" accept="image/*" capture="environment"
+                      onChange={async (e) => {
+                        const file = e.target.files && e.target.files[0]
+                        if (!file) return
+                        try {
+                          const small = await shrink(file)
+                          setValues((prev) => ({ ...prev, [f.name]: small }))
+                        } catch (err) { showToast(err?.message || 'مش قادر أقرا الصورة', 'error') }
+                      }}
+                      className="w-full rounded-xl border border-dashed border-line bg-paper px-3 py-2.5 text-[12.5px] font-semibold text-ink-2" />
+                    {values[f.name] ? (
+                      <img src={URL.createObjectURL(values[f.name])} alt="الصورة اللي هتترفع" className="mt-2 h-24 w-24 rounded-xl object-cover" />
+                    ) : null}
                   </div>
                 ) : (
                   <input id={`s-${f.name}`} name={f.name} value={values[f.name] ?? ''} placeholder={f.placeholder}
@@ -270,6 +291,20 @@ export function LoadState({ error, onRetry }) {
         <button type="button" onClick={onRetry}
           className="mt-3 min-h-10 rounded-xl bg-deep px-4 text-[12.5px] font-extrabold text-white">جرّب تاني</button>
       </Card>
+    </div>
+  )
+}
+
+// صورة بكامل الشاشة: بتتفتح من سطر الحركة وتتقفل بالضغط
+export function Lightbox({ src, onClose }) {
+  if (!src) return null
+  return (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/85 p-4" onClick={onClose}>
+      <img src={src} alt="صورة الحركة" className="max-h-full max-w-full rounded-2xl object-contain" />
+      <button type="button" aria-label="اقفل الصورة" onClick={onClose}
+        className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white">
+        <Icon name="x" size={18} />
+      </button>
     </div>
   )
 }

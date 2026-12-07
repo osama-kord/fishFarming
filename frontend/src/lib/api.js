@@ -427,3 +427,24 @@ export async function deleteFeedMove(id) {
   if (MOCK) { await wait(); return null }
   return call(`feed/${id}`, { method: 'DELETE' })
 }
+
+// صور الحركات: الصورة بتترفع لوحدها بعد ما الحركة تتسجل، عشان الحركة ما تضيعش لو الصورة فشلت
+export async function uploadPhoto(entryId, blob) {
+  if (MOCK) { await wait(); return null }
+  const token = localStorage.getItem('ff_token')
+  const body = new FormData()
+  body.append('entry_id', String(entryId))
+  body.append('file', blob, 'photo.jpg')
+  const res = await fetch(`${BASE}/photos`, { method: 'POST', credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {}, body })
+  if (!res.ok) {
+    let msg = 'الصورة ما اترفعتش'
+    try { const j = await res.json(); if (j?.error) msg = j.error } catch { /* رسالة عامة */ }
+    throw new Error(msg)
+  }
+  return res.json()
+}
+
+export async function deletePhoto(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`photos/${id}`, { method: 'DELETE' })
+}

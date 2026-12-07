@@ -1,7 +1,7 @@
 // The one entry form. Every screen opens it with a kind and gets the same fields,
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
-import { addEntry, updateEntry, addFishType, addLot } from './api'
+import { addEntry, updateEntry, addFishType, addLot, uploadPhoto } from './api'
 import { today, arDate } from './format'
 
 const EXPENSE_CATS = ['سولار', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
@@ -225,7 +225,8 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
   const res = await openSheet({
     title: spec.title,
     description: spec.description || 'الأرقام تقريبية مقبولة، تقدر تعدّلها بعدين.',
-    fields: spec.fields({ workers, fishTypes }).map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
+    fields: [...spec.fields({ workers, fishTypes }).map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
+      { name: 'photo', label: 'صورة (اختياري)', type: 'photo', hint: 'صور من الموبايل، بتتصغّر لوحدها قبل الرفع' }],
     submitLabel: 'احفظ',
     liveTotal: spec.liveTotal,
     onSubmit: async (values) => {
@@ -236,8 +237,12 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
       if (payload.kind === 'sale' && values.new_type && values.new_type.trim()) {
         try { await addFishType(values.new_type.trim()) } catch { /* النوع هيتسجل مع البيعة على أي حال */ }
       }
-      await addEntry(payload)
-      return payload
+      const saved = await addEntry(payload)
+      return { ...payload, entry_id: saved?.entry_id ?? null }
+    },
+    afterSave: async (values, out) => {
+      if (!values.photo || !out?.entry_id) return
+      await uploadPhoto(out.entry_id, values.photo)
     },
   })
   if (res) {

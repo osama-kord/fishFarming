@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, EmptyState, LoadState, askConfirm, showToast } from '../components/ui'
+import { Card, SectionHead, EmptyState, LoadState, askConfirm, showToast, Lightbox } from '../components/ui'
 import { Num, Money, money, arDate, Counted, NOUN, DateText } from '../lib/format'
 import { useData } from '../lib/useData'
 import { openEntryEdit } from '../lib/entries'
@@ -20,6 +20,7 @@ const TONE = { sale: 'text-green bg-green-soft', feed: 'text-deep bg-gold-soft',
 export default function Log() {
   const { d, error, reload } = useData()
   const [k, setK] = useState('all')
+  const [shot, setShot] = useState(null)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const rows = d.entries.filter((e) => k === 'all' || e.kind === k)
 
@@ -61,6 +62,17 @@ export default function Log() {
                     {e.credit ? ' · آجل' : ''}
                     {e.author ? <> · {e.author}</> : null}
                   </p>
+                  {e.photos && e.photos.length ? (
+                    <div className="mt-1.5 flex gap-1.5">
+                      {e.photos.map((ph) => (
+                        <button key={ph.id} type="button" aria-label="افتح الصورة"
+                          onClick={(ev) => { ev.stopPropagation(); setShot(ph.url) }}
+                          className="h-11 w-11 overflow-hidden rounded-lg border border-line">
+                          <img src={ph.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
                 <div className={`text-[14px] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
                   <Money value={e.amount} currency="" />
@@ -85,6 +97,7 @@ export default function Log() {
           </Card>
         </div>
       )}
+      <Lightbox src={shot} onClose={() => setShot(null)} />
     </div>
   )
 }

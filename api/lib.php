@@ -159,6 +159,24 @@ function ff_cycle_payload(array $cycle): array {
         }
     }
     unset($e);
+    // صور الحركات: استعلام واحد لكل الحركات، والصور بترجع مع السطر
+    $ids = array_map(function ($x) { return (int)$x['id']; }, $entries);
+    $byEntry = [];
+    if ($ids) {
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $ps = $pdo->prepare("SELECT id, entry_id, filename, mime, bytes FROM entry_photos WHERE entry_id IN ($in) ORDER BY id ASC");
+        $ps->execute($ids);
+        foreach ($ps->fetchAll(PDO::FETCH_ASSOC) as $ph) {
+            $byEntry[(int)$ph['entry_id']][] = [
+                'id' => (int)$ph['id'],
+                'url' => '/uploads/' . $ph['filename'],
+                'mime' => $ph['mime'],
+                'bytes' => (int)$ph['bytes'],
+            ];
+        }
+    }
+    foreach ($entries as &$e2) { $e2['photos'] = $byEntry[(int)$e2['id']] ?? []; }
+    unset($e2);
     // عينات الوزن: تاريخ النمو، ومتوسط الوزن اللي الحركة الأخيرة بنت عليه
     $ss = $pdo->prepare('SELECT * FROM samples WHERE cycle_id = ? ORDER BY sample_date ASC, id ASC');
     $ss->execute([$cycle['id']]);
