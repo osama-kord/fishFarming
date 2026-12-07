@@ -37,9 +37,9 @@ function drawInvoice(canvas, day, truck, farm) {
   const pad = 44
   const rows = truck.lines || []
   const rowH = 56
-  const tableTop = 236
+  const tableTop = 226
   const totalY = tableTop + rows.length * rowH + 34
-  const H = totalY + 150
+  const H = totalY + 118
 
   const scale = 2
   canvas.width = W * scale
@@ -92,7 +92,8 @@ function drawInvoice(canvas, day, truck, farm) {
   const kindLine = truck.kind === 'barrel'
     ? `${plain(truck.barrels)} برميل × ${plain(truck.boxesPerBarrel)} بوكسة`
     : (truck.ice ? 'تلاجة بتلج' : 'تلاجة')
-  x.fillText(kindLine, pad, 142)
+  x.textAlign = 'right'
+  x.fillText(kindLine, W - pad, 188)
 
   // رأس الجدول
   const colSpecies = W - pad
