@@ -131,6 +131,9 @@ export function SheetHost() {
   const [values, setValues] = useState({})
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
+  // الشيت بيفتح بأنيميشن نص ثانية تقريبًا. الزرار ما يشتغلش غير لما يستقر،
+  // عشان دبلة سريعة على الموبايل ما تحصلش على "امسح" وهي لسه بتطلع.
+  const [ready, setReady] = useState(false)
   const panel = useRef(null)
   const dateRefs = useRef({})
 
@@ -142,6 +145,17 @@ export function SheetHost() {
     }
     return () => { showSheet = null }
   }, [])
+
+  useEffect(() => {
+    if (!spec) { setReady(false); return undefined }
+    setReady(false)
+    const el = panel.current
+    let done = false
+    const finish = () => { if (!done) { done = true; setReady(true) } }
+    if (el) el.addEventListener('animationend', finish)
+    const timer = setTimeout(finish, 400)
+    return () => { clearTimeout(timer); if (el) el.removeEventListener('animationend', finish) }
+  }, [spec])
 
   useEffect(() => {
     if (!spec) return undefined
@@ -159,7 +173,7 @@ export function SheetHost() {
 
   const submit = async (e) => {
     e.preventDefault()
-    if (busy) return
+    if (busy || !ready) return
     const errs = {}
     for (const f of spec.fields || []) if (f.required && !String(values[f.name] ?? '').trim()) errs[f.name] = 'الحقل ده مطلوب'
     if (Object.keys(errs).length) { setErrors(errs); return }
@@ -234,7 +248,7 @@ export function SheetHost() {
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" disabled={busy} onClick={() => close(null)}
             className="min-h-11 rounded-xl border border-line px-5 text-[13px] font-bold text-ink-2 disabled:opacity-50">إلغاء</button>
-          <button type="submit" disabled={busy}
+          <button type="submit" disabled={busy || !ready}
             className={`min-h-11 rounded-xl px-5 text-[13px] font-extrabold text-white disabled:opacity-60 ${danger ? 'bg-clay' : 'bg-deep'}`}>
             {busy ? '…' : spec.submitLabel || 'تأكيد'}
           </button>
