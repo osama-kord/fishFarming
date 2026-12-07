@@ -95,6 +95,7 @@ def remote_list(ftp, path):
 # فلازم يبقى فيه ملف شغال محفوظ نرجع له بأمر واحد.
 ROLLBACK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rollback")
 STAMP = time.strftime("%Y%m%d-%H%M%S")
+KEPT = []
 
 
 def snapshot(ftp, rp):
@@ -126,7 +127,6 @@ def restore(rp):
 
 def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
     changed = []
-    kept = []
     for dirpath, _, files in os.walk(local_dir):
         rel = os.path.relpath(dirpath, local_dir)
         rdir = "/" + (remote_dir if rel == "." else remote_dir + "/" + rel.replace(os.sep, "/"))
@@ -143,7 +143,7 @@ def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
             if same_content(ftp, lp, rp):
                 continue
             if rs is not None:
-                kept.append(snapshot(ftp, rp))
+                KEPT.append(snapshot(ftp, rp))
             with open(lp, "rb") as f:
                 ftp.storbinary("STOR " + rp, f)
             changed.append((rp, rs, size))
@@ -186,7 +186,7 @@ def main():
     for rp, old, new in changed:
         print(f"  {rp}: {old} -> {new}")
     print(f"{len(changed)} change(s)")
-    if kept:
+    if KEPT:
         print(f"نسخة من اللي اتكتب فوقه: {os.path.join(ROLLBACK, STAMP)}")
         print("للرجوع: python3 deploy_site.py --restore /htdocs/api/index.php")
 
