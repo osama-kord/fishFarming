@@ -195,6 +195,27 @@ export function reportUrl(key, format = 'csv') {
   return `${BASE}/reports/${key}?format=${format}`
 }
 
+// ينزّل التقرير فعليًا: الطلب بيروح بالتوكن، والملف بيرجع من السيرفر باسمه.
+export async function downloadReport(key, format = 'csv') {
+  const token = localStorage.getItem('ff_token') || ''
+  const res = await fetch(reportUrl(key, format), {
+    credentials: 'include',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new Error('مش قادر أجيب التقرير')
+  const cd = res.headers.get('Content-Disposition') || ''
+  const name = /filename="?([^";]+)"?/.exec(cd)?.[1] || `${key}.${format}`
+  const blob = await res.blob()
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  return name
+}
+
 export async function addPond(payload) {
   if (MOCK) { await wait(); return null }
   return call('ponds', { method: 'POST', body: payload })
