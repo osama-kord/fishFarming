@@ -170,6 +170,7 @@ function ff_cycle_payload(array $cycle): array {
             $byEntry[(int)$ph['entry_id']][] = [
                 'id' => (int)$ph['id'],
                 'url' => '/uploads/' . $ph['filename'],
+                'thumb' => $ph['thumb'] ? '/uploads/' . $ph['thumb'] : null,
                 'mime' => $ph['mime'],
                 'bytes' => (int)$ph['bytes'],
             ];
