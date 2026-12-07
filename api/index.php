@@ -299,16 +299,24 @@ if ($r === 'entries' && $method === 'POST') {
     if ($kind !== 'sale' && $workerPct !== null) $workerPct = null;
     $species = isset($b['species']) && trim((string)$b['species']) !== '' ? trim((string)$b['species']) : null;
     $stockedAvgG = isset($b['stocked_avg_g']) && (float)$b['stocked_avg_g'] > 0 ? (float)$b['stocked_avg_g'] : null;
+    // الآجل = دين بيتسجل: البيعة الآجل بتعمل حساب في "اللي ليك"، والنقلة الآجل حساب في "اللي عليه".
+    // من غير اسم صاحب الدين ما ينفعش يتسجل، لأنه مش هيتحصّل.
+    $credit = !empty($b['credit']);
+    $party = isset($b['party']) && trim((string)$b['party']) !== '' ? trim((string)$b['party']) : null;
+    $creditKind = in_array($kind, ['sale', 'delivery'], true);
+    if ($credit && $creditKind && $party === null) {
+        ff_fail($kind === 'sale' ? 'اكتب اسم المشتري — الآجل لازم يبقى على اسم حد' : 'اكتب اسم اللي جبت منه — الآجل لازم يبقى على اسم حد');
+    }
     $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
             $amount, $kg,
             isset($b['unit_price']) ? (float)$b['unit_price'] : null,
             $fishCount,
-            !empty($b['credit']) ? 1 : 0,
+            $credit ? 1 : 0,
             isset($b['transport']) ? (float)$b['transport'] : 0,
             $unit, $qty, $sackKg,
-            isset($b['party']) && $b['party'] !== '' ? (string)$b['party'] : null,
+            $party,
             $b['note'] ?? null,
             (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
             $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG, ff_uid(),
@@ -320,17 +328,20 @@ if ($r === 'entries' && $method === 'POST') {
     }
     // عدد الإصبعية ومتوسط وزنها بيتحسبوا من التسكينات كلها، عشان النمو ومعامل التحويل ما يغلطوش
     if ($kind === 'stock') ff_cycle_stock_sync($pdo, $cycleId);
+    // الحركة الآجل بتعمل حساب مفتوح على اسم الطرف، مربوط بالحركة عشان الاتنين ما يفترقوش
     $transport = isset($b['transport']) ? (float)$b['transport'] : 0.0;
-    if ($kind === 'delivery' && !empty($b['credit']) && $transport > 0) {
-        // النقلة اللي عليها فلوس: النقل يبقى دَين ظاهر في الفلوس
-        $pdo->prepare('INSERT INTO payables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
-            ->execute([
-                (int)$cycle['farm_id'],
-                (string)($b['party'] ?? '') !== '' ? (string)$b['party'] : 'النقل',
-                $transport, 0, null, $cycleId,
-                'نقل نقلة: ' . (string)($b['title'] ?? ''),
-                ff_now(),
-            ]);
+    if ($credit && $creditKind) {
+        $debt = $kind === 'sale' ? $amount : round($amount + $transport, 2);
+        if ($debt > 0) {
+            $tbl = $kind === 'sale' ? 'receivables' : 'payables';
+            $note = ($kind === 'sale' ? 'بيعة آجل: ' : 'نقلة آجل: ') . (string)($b['title'] ?? '');
+            $pdo->prepare("INSERT INTO $tbl (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at, entry_id) VALUES (?,?,?,?,?,?,?,?,?)")
+                ->execute([(int)$cycle['farm_id'], $party, $debt, 0,
+                    isset($b['due_date']) && $b['due_date'] !== '' ? (string)$b['due_date'] : null,
+                    $cycleId, $note, ff_now(), $newId]);
+            $col = $kind === 'sale' ? 'receivable_id' : 'payable_id';
+            $pdo->prepare("UPDATE entries SET $col = ? WHERE id = ?")->execute([(int)$pdo->lastInsertId(), $newId]);
+        }
     }
     $st->execute([$cycleId]);
     $payload = ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC));
@@ -355,8 +366,18 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
         $pdo->prepare('DELETE FROM entry_photos WHERE entry_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM sale_boxes WHERE entry_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([$id]);
-        if ($entry['kind'] === 'delivery' && !empty($entry['credit']) && (float)($entry['transport'] ?? 0) > 0) {
-            $pdo->prepare('DELETE FROM payables WHERE cycle_id = ? AND note = ?')->execute([$entry['cycle_id'], 'نقل نقلة: ' . (string)$entry['title']]);
+        // الحركة اللي عملت دين: الدين بيتشال معاها. بس لو عليه دفعات، ما ينفعش،
+        // وإلا الفلوس اللي اتدفعت بتضيع من الحساب.
+        foreach ([['receivable_id', 'receivables'], ['payable_id', 'payables']] as $pair) {
+            $debtId = (int)($entry[$pair[0]] ?? 0);
+            if (!$debtId) continue;
+            $ds = $pdo->prepare('SELECT paid_amount FROM ' . $pair[1] . ' WHERE id = ?');
+            $ds->execute([$debtId]);
+            $paid = $ds->fetchColumn();
+            if ($paid !== false && (float)$paid > 0) {
+                ff_fail('الحساب اللي الحركة دي عملته عليه دفعات. اقفله أو شيل الدفعة الأول', 409);
+            }
+            $pdo->prepare('DELETE FROM ' . $pair[1] . ' WHERE id = ?')->execute([$debtId]);
         }
         if ($entry['kind'] === 'stock') {
             // تسكينة اتسجلت في لوط: الحركة واللوط يمسحوا مع بعض
@@ -374,6 +395,20 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
                 array_key_exists('transport', $b) ? (float)$b['transport'] : ($entry['transport'] ?? 0),
                 $b['note'] ?? $entry['note'], $b['entry_date'] ?? $entry['entry_date'], $id,
             ]);
+        // المبلغ اتعدّل: الحساب المفتوح بيتعدّل معاه، وإلا الدين يفضل بالمبلغ القديم
+        $newAmount = round((float)($b['amount'] ?? $entry['amount']), 2);
+        $newTransport = array_key_exists('transport', $b) ? (float)$b['transport'] : (float)($entry['transport'] ?? 0);
+        foreach ([['receivable_id', 'receivables', 0.0], ['payable_id', 'payables', $newTransport]] as $pair) {
+            $debtId = (int)($entry[$pair[0]] ?? 0);
+            if (!$debtId) continue;
+            $ds = $pdo->prepare('SELECT amount, paid_amount FROM ' . $pair[1] . ' WHERE id = ?');
+            $ds->execute([$debtId]);
+            $drow = $ds->fetch(PDO::FETCH_ASSOC);
+            if (!$drow) continue;
+            if ((float)$drow['paid_amount'] > 0) continue;
+            $pdo->prepare('UPDATE ' . $pair[1] . ' SET amount = ? WHERE id = ?')
+                ->execute([round($newAmount + $pair[2], 2), $debtId]);
+        }
     }
     $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
     $st->execute([$entry['cycle_id']]);

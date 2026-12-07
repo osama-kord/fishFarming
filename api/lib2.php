@@ -361,7 +361,12 @@ function ff_dues(PDO $pdo, int $farmId, string $table): array {
         $out[] = [
             'id' => (int)$r['id'],
             'who' => $r['who'],
+            // amount = اللي فاضل (ده اللي الشاشات بتقراه)، وtotal/paid أصل الحساب
             'amount' => round((float)$r['amount'] - (float)$r['paid_amount'], 2),
+            'total' => round((float)$r['amount'], 2),
+            'paid' => round((float)$r['paid_amount'], 2),
+            'entryId' => !empty($r['entry_id']) ? (int)$r['entry_id'] : null,
+            'cycleId' => !empty($r['cycle_id']) ? (int)$r['cycle_id'] : null,
             'due' => $r['due_date'],
             'days' => $days,
             'status' => ff_due_status($days),

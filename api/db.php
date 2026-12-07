@@ -472,6 +472,12 @@ function ff_migrate(PDO $pdo, string $driver): void {
     foreach (['broker VARCHAR(120)', 'commission_pct REAL', 'commission_flat REAL'] as $col) {
         try { $pdo->exec('ALTER TABLE harvest_trucks ADD COLUMN ' . $col); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
+    // الآجل = دين بيتسجل: الحركة بتتعلّم على الحساب اللي عملته، والحساب على الحركة
+    foreach (['entries' => ['receivable_id INT', 'payable_id INT'], 'receivables' => ['entry_id INT'], 'payables' => ['entry_id INT']] as $tbl => $cols) {
+        foreach ($cols as $col) {
+            try { $pdo->exec("ALTER TABLE $tbl ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
+        }
+    }
     // التسكينة اللي بعد قفلة بتتعلّم على القفلة اللي قبلها، عشان بداية الدورة الحقيقية تبان
     try { $pdo->exec('ALTER TABLE stocking_lots ADD COLUMN drying_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // القراية ممكن تتعلّق بمناوبة، فالقراية الوحشة يبقى ليها سبب مكتوب جنبها

@@ -196,6 +196,35 @@ function ff_cycle_payload(array $cycle): array {
     }
     foreach ($entries as &$e3) { $e3['boxes'] = $boxesBy[(int)$e3['id']] ?? []; }
     unset($e3);
+    // الحركة الآجل بقت بتعمل حساب مفتوح: بنقول فاضل منه كام، عشان الأوراق والسجل
+    // ما يكدبوش بعد ما يتحصّل جزء من الحساب.
+    $debtIds = ['receivables' => [], 'payables' => []];
+    foreach ($entries as $e5) {
+        if (!empty($e5['receivable_id'])) $debtIds['receivables'][(int)$e5['receivable_id']] = true;
+        if (!empty($e5['payable_id'])) $debtIds['payables'][(int)$e5['payable_id']] = true;
+    }
+    $debt = [];
+    foreach ($debtIds as $tbl => $idsSet) {
+        if (!$idsSet) continue;
+        $in = implode(',', array_fill(0, count($idsSet), '?'));
+        $ds = $pdo->prepare("SELECT id, amount, paid_amount FROM $tbl WHERE id IN ($in)");
+        $ds->execute(array_keys($idsSet));
+        foreach ($ds->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $debt[(int)$r['id']] = [
+                'kind' => $tbl === 'receivables' ? 'receivable' : 'payable',
+                'total' => round((float)$r['amount'], 2),
+                'left' => round((float)$r['amount'] - (float)$r['paid_amount'], 2),
+            ];
+        }
+    }
+    foreach ($entries as &$e6) {
+        $did = !empty($e6['receivable_id']) ? (int)$e6['receivable_id'] : (!empty($e6['payable_id']) ? (int)$e6['payable_id'] : 0);
+        if (!$did || !isset($debt[$did])) continue;
+        $e6['debtKind'] = $debt[$did]['kind'];
+        $e6['debtTotal'] = $debt[$did]['total'];
+        $e6['debtLeft'] = $debt[$did]['left'];
+    }
+    unset($e6);
     // عينات الوزن: تاريخ النمو، ومتوسط الوزن اللي الحركة الأخيرة بنت عليه
     $ss = $pdo->prepare('SELECT * FROM samples WHERE cycle_id = ? ORDER BY sample_date ASC, id ASC');
     $ss->execute([$cycle['id']]);

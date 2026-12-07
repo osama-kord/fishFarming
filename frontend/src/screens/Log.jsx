@@ -59,7 +59,9 @@ export default function Log() {
                       ? <> · <Num>{money(e.qty)}</Num> شكارة × <Num>{money(e.sackKg)}</Num> = <Num>{money(e.kg)}</Num> كجم</>
                       : (e.kg ? <> · <Num>{money(e.kg)}</Num> {unitFor(e)}</> : null)}
                     {e.unit_price ? <> × <Num>{money(e.unit_price)}</Num></> : null}
-                    {e.credit ? ' · آجل' : ''}
+                    {e.credit
+                      ? (e.debtLeft === 0 ? ' · آجل اتخصل' : e.debtLeft ? ` · آجل فاضل ${money(e.debtLeft)}` : ' · آجل')
+                      : ''}
                     {e.author ? <> · {e.author}</> : null}
                   </p>
                   {e.photos && e.photos.length ? (

@@ -32,7 +32,9 @@ function salesByBuyer(entries) {
       list: list.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id)),
       kg: list.reduce((s, e) => s + (Number(e.kg) || 0), 0),
       amount: list.reduce((s, e) => s + (Number(e.amount) || 0), 0),
-      credit: list.filter((e) => e.credit).reduce((s, e) => s + (Number(e.amount) || 0), 0),
+      // الباقي على المشتري: من الحساب المفتوح اللي البيعة عملته (لو اتحصّل منه حاجة،
+      // الباقي بيقل)، ولو مفيش حساب مربوط بنرجع لمبلغ البيعة.
+      credit: list.filter((e) => e.credit).reduce((s, e) => s + (e.debtLeft === null || e.debtLeft === undefined ? (Number(e.amount) || 0) : Number(e.debtLeft)), 0),
     }))
     .sort((a, b) => b.amount - a.amount)
 }
