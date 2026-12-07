@@ -133,7 +133,7 @@ export default function Drying() {
       <SectionHead title="التجفيف المسجّل" note={dryings.length ? <Counted n={dryings.length} forms={NOUN.drying} /> : 'مفيش تجفيف مسجّل'} />
       <div className="grid gap-2 px-5 pb-4">
         {dryings.length === 0 ? (
-          <EmptyState title="مفيش تجفيف مسجّل"
+          <EmptyState icon="sun" title="مفيش تجفيف مسجّل"
             line="بعد الحصاد الحوض بيفضل فاضي شوية. سجّل من إمتى وهو قافل وإمتى بقى جاهز، والتطبيق يوريك الحوض قعد فاضي كام يوم، ويقولك أنهي حوض واقف فاضي دلوقتي." />
         ) : dryings.map((x) => (
           <Card key={x.id} className="p-3">

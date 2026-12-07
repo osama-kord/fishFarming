@@ -81,7 +81,7 @@ export default function Water() {
       <SectionHead title="سجل المناوبات" note={turns.length ? <Counted n={turns.length} forms={NOUN.waterTurn} /> : 'مفيش مناوبات'} />
       <div className="grid gap-2 px-5">
         {turns.length === 0 ? (
-          <EmptyState title="مفيش مناوبات مسجّلة"
+          <EmptyState icon="drop" title="مفيش مناوبات مسجّلة"
             line="سجّل المناوبة بتاريخها ووقتها، والتطبيق يفضل يوريهالك على الرئيسية قبل ميعادها وفي وقته، وتقول وصلت ولا لأ بضغطة." />
         ) : turns.map((t) => (
           <Card key={t.id} className="p-3">
@@ -129,7 +129,7 @@ export default function Water() {
       <SectionHead title="قرايات المية" note={readings.length ? <Counted n={(d.water || []).length} forms={NOUN.reading} /> : 'مفيش قرايات'} />
       <div className="grid gap-2 px-5 pb-4">
         {readings.length === 0 ? (
-          <EmptyState title="مفيش قرايات" line="القرايات بتتسجل من شاشة الحوض، وممكن تتعلّق بمناوبة عشان تعرف سبب القراية الوحشة." />
+          <EmptyState icon="drop" title="مفيش قرايات" line="القرايات بتتسجل من شاشة الحوض، وممكن تتعلّق بمناوبة عشان تعرف سبب القراية الوحشة." />
         ) : readings.map((w) => {
           const t = w.turnId ? turnOf(w.turnId) : null
           return (

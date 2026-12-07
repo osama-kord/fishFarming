@@ -97,7 +97,7 @@ export default function Cash() {
 
       {hands.length === 0 ? (
         <div className="px-5">
-          <EmptyState icon="sack" title="مفيش فلوس متسجّلة" line="سجّل أول دفعة، وحدد مين استلمها." />
+          <EmptyState icon="wallet" title="مفيش فلوس متسجّلة" line="سجّل أول دفعة، وحدد مين استلمها." />
         </div>
       ) : (
         <div className="grid gap-2 px-5">

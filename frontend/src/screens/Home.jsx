@@ -211,6 +211,7 @@ export default function Home({ onOpen, onTab }) {
 
         {!hasCycle ? (
           <EmptyState
+            icon="pond"
             title="مفيش دورة على الحوض"
             line="ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا."
           />
@@ -232,7 +233,7 @@ export default function Home({ onOpen, onTab }) {
       <SectionHead title="مستحق قريب" note={<Counted n={obligations.length} forms={NOUN.due} />} />
       <div className="grid gap-2 px-5">
         {obligations.length === 0 ? (
-          <EmptyState title="مفيش استحقاقات مسجّلة" line="الإيجار والرخصة والأقساط بتتسجّل من شاشة اللي عليك." />
+          <EmptyState icon="cal" title="مفيش استحقاقات مسجّلة" line="الإيجار والرخصة والأقساط بتتسجّل من شاشة اللي عليك." />
         ) : obligations.slice(0, 2).map((o) => {
           const days = daysUntil(o.due)
           return (

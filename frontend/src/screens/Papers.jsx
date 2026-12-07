@@ -230,7 +230,7 @@ export default function Papers() {
     <div className="fade-up">
       <SectionHead title="أوراق البيع" note={<Counted n={buyers.length} forms={NOUN.account} />} />
       {buyers.length === 0 ? (
-        <EmptyState icon="truck" title="مفيش بيع مسجّل" line="سجّل بيعة من السجل، والكشف وإذن التسليم يطلعوا منها." />
+        <EmptyState icon="paper" title="مفيش بيع مسجّل" line="سجّل بيعة من السجل، والكشف وإذن التسليم يطلعوا منها." />
       ) : (
         <div className="px-5 pb-6">
           <Card className="p-4">

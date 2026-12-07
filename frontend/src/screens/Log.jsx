@@ -38,7 +38,7 @@ export default function Log() {
 
       <SectionHead title="حركات الدورة" note={<Counted n={rows.length} forms={NOUN.entry} />} />
       {rows.length === 0 ? (
-        <EmptyState title="مفيش حركات بالفلتر ده" line="جرّب نوع تاني، أو سجّل أول حركة على الدورة." action="سجّل حركة" />
+        <EmptyState icon="log" title="مفيش حركات بالفلتر ده" line="جرّب نوع تاني، أو سجّل أول حركة على الدورة." action="سجّل حركة" />
       ) : (
         <div className="px-5">
           <Card className="divide-y divide-line-2 px-4">

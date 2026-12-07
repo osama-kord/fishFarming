@@ -28,7 +28,7 @@ export default function Suppliers() {
 
       {rows.length === 0 ? (
         <div className="mt-3 px-5">
-          <EmptyState icon="sack" title="مفيش موردين" line="أول نقلة علف باسم مورد هتفتحله رصيد هنا." />
+          <EmptyState icon="handshake" title="مفيش موردين" line="أول نقلة علف باسم مورد هتفتحله رصيد هنا." />
         </div>
       ) : (
         <div className="mt-3 grid gap-2 px-5">
