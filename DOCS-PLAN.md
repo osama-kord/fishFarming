@@ -53,3 +53,12 @@ Plan:
 6. Then: use the scratch farm to test the signed partner period (close one, see it render), and ask him
    the open question the parent flagged: can a signed period be reversed, by whom, and with a reason.
    Do not invent that rule and do not leave a test period in his real farm.
+
+## Status after the multi-farm build (d41952a, deployed)
+Done and verified on the host: session-scoped current farm, farm list + switcher sheet, add farm,
+delete-empty-farm (owner only, refuses the last farm, refuses any farm holding data).
+Still open (his decisions, do not guess): reversing a wrongly signed partner period (delete it and
+reopen its moves? an opposite entry with a reason? owner only?), and whether a farm that holds data
+may ever be deleted. The signed-period test needs a scratch farm with rows in it, which cannot be
+removed until one of those two is answered.
+Also still open: buyer names on his three old sales, and a print test on paper.
