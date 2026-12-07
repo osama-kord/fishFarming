@@ -754,6 +754,41 @@ function ff_feed(PDO $pdo, int $farmId): array {
     $tot['eatenSacks'] = $sackRef > 0 ? round($tot['eatenKg'] / $sackRef, 1) : null;
     $tot['avgSackPrice'] = $tot['sacksIn'] > 0 ? round($tot['cost'] / $tot['sacksIn'], 2) : null;
     $tot['since'] = $since;
+
+    // حطة إعادة الطلب: 3 أيام من استهلاكه الحقيقي، والطلب بيوصل نفس اليوم.
+    // الأرقام كلها من اللي هو مسجله، والحساب بيتكتب على الشاشة عشان يتشاف مش يتصدق.
+    $win = 30;
+    $from = date('Y-m-d', strtotime('-' . $win . ' days'));
+    $st3 = $pdo->prepare("SELECT COALESCE(SUM(e.kg),0) AS kg, MIN(e.entry_date) AS first_day
+        FROM entries e JOIN cycles c ON c.id = e.cycle_id
+        WHERE c.farm_id = ? AND e.kind = 'feed' AND e.kg IS NOT NULL AND e.kg > 0 AND e.entry_date >= ?");
+    $st3->execute([$farmId, $from]);
+    $w = $st3->fetch(PDO::FETCH_ASSOC);
+    $winKg = (float)($w['kg'] ?? 0);
+    $days = 0;
+    if (!empty($w['first_day'])) {
+        $d1 = new DateTime((string)$w['first_day']);
+        $d2 = new DateTime(date('Y-m-d'));
+        $days = max(1, (int)$d1->diff($d2)->days + 1);
+    }
+    $daily = ($winKg > 0 && $days > 0) ? round($winKg / $days, 1) : null;
+    $reserveDays = 3;
+    $pointKg = $daily !== null ? round($daily * $reserveDays, 0) : null;
+    $tot['reorder'] = [
+        'known' => ($daily !== null && $leftKg !== null),
+        'windowDays' => $win,
+        'windowKg' => round($winKg, 1),
+        'days' => $days,
+        'dailyKg' => $daily,
+        'reserveDays' => $reserveDays,
+        'pointKg' => $pointKg,
+        'pointSacks' => ($pointKg !== null && $sackRef > 0) ? round($pointKg / $sackRef, 1) : null,
+        'leftKg' => $leftKg,
+        'leftSacks' => $tot['leftSacks'],
+        'daysLeft' => ($daily !== null && $leftKg !== null && $daily > 0) ? round($leftKg / $daily, 1) : null,
+        'sackKg' => $sackRef,
+        'need' => ($daily !== null && $leftKg !== null && $leftKg <= $pointKg),
+    ];
     return ['moves' => $moves, 'types' => $rows, 'totals' => $tot];
 }
 

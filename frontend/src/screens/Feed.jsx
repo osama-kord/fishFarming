@@ -84,6 +84,10 @@ export default function Feed() {
     <div className="pb-6">
       <SectionHead title="مخزن العلف" note={<Counted n={moves.length} forms={NOUN.entry} />} />
 
+      <div className="px-5">
+        <ReorderCard ro={t && t.reorder} />
+      </div>
+
       <div className="grid gap-2 px-5">
         {hasIn ? (
           <Card className="p-4">
@@ -188,6 +192,37 @@ export default function Feed() {
           <Icon name="plus" size={16} /> ضيف شوالات
         </button>
       </div> : null}
+    </div>
+  )
+}
+
+// تنبيه إعادة الطلب: 3 أيام من استهلاكه هو، والطلب بيوصله نفس اليوم.
+// الحساب مكتوب على الشاشة عشان يتشاف: كام كجم في اليوم، وكام معاه، ويعني كام يوم.
+function ReorderCard({ ro }) {
+  if (!ro) return null
+  const tone = ro.known && ro.need ? 'border-clay/40 bg-clay/5' : 'border-line-2'
+  return (
+    <div className={`rounded-2xl border ${tone} bg-surface p-3.5`}>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[12.5px] font-extrabold">إعادة طلب العلف</span>
+        {ro.known ? (
+          <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${ro.need ? 'bg-clay/10 text-clay' : 'bg-green-soft text-green'}`}>
+            {ro.need ? 'اطلب دلوقتي' : 'لسه معاك'}
+          </span>
+        ) : null}
+      </div>
+      {ro.known ? (
+        <p className="mt-1 text-[11.5px] font-semibold leading-6 text-ink-2">
+          بتاكل <b><Num>{money(ro.dailyKg)}</Num></b> كجم في اليوم ({money(ro.windowKg)} كجم ÷ {ro.days} يوم).
+          {' '}عندك <b><Num>{money(ro.leftKg)}</Num></b> كجم، يعني <b>{money(ro.daysLeft)}</b> يوم.
+          {' '}الطلب بيوصلك نفس اليوم، فاطلب لما يبقى معاك {ro.reserveDays} أيام = <b><Num>{money(ro.pointKg)}</Num></b> كجم
+          {ro.pointSacks ? <> (حوالي <Num>{money(ro.pointSacks)}</Num> شوال)</> : null}.
+        </p>
+      ) : (
+        <p className="mt-1 text-[11.5px] font-semibold leading-6 text-ink-3">
+          مش قادر أحسب لسه. محتاج شوالات علف مسجّلة في المخزن، وحركات علف بالكيلو في السجل.
+        </p>
+      )}
     </div>
   )
 }
