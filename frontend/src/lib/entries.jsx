@@ -7,6 +7,18 @@ import { today, arDate } from './format'
 const EXPENSE_CATS = ['سولار', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
 const LOSS_CAUSES = ['نفوق', 'سرقة', 'مرض', 'كهرباء', 'أخرى']
 
+// أوزان البوكسات: اللي بيتكتب في الخانة هو وزن كل بوكسة مليانة، بينهم مسافة أو فاصلة.
+// الطرح (وزن البوكسة الفاضية) بيتخصم من كل واحدة، والصافي هو اللي بيتحاسب عليه.
+function weighedBoxes(v) {
+  if (v.unit !== 'بوكسة') return null
+  const tare = Math.max(0, Number(v.tare) || 0)
+  const nums = String(v.boxes || '').split(/[\s,،]+/).map((x) => Number(x)).filter((n) => n > 0)
+  if (!nums.length) return null
+  const list = nums.filter((g) => g > tare).map((g) => ({ gross: g, tare, net: Math.round((g - tare) * 100) / 100 }))
+  if (!list.length) return null
+  return { list, net: Math.round(list.reduce((s, b) => s + b.net, 0) * 100) / 100, count: list.length }
+}
+
 const SPECS = {
   feed: {
     title: 'سجّل علف النهاردة',
@@ -90,10 +102,12 @@ const SPECS = {
         { name: 'fish_type', label: 'نوع السمك', type: 'select', options: types, defaultValue: types[0] },
         { name: 'new_type', label: 'نوع تاني مش في القايمة؟ اكتبه هنا', placeholder: 'مثال: خناين' },
         { name: 'unit', label: 'الوحدة', type: 'select', options: [{ value: 'كجم', label: 'كيلو' }, { value: 'بوكسة', label: 'بوكسة' }], defaultValue: 'كجم' },
-        { name: 'qty', label: 'الكمية', type: 'number', required: true, hint: 'كيلو، أو عدد بوكسات لو الوحدة بوكسة' },
+        { name: 'qty', label: 'الكمية', type: 'number', required: (v) => !String(v.boxes || '').trim(), hint: 'كيلو، أو عدد بوكسات لو الوحدة بوكسة' },
         { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12', label: '12 كجم' }, { value: '10', label: '10 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25', hint: 'بيتستخدم لما الوحدة بوكسة' },
         { name: 'box_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20' },
         { name: 'fish_per_box', label: 'عدد السمك في البوكسة (اختياري)', type: 'number', hint: 'لو السمك مقاس واحد، البوكسة بتديك العدد والمتوسط' },
+        { name: 'boxes', label: 'أوزان البوكسات (كجم)', type: 'text', placeholder: '25.4 24.8 26.1', hint: 'وزن كل بوكسة مليانة، بينهم مسافة. لو كتبتها، الكيلو والعدد بيتحسبوا منها', showIf: (v) => v.unit === 'بوكسة' },
+        { name: 'tare', label: 'الطرح — وزن البوكسة الفاضية (كجم)', type: 'number', placeholder: '0.7', hint: 'بيتخصم من كل بوكسة', showIf: (v) => v.unit === 'بوكسة' },
         { name: 'unit_price', label: 'سعر الكيلو (جنيه)', type: 'number', required: true },
         { name: 'paid', label: 'الدفع', type: 'select', options: [{ value: 'cash', label: 'نقدي' }, { value: 'credit', label: 'آجل' }], defaultValue: 'cash' },
         { name: 'who', label: 'اسم المشتري (لو آجل)', placeholder: 'تاجر السوق' },
@@ -104,16 +118,19 @@ const SPECS = {
     },
     build: (v) => {
       const boxW = v.unit === 'بوكسة' ? (v.box_kg === 'custom' ? Number(v.box_kg_custom) : Number(v.box_kg)) : null
-      const kg = v.unit === 'بوكسة' ? Math.round(Number(v.qty) * (boxW || 0) * 100) / 100 : Number(v.qty)
+      const wb = weighedBoxes(v)
+      const qty = wb ? wb.count : Number(v.qty)
+      const kg = wb ? wb.net : (v.unit === 'بوكسة' ? Math.round(Number(v.qty) * (boxW || 0) * 100) / 100 : Number(v.qty))
       const perBox = v.unit === 'بوكسة' && +v.fish_per_box > 0 ? +v.fish_per_box : null
-      const count = perBox ? Math.round(Number(v.qty) * perBox) : null
+      const count = perBox ? Math.round(qty * perBox) : null
       const type = (v.new_type || '').trim() || v.fish_type
       return {
         kind: 'sale', category: type, title: `بيع ${type}`,
         species: type,
         amount: Math.round(kg * Number(v.unit_price) * 100) / 100,
         kg, unit_price: +v.unit_price,
-        unit: v.unit, qty: Number(v.qty), box_kg: boxW, fish_per_box: perBox,
+        unit: v.unit, qty, box_kg: wb ? null : boxW, fish_per_box: perBox,
+        boxes: wb ? wb.list : [],
         fish_count: count,
         credit: v.paid === 'credit' ? 1 : 0, party: v.who || null,
         worker_id: v.worker_id ? Number(v.worker_id) : null,
@@ -122,20 +139,24 @@ const SPECS = {
       }
     },
     confirm: (v) => {
+      const wb = weighedBoxes(v)
       const boxW = v.unit === 'بوكسة' ? (v.box_kg === 'custom' ? Number(v.box_kg_custom) : Number(v.box_kg)) : 0
-      const kg = v.unit === 'بوكسة' ? Number(v.qty) * (boxW || 0) : Number(v.qty)
+      const kg = wb ? wb.net : (v.unit === 'بوكسة' ? Number(v.qty) * (boxW || 0) : Number(v.qty))
       return `البيع بـ ${Math.round(kg * Number(v.unit_price)).toLocaleString('en-US')} جنيه`
     },
     liveTotal: (v) => {
-      if (!(+v.qty > 0 && +v.unit_price > 0)) return ''
+      const wb = weighedBoxes(v)
+      if (!(wb ? wb.net > 0 : +v.qty > 0) || !(+v.unit_price > 0)) return ''
       const boxW = v.unit === 'بوكسة' ? (v.box_kg === 'custom' ? Number(v.box_kg_custom) : Number(v.box_kg)) : 0
-      const kg = v.unit === 'بوكسة' ? Number(v.qty) * (boxW || 0) : Number(v.qty)
+      const kg = wb ? wb.net : (v.unit === 'بوكسة' ? Number(v.qty) * (boxW || 0) : Number(v.qty))
       if (!kg) return ''
-      const perBox = v.unit === 'بوكسة' && +v.fish_per_box > 0 ? Math.round(Number(v.qty) * Number(v.fish_per_box)) : null
+      const perBox = v.unit === 'بوكسة' && +v.fish_per_box > 0 ? Math.round((wb ? wb.count : Number(v.qty)) * Number(v.fish_per_box)) : null
       const total = Math.round(kg * Number(v.unit_price))
-      const head = v.unit === 'بوكسة'
-        ? `${v.qty} بوكسة × ${boxW} كجم = ${Math.round(kg * 100) / 100} كجم${perBox ? ` · ${perBox} سمكة (متوسط ${Math.round((boxW * 1000) / Number(v.fish_per_box))} جم)` : ''}`
-        : `${(+v.qty).toLocaleString('en-US')} كجم`
+      const head = wb
+        ? `${wb.count} بوكسة · صافي ${Math.round(wb.net * 100) / 100} كجم بعد الطرح${perBox ? ` · ${perBox} سمكة` : ''}`
+        : (v.unit === 'بوكسة'
+          ? `${v.qty} بوكسة × ${boxW} كجم = ${Math.round(kg * 100) / 100} كجم${perBox ? ` · ${perBox} سمكة (متوسط ${Math.round((boxW * 1000) / Number(v.fish_per_box))} جم)` : ''}`
+          : `${(+v.qty).toLocaleString('en-US')} كجم`)
       const pct = v.worker_id && +v.worker_pct > 0 ? Math.min(100, +v.worker_pct) : 0
       const share = pct ? Math.round(total * pct / 100) : 0
       return `${head} · ${total.toLocaleString('en-US')} جنيه${share ? ` · العامل ${share.toLocaleString('en-US')} · يفضّل لك ${(total - share).toLocaleString('en-US')}` : ''}`

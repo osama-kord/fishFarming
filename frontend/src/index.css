@@ -86,4 +86,8 @@ button:disabled { cursor: not-allowed; }
 @media print {
   .no-print { display: none !important; }
   body { background: #fff !important; }
+  /* الورقة اللي بتتطبع لازم تطلع لوحدها: الشريط والتابات مش جزء من الإذن */
+  header, nav { display: none !important; }
+  .print-doc { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+  main { padding: 0 !important; }
 }

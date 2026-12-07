@@ -14,6 +14,7 @@ import Reports from './screens/Reports'
 import Partner from './screens/Partner'
 import Users from './screens/Users'
 import Feed from './screens/Feed'
+import Papers from './screens/Papers'
 import Pond from './screens/Pond'
 import Login from './screens/Login'
 import { MOCK, onUnauthorized } from './lib/api'
@@ -23,7 +24,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 const SCREENS = {
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
   machines: Machines, workers: Workers, incidents: Incidents, money: Money,
-  dues: Obligations, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, feed: Feed,
+  dues: Obligations, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, feed: Feed, papers: Papers,
 }
 
 export default function App() {

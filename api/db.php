@@ -207,6 +207,15 @@ function ff_migrate(PDO $pdo, string $driver): void {
             user_id INT,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS sale_boxes (
+            id $id,
+            entry_id INT NOT NULL,
+            seq INT NOT NULL DEFAULT 1,
+            gross_kg REAL NOT NULL DEFAULT 0,
+            tare_kg REAL NOT NULL DEFAULT 0,
+            net_kg REAL NOT NULL DEFAULT 0,
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS water_readings (
             id $id,
             farm_id INT NOT NULL,

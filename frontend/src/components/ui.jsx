@@ -187,7 +187,10 @@ export function SheetHost() {
       try { vals[f.name] = await shrink(file) } catch { /* الحركة تتسجل من غير صورة */ }
     }
     const errs = {}
-    for (const f of spec.fields || []) if (f.required && !String(vals[f.name] ?? '').trim()) errs[f.name] = 'الحقل ده مطلوب'
+    for (const f of spec.fields || []) {
+      const need = typeof f.required === 'function' ? f.required(vals) : !!f.required
+      if (need && !String(vals[f.name] ?? '').trim()) errs[f.name] = 'الحقل ده مطلوب'
+    }
     if (Object.keys(errs).length) { setErrors(errs); return }
     setBusy(true)
     try {
@@ -216,7 +219,7 @@ export function SheetHost() {
         {spec.description ? <p className="mt-1.5 whitespace-pre-line text-[13px] font-semibold leading-6 text-ink-2">{spec.description}</p> : null}
         {(spec.fields || []).length ? (
           <div className="mt-4 grid gap-3">
-            {spec.fields.map((f) => (
+            {spec.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => (
               <div key={f.name}>
                 <label htmlFor={`s-${f.name}`} className="mb-1 block text-[12.5px] font-bold text-ink-2">{f.label}</label>
                 {f.type === 'select' ? (

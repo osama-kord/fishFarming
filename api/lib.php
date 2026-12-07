@@ -177,6 +177,24 @@ function ff_cycle_payload(array $cycle): array {
     }
     foreach ($entries as &$e2) { $e2['photos'] = $byEntry[(int)$e2['id']] ?? []; }
     unset($e2);
+    // أوزان البوكسات: كل بيعة بوكساتها بترجع مع السطر، عشان إذن التسليم يطبع منها
+    $boxesBy = [];
+    if ($ids) {
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $bs = $pdo->prepare("SELECT id, entry_id, seq, gross_kg, tare_kg, net_kg FROM sale_boxes WHERE entry_id IN ($in) ORDER BY entry_id ASC, seq ASC");
+        $bs->execute($ids);
+        foreach ($bs->fetchAll(PDO::FETCH_ASSOC) as $bx) {
+            $boxesBy[(int)$bx['entry_id']][] = [
+                'id' => (int)$bx['id'],
+                'seq' => (int)$bx['seq'],
+                'gross' => round((float)$bx['gross_kg'], 2),
+                'tare' => round((float)$bx['tare_kg'], 2),
+                'net' => round((float)$bx['net_kg'], 2),
+            ];
+        }
+    }
+    foreach ($entries as &$e3) { $e3['boxes'] = $boxesBy[(int)$e3['id']] ?? []; }
+    unset($e3);
     // عينات الوزن: تاريخ النمو، ومتوسط الوزن اللي الحركة الأخيرة بنت عليه
     $ss = $pdo->prepare('SELECT * FROM samples WHERE cycle_id = ? ORDER BY sample_date ASC, id ASC');
     $ss->execute([$cycle['id']]);

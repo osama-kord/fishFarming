@@ -189,6 +189,27 @@ if ($r === 'entries' && $method === 'POST') {
     // البوكسة: وزن البوكسة بيتحفظ زي الشكارة، وعدد السمك في البوكسة بيدي العدد ومتوسط الوزن
     $boxKg = isset($b['box_kg']) && (float)$b['box_kg'] > 0 ? (float)$b['box_kg'] : null;
     $perBox = isset($b['fish_per_box']) && (int)$b['fish_per_box'] > 0 ? (int)$b['fish_per_box'] : null;
+    // أوزان البوكسات: لو المستخدم وزن البوكسات واحدة واحدة، الكيلو هو مجموع الصافي
+    // (الوزن ناقص الطرح)، والعدد هو عدد البوكسات. الطرح أكبر من الوزن مش بوكسة أصلاً.
+    $boxes = [];
+    if ($kind === 'sale' && isset($b['boxes']) && is_array($b['boxes'])) {
+        foreach (array_values($b['boxes']) as $i => $bx) {
+            $gross = round((float)($bx['gross'] ?? 0), 2);
+            $tare = round((float)($bx['tare'] ?? 0), 2);
+            if ($gross <= 0) continue;
+            if ($tare < 0) $tare = 0;
+            if ($tare >= $gross) continue;
+            $boxes[] = [$i + 1, $gross, $tare, round($gross - $tare, 2)];
+        }
+    }
+    if ($boxes) {
+        $sum = 0.0;
+        foreach ($boxes as $bx) $sum += $bx[3];
+        $kg = round($sum, 2);
+        $qty = count($boxes);
+        $unit = 'بوكسة';
+        $boxKg = null;
+    }
     if ($unit === 'بوكسة' && $qty && $boxKg) $kg = round($qty * $boxKg, 2);
     if ($unit === 'بوكسة' && $qty && $perBox) $fishCount = (int)round($qty * $perBox);
     else $fishCount = isset($b['fish_count']) ? (int)$b['fish_count'] : null;
@@ -214,6 +235,10 @@ if ($r === 'entries' && $method === 'POST') {
             $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG, ff_uid(),
         ]);
     $newId = (int)$pdo->lastInsertId();
+    foreach ($boxes as $bx) {
+        $pdo->prepare('INSERT INTO sale_boxes (entry_id, seq, gross_kg, tare_kg, net_kg, created_at) VALUES (?,?,?,?,?,?)')
+            ->execute([$newId, $bx[0], $bx[1], $bx[2], $bx[3], ff_now()]);
+    }
     // عدد الإصبعية ومتوسط وزنها بيتحسبوا من التسكينات كلها، عشان النمو ومعامل التحويل ما يغلطوش
     if ($kind === 'stock') ff_cycle_stock_sync($pdo, $cycleId);
     $transport = isset($b['transport']) ? (float)$b['transport'] : 0.0;
@@ -246,6 +271,7 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
         $ph->execute([$id]);
         foreach ($ph->fetchAll(PDO::FETCH_ASSOC) as $row) { @unlink(dirname(__DIR__) . '/uploads/' . $row['filename']); }
         $pdo->prepare('DELETE FROM entry_photos WHERE entry_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM sale_boxes WHERE entry_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([$id]);
         if ($entry['kind'] === 'delivery' && !empty($entry['credit']) && (float)($entry['transport'] ?? 0) > 0) {
             $pdo->prepare('DELETE FROM payables WHERE cycle_id = ? AND note = ?')->execute([$entry['cycle_id'], 'نقل نقلة: ' . (string)$entry['title']]);

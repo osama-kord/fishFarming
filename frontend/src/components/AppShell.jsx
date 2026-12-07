@@ -22,6 +22,7 @@ const MORE = [
   { key: 'dues', label: 'اللي عليك', icon: 'cal' },
   { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
   { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
+  { key: 'papers', label: 'أوراق البيع', icon: 'truck' },
   { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
   { key: 'users', label: 'المستخدمين والحسابات', icon: 'user' },
 ]
