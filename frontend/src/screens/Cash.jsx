@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
+import { Card, SectionHead, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import { Money as MoneyText, money, arDate, Counted, NOUN } from '../lib/format'
 import { addPayment, deletePayment, addHandover, deleteHandover, bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -78,14 +78,14 @@ export default function Cash() {
   }
 
   const removePayment = async (p) => {
-    if (!confirm(`نمسح دفعة ${money(p.amount)} جنيه من ${p.payer}؟`)) return
+    if (!(await askConfirm(`هتمسح دفعة ${money(p.amount)} جنيه من ${p.payer}؟`, { danger: true, confirmLabel: 'امسح' }))) return
     await deletePayment(p.id)
     showToast('اتمسحت الدفعة')
     await save(true)
   }
 
   const removeHandover = async (h) => {
-    if (!confirm(`نمسح تسليم ${money(h.amount)} جنيه من ${h.from} لـ ${h.to}؟`)) return
+    if (!(await askConfirm(`هتمسح تسليم ${money(h.amount)} جنيه من ${h.from} لـ ${h.to}؟`, { danger: true, confirmLabel: 'امسح' }))) return
     await deleteHandover(h.id)
     showToast('اتمسح التسليم')
     await save(true)
