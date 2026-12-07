@@ -5,7 +5,7 @@ import { Num, Counted, NOUN, arDate, money, today } from '../lib/format'
 import {
   bootstrap, addGrade, updateGrade, deleteGrade,
   addHarvest, deleteHarvest, addTruck, deleteTruck, addHarvestLine, deleteHarvestLine,
-  setTruckPaid, payReceivable,
+  setTruckPaid, setTruckEmpty, payReceivable,
 } from '../lib/api'
 import InvoiceOverlay from '../components/Invoice'
 import { useData } from '../lib/useData'
@@ -69,12 +69,14 @@ export default function Harvest() {
   const owners = {}
   for (const h of days) for (const t of h.trucks || []) {
     const key = `${t.owner}·${phoneDigits(t.phone)}`
-    if (!owners[key]) owners[key] = { owner: t.owner, phone: t.phone, visits: 0, boxes: 0, kg: 0, last: '', kinds: {} }
+    if (!owners[key]) owners[key] = { owner: t.owner, phone: t.phone, visits: 0, boxes: 0, kg: 0, last: '', kinds: {}, lastEmpty: false }
     const o = owners[key]
     o.visits += 1
-    o.boxes += Number(t.boxes || 0)
-    o.kg += Number(t.kg || 0)
-    if (h.date > o.last) o.last = h.date
+    if (!t.empty) {
+      o.boxes += Number(t.boxes || 0)
+      o.kg += Number(t.kg || 0)
+    }
+    if (h.date > o.last) { o.last = h.date; o.lastEmpty = !!t.empty }
     o.kinds[t.kind] = (o.kinds[t.kind] || 0) + 1
   }
   const ownerList = Object.values(owners).sort((a, b) => (a.last < b.last ? 1 : -1))
@@ -183,6 +185,15 @@ export default function Harvest() {
     } catch (e) { showToast(e?.message || 'مش قادر أسجل الدفع', 'error') }
   }
 
+  const toggleEmpty = async (t, empty) => {
+    if (empty && !(await askConfirm(`هنعلّم عربية ${t.owner} إنها جت وما حملتش. هتفضل في السجل، وما هتتحسب في أي مجموع.`, { confirmLabel: 'ما حملتش' }))) return
+    try {
+      await setTruckEmpty(t.id, empty)
+      showToast(empty ? 'اتعلمت ما حملتش' : 'رجعت زي ما كانت')
+      await refresh()
+    } catch (e) { showToast(e?.message || 'مش قادر أغيّر حالة العربية', 'error') }
+  }
+
   const settle = async (t) => {
     if (!t.receivableId) { showToast('مفيش استحقاق على العربية دي', 'error'); return }
     const r = await openSheet({
@@ -286,7 +297,10 @@ export default function Harvest() {
                     <Num>{arDate(h.date)}</Num> · {h.pond}
                   </p>
                   <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
-                    {h.trucks.length ? <Counted n={h.trucks.length} forms={NOUN.truck} /> : 'مفيش عربيات'}
+                    {(h.loadedTrucks || 0) > 0
+                      ? <Counted n={h.loadedTrucks} forms={NOUN.truck} />
+                      : (h.emptyTrucks ? 'مفيش عربيات محمّلة' : 'مفيش عربيات')}
+                    {h.emptyTrucks ? <> · <Num>{h.emptyTrucks}</Num> ما حملش</> : null}
                     {' · '}
                     <Num>{plain(h.boxes)}</Num> بوكسة
                     {' · '}
@@ -314,6 +328,7 @@ export default function Harvest() {
                           <p className="text-[12.5px] font-extrabold">
                             {t.owner}
                             {t.kind === 'barrel' ? ' · براميل' : ' · تلاجة'}
+                            {t.empty ? <span className="ms-2 rounded-md bg-line-2 px-1.5 py-0.5 text-[10px] font-bold text-ink-3">ما حملش</span> : null}
                           </p>
                           <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
                             {t.kind === 'barrel'
@@ -323,7 +338,10 @@ export default function Harvest() {
                             {' · '}
                             <Num>{plain(t.kg)}</Num> كجم
                           </p>
-                          <p className="mt-0.5 text-[11px] font-extrabold">
+                          {t.empty ? (
+                            <p className="mt-0.5 text-[11px] font-extrabold text-ink-3">جت وما شالتش حاجة — مش محسوبة في الطلعة</p>
+                          ) : null}
+                          <p className={`mt-0.5 text-[11px] font-extrabold ${t.empty ? 'hidden' : ''}`}>
                             {Number(t.amount) > 0 ? <><Num>{money(t.amount)}</Num> جنيه</> : 'من غير سعر لسه'}
                             {Number(t.amount) > 0 ? (t.paid
                               ? <span className="ms-2 rounded-md bg-green-soft px-1.5 py-0.5 text-[10px] font-bold text-green">مدفوعة</span>
@@ -356,12 +374,20 @@ export default function Harvest() {
                       )}
 
                       <div className="mt-2 flex items-center gap-2">
+                        {t.empty ? (
+                          <button type="button" onClick={() => toggleEmpty(t, false)} className="min-h-9 flex-1 rounded-xl border border-line text-[11.5px] font-bold text-ink-2">
+                            رجّعها
+                          </button>
+                        ) : (
                         <button type="button" onClick={() => newLine(t)} className="min-h-9 flex-1 rounded-xl bg-deep text-[11.5px] font-extrabold text-white">
                           ضيف سطر
                         </button>
+                        )}
+                        {t.empty ? null : (
                         <button type="button" onClick={() => setInvoice({ day: h, truck: t })} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-2">
                           الفاتورة
                         </button>
+                        )}
                         {t.phone ? (
                           <a
                             href={waLink(t.phone, truckMessage(t, h))}
@@ -372,11 +398,16 @@ export default function Harvest() {
                             كلّمه
                           </a>
                         ) : null}
+                        {t.empty ? null : (
+                          <button type="button" onClick={() => toggleEmpty(t, true)} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-3">
+                            ما حملتش
+                          </button>
+                        )}
                         <button type="button" onClick={() => removeTruck(t)} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-clay">
                           امسح
                         </button>
                       </div>
-                      {Number(t.amount) > 0 ? (
+                      {!t.empty && Number(t.amount) > 0 ? (
                         <div className="mt-1.5 flex items-center gap-2">
                           {t.paid ? (
                             <button type="button" onClick={() => togglePaid(t, false)} className="min-h-9 flex-1 rounded-xl border border-line text-[11px] font-bold text-ink-2">
@@ -420,12 +451,15 @@ export default function Harvest() {
               <Card key={`${o.owner}·${o.phone}`} className="p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-[12.5px] font-extrabold">{o.owner}</p>
-                  <p className="text-[11px] font-semibold text-ink-3">آخر مرة {arDate(o.last)}</p>
+                  <p className="text-[11px] font-semibold text-ink-3">
+                    آخر مرة {arDate(o.last)}{o.lastEmpty ? ' · ما حملش' : ''}
+                  </p>
                 </div>
                 <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
                   <Counted n={o.visits} forms={NOUN.truck} />
-                  {' · '}
-                  <Num>{plain(o.boxes)}</Num> بوكسة · <Num>{plain(o.kg)}</Num> كجم
+                  {o.boxes || o.kg
+                    ? <> {' · '} <Num>{plain(o.boxes)}</Num> بوكسة · <Num>{plain(o.kg)}</Num> كجم</>
+                    : ' · ما شالتش حاجة'}
                 </p>
               </Card>
             ))}

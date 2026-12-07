@@ -826,9 +826,13 @@ function ff_harvests(PDO $pdo, int $farmId): array {
         $dayBoxes = 0.0;
         $dayKg = 0.0;
         $dayAmount = 0.0;
+        $loadedCount = 0;
+        $emptyCount = 0;
         $byGrade = [];
         foreach ($trucksByDay[$hid] ?? [] as $t) {
             $tid = (int)$t['id'];
+            // العربية اللي جت وما حملتش بتفضل في السجل، بس ما بتدخلش في أي مجموع
+            $isEmpty = (int)($t['empty_truck'] ?? 0) === 1;
             $tBoxes = 0.0;
             $tKg = 0.0;
             $tAmount = 0.0;
@@ -837,9 +841,11 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                 $boxes = (float)$l['boxes'];
                 $kg = $l['kg'] !== null ? (float)$l['kg'] : ($l['box_kg'] !== null ? round($boxes * (float)$l['box_kg'], 1) : 0.0);
                 $g = (string)($l['grade'] ?? '');
-                $tBoxes += $boxes;
-                $tKg += $kg;
-                if ($g !== '') {
+                if (!$isEmpty) {
+                    $tBoxes += $boxes;
+                    $tKg += $kg;
+                }
+                if (!$isEmpty && $g !== '') {
                     if (!isset($byGrade[$g])) $byGrade[$g] = ['boxes' => 0.0, 'kg' => 0.0];
                     $byGrade[$g]['boxes'] += $boxes;
                     $byGrade[$g]['kg'] += $kg;
@@ -850,7 +856,7 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                 $amount = $l['amount'] !== null
                     ? round((float)$l['amount'], 2)
                     : ($price !== null ? round($price * ($basis === 'box' ? $boxes : $kg), 2) : null);
-                if ($amount !== null) $tAmount += $amount;
+                if (!$isEmpty && $amount !== null) $tAmount += $amount;
                 $linesOut[] = [
                     'id' => (int)$l['id'],
                     'species' => (string)($l['species'] ?? ''),
@@ -866,6 +872,7 @@ function ff_harvests(PDO $pdo, int $farmId): array {
             }
             $trucksOut[] = [
                 'id' => $tid,
+                'empty' => $isEmpty,
                 'owner' => (string)$t['owner_name'],
                 'phone' => (string)($t['owner_phone'] ?? ''),
                 'kind' => (string)$t['kind'],
@@ -883,6 +890,11 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                 'note' => (string)($t['note'] ?? ''),
                 'lines' => $linesOut,
             ];
+            if ($isEmpty) {
+                $emptyCount++;
+                continue;
+            }
+            $loadedCount++;
             $dayBoxes += $tBoxes;
             $dayKg += $tKg;
             $dayAmount += $tAmount;
@@ -901,6 +913,8 @@ function ff_harvests(PDO $pdo, int $farmId): array {
             'kg' => round($dayKg, 1),
             'amount' => round($dayAmount, 2),
             'byGrade' => $gradesOut,
+            'loadedTrucks' => $loadedCount,
+            'emptyTrucks' => $emptyCount,
             'trucks' => $trucksOut,
         ];
     }
@@ -914,6 +928,7 @@ function ff_harvest_sync_receivable(PDO $pdo, int $truckId): void {
     $st->execute([$truckId]);
     $t = $st->fetch(PDO::FETCH_ASSOC);
     if (!$t) return;
+    if ((int)($t['empty_truck'] ?? 0) === 1) return;
     $sum = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM harvest_lines WHERE truck_id = ?');
     $sum->execute([$truckId]);
     $total = round((float)$sum->fetchColumn(), 2);

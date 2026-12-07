@@ -1353,6 +1353,21 @@ if ($r === 'harvest-trucks' && $id && $method === 'POST') {
     $st->execute([$id, $farmId]);
     $t = $st->fetch(PDO::FETCH_ASSOC);
     if (!$t) ff_fail('العربية مش موجودة', 404);
+    // عربية جت وما حملتش: تفضل في السجل، وتخرج من كل مجموع، وما يبقى عليها فلوس
+    if (array_key_exists('empty', $b)) {
+        if (!empty($b['empty'])) {
+            if ((int)($t['paid'] ?? 0) === 1) ff_fail('العربية دي متسجلة مدفوعة، ارجّعها عليها حساب الأول');
+            if (!empty($t['receivable_id'])) {
+                $pdo->prepare('DELETE FROM receivables WHERE id = ?')->execute([(int)$t['receivable_id']]);
+            }
+            $pdo->prepare('UPDATE harvest_trucks SET empty_truck = 1, receivable_id = NULL WHERE id = ?')->execute([$id]);
+        } else {
+            // رجّعها: ترجع زي ما كانت، ولو عليها فلوس يرجع حسابها
+            $pdo->prepare('UPDATE harvest_trucks SET empty_truck = 0 WHERE id = ?')->execute([$id]);
+            ff_harvest_sync_receivable($pdo, (int)$id);
+        }
+        ff_json(['harvests' => ff_harvests($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables')]);
+    }
     $paid = !empty($b['paid']);
     $sum = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM harvest_lines WHERE truck_id = ?');
     $sum->execute([$id]);
@@ -1401,7 +1416,9 @@ if ($r === 'harvest-lines' && !$id && $method === 'POST') {
     $tid = (int)($b['truck_id'] ?? 0);
     $st = $pdo->prepare('SELECT t.id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
     $st->execute([$tid, $farmId]);
-    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('العربية مش موجودة', 404);
+    $truckRow = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$truckRow) ff_fail('العربية مش موجودة', 404);
+    if ((int)($truckRow['empty_truck'] ?? 0) === 1) ff_fail('العربية دي متسجلة ما حملتش، ارجّعها الأول');
     $species = isset($b['species']) ? trim((string)$b['species']) : '';
     $grade = isset($b['grade']) ? trim((string)$b['grade']) : '';
     if ($grade === '') ff_fail('الدرجة مطلوبة');
