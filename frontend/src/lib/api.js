@@ -38,6 +38,9 @@ function adapt(raw) {
     costPerKgBasis: closed.totals.costPerKgBasis || null,
     avgPrice: closed.totals.avgPrice,
     fcr: closed.totals.fcr,
+    fcrBasis: closed.totals.fcrBasis || null,
+    gainKg: closed.totals.gainKg,
+    stockedKg: closed.totals.stockedKg,
     diedCount: closed.totals.diedCount,
     diedValue: closed.totals.disasterCost,
     inPondKg: closed.totals.inPondKg,
@@ -80,6 +83,10 @@ function adapt(raw) {
       unit: e.unit || null, qty: e.qty === null || e.qty === undefined ? null : Number(e.qty),
       sackKg: e.sack_kg === null || e.sack_kg === undefined ? null : Number(e.sack_kg),
       transport: e.transport === null || e.transport === undefined ? 0 : Number(e.transport),
+      workerId: e.worker_id ? Number(e.worker_id) : null,
+      workerPct: e.worker_pct ? Number(e.worker_pct) : null,
+      workerShare: e.workerShare === undefined ? null : Number(e.workerShare),
+      ownerNet: e.ownerNet === undefined ? null : Number(e.ownerNet),
       cycleId: c.cycle.id, cycleName: c.cycle.name, cycleClosed: c.cycle.status === 'closed',
       pondName: (pondOf(c) || {}).name || '',
     }))).sort((a, b) => (a.date === b.date ? b.id - a.id : (a.date < b.date ? 1 : -1))),
@@ -94,6 +101,9 @@ function adapt(raw) {
     payables: raw.payables || [],
     breakEven: raw.breakEven,
     partner: raw.partner,
+    partnerSetting: raw.partnerSetting || { hasPartner: true, share: 50, name: null },
+    workers: (raw.workers || []).map((w) => ({ ...w, payments: w.payments || [] })),
+    fishTypes: raw.fishTypes || raw.species || [],
   }
 }
 
@@ -269,6 +279,44 @@ export async function downloadReport(key, format = 'csv') {
 export async function addPond(payload) {
   if (MOCK) { await wait(); return null }
   return call('ponds', { method: 'POST', body: payload })
+}
+
+// ---- workers: a name, a monthly salary, and what he was paid ------------------
+export async function addWorker(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('workers', { method: 'POST', body: payload })
+}
+
+export async function updateWorker(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`workers/${id}`, { method: 'PUT', body: payload })
+}
+
+export async function deleteWorker(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`workers/${id}`, { method: 'DELETE' })
+}
+
+// دفعة مرتب بتتسجل حركة مصروف على الدورة، فبتدخل في حساب التكلفة زي أي مصروف
+export async function payWorker(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`workers/${id}/pay`, { method: 'POST', body: payload })
+}
+
+export async function setPartnerSetting(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('partner-setting', { method: 'POST', body: payload })
+}
+
+export async function addFishType(name) {
+  if (MOCK) { await wait(); return null }
+  return call('fish-types', { method: 'POST', body: { name } })
+}
+
+// عينة الوزن بتحفظ على الدورة نفسها: متوسط الوزن بيحرك كيلو الحوض وتكلفة الكيلو
+export async function updateCycle(cycleId, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`cycles/${cycleId}`, { method: 'PUT', body: payload })
 }
 
 // The cycle a new movement belongs to: the running one, else the closed one.

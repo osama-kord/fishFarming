@@ -48,6 +48,7 @@ function ff_require_user(): array {
 function ff_totals(array $cycle, array $entries): array {
     $cost = 0.0; $revenue = 0.0; $kgSold = 0.0; $kgFeed = 0.0;
     $died = 0; $soldCount = 0; $disaster = 0.0; $owedToYou = 0.0; $owedByYou = 0.0;
+    $workerShare = 0.0;
     $byCat = [];
     foreach ($entries as $e) {
         $amount = (float)$e['amount'];
@@ -57,6 +58,15 @@ function ff_totals(array $cycle, array $entries): array {
             $kgSold += (float)($e['kg'] ?? 0);
             $soldCount += (int)($e['fish_count'] ?? 0);
             if (!empty($e['credit'])) $owedToYou += $amount;
+            // نصيب العامل: البيع بيفضل بمبلغه الحقيقي، ونصيب العامل يتحسب مصروف
+            // في سطر لوحده، فما يتعدّش مرتين وما يقلبش سعر الكيلو اللي اتباع بيه.
+            $pct = (float)($e['worker_pct'] ?? 0);
+            if ($pct > 0) {
+                $share = round($amount * $pct / 100, 2);
+                $workerShare += $share;
+                $cost += $share;
+                $byCat['نصيب عامل'] = ($byCat['نصيب عامل'] ?? 0) + $share;
+            }
         } else {
             $transport = (float)($e['transport'] ?? 0);
             $cost += $amount + $transport;
@@ -74,7 +84,13 @@ function ff_totals(array $cycle, array $entries): array {
     }
     $avgW = (float)($cycle['last_sample_weight_g'] ?? 0);
     $inPondCount = max(0, (int)$cycle['stocked_count'] - $died - $soldCount);
-    $inPondKg = max(0, (int)round($inPondCount * $avgW / 1000) - (int)$kgSold);
+    // عدد اللي في الحوض أصلاً مستبعد منه المبيع، فما ينفعش نطرح وزن المبيع تاني.
+    // الدورة المقفولة مفيش فيها سمك في الحوض خلاص.
+    $closedCycle = ($cycle['status'] ?? 'running') === 'closed';
+    $inPondKg = $closedCycle ? 0 : max(0, (int)round($inPondCount * $avgW / 1000));
+    // معامل التحويل: العلف على النمو (المبيع + اللي في الحوض - وزن الإصبعية وقت التسكين)
+    $stockedKg = ((float)($cycle['stocked_avg_g'] ?? 0) * (int)$cycle['stocked_count']) / 1000;
+    $gainKg = round($kgSold + $inPondKg - $stockedKg, 2);
     $profit = $revenue - $cost;
     arsort($byCat);
     $cats = [];
@@ -94,13 +110,17 @@ function ff_totals(array $cycle, array $entries): array {
         'costPerKgBasis' => $kgSold > 0 ? 'sold' : ($inPondKg > 0 ? 'pond' : null),
         'avgPrice' => $kgSold > 0 ? round($revenue / $kgSold, 2) : null,
         'profitPerKg' => $kgSold > 0 ? round($profit / $kgSold, 2) : null,
-        'fcr' => $kgSold > 0 ? round($kgFeed / $kgSold, 2) : null,
+        'fcr' => $gainKg > 0 ? round($kgFeed / $gainKg, 2) : null,
+        'fcrBasis' => $gainKg > 0 ? 'نمو' : null,
+        'gainKg' => $gainKg > 0 ? $gainKg : null,
+        'stockedKg' => round($stockedKg, 2),
         'diedCount' => $died,
         'disasterCost' => round($disaster, 2),
         'inPondCount' => $inPondCount,
         'inPondKg' => $inPondKg,
         'owedToYou' => round($owedToYou, 2),
         'owedByYou' => round($owedByYou, 2),
+        'workerShare' => round($workerShare, 2),
         'byCategory' => $cats,
     ];
 }
@@ -110,5 +130,14 @@ function ff_cycle_payload(array $cycle): array {
     $st = $pdo->prepare('SELECT * FROM entries WHERE cycle_id = ? ORDER BY entry_date ASC, id ASC');
     $st->execute([$cycle['id']]);
     $entries = $st->fetchAll(PDO::FETCH_ASSOC);
+    // كل بيعة عليها عامل: نصيبه ونصيب صاحب المزرعة بيتحسبوا مع بعض عشان الشاشة تعرضهم
+    foreach ($entries as &$e) {
+        $pct = (float)($e['worker_pct'] ?? 0);
+        if ($e['kind'] === 'sale' && $pct > 0) {
+            $e['workerShare'] = round((float)$e['amount'] * $pct / 100, 2);
+            $e['ownerNet'] = round((float)$e['amount'] - $e['workerShare'], 2);
+        }
+    }
+    unset($e);
     return ['cycle' => $cycle, 'entries' => $entries, 'totals' => ff_totals($cycle, $entries)];
 }

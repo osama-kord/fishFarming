@@ -13,12 +13,13 @@ const TABS = [
 ]
 
 const MORE = [
+  { key: 'workers', label: 'العمال والمرتبات', icon: 'user' },
   { key: 'machines', label: 'الموتيرات والسولار', icon: 'gear' },
   { key: 'incidents', label: 'الكوارث والخسائر', icon: 'alert' },
   { key: 'money', label: 'الفلوس — ليه وعليه', icon: 'receipt' },
   { key: 'dues', label: 'الاستحقاقات', icon: 'cal' },
   { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
-  { key: 'partner', label: 'حساب الشريك', icon: 'user' },
+  { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
   { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
 ]
 
@@ -35,6 +36,7 @@ function moreNotes(d) {
     dues: next ? `أقربها بعد ${daysUntil(next.due)} يوم` : '',
     breakeven: d.breakEven ? `${one(d.breakEven.costPerKg)} جنيه للكيلو` : '',
     partner: d.partner ? `${d.partner.share}%` : '',
+    workers: (d.workers || []).length ? `${d.workers.length} ${d.workers.length === 1 ? 'عامل' : 'عمال'}` : '',
     reports: '4 تقارير',
   }
 }
@@ -43,6 +45,10 @@ export default function AppShell({ tab, onTab, children }) {
   const [menu, setMenu] = useState(new URLSearchParams(location.search).get('menu') === '1')
   const { d } = useData()
   const notes = moreNotes(d)
+  // مفيش شريك يعني مفيش شاشة حساب شريك أصلاً
+  const items = (d && d.partnerSetting && d.partnerSetting.hasPartner === false)
+    ? MORE.filter((m) => m.key !== 'partner')
+    : MORE
   const farm = d?.farm || { name: 'مزرعتي', place: '', feddan: 0, ponds: 0 }
   const go = (k) => { setMenu(false); onTab(k) }
 
@@ -100,7 +106,7 @@ export default function AppShell({ tab, onTab, children }) {
               </button>
             </div>
             <div className="mt-3 grid gap-1">
-              {[...TABS, ...MORE].map((m) => {
+              {[...TABS, ...items].map((m) => {
                 const on = tab === m.key
                 return (
                   <button key={m.key} type="button" onClick={() => go(m.key)}

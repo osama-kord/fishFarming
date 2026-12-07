@@ -5,6 +5,7 @@ import CycleClose from './screens/CycleClose'
 import Log from './screens/Log'
 import Ponds from './screens/Ponds'
 import Machines from './screens/Machines'
+import Workers from './screens/Workers'
 import Incidents from './screens/Incidents'
 import Money from './screens/Money'
 import Obligations from './screens/Obligations'
@@ -19,7 +20,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 
 const SCREENS = {
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
-  machines: Machines, incidents: Incidents, money: Money,
+  machines: Machines, workers: Workers, incidents: Incidents, money: Money,
   dues: Obligations, breakeven: BreakEven, reports: Reports, partner: Partner,
 }
 

@@ -71,9 +71,11 @@ function ff_break_even(array $totals): array {
     // No sales means no per-kilo story yet: every ratio below stays null, not zero.
     $price = $kg > 0 ? $revenue / $kg : null;
     $costPerKg = $kg > 0 ? $cost / $kg : null;
-    $varPerKg = $kg > 0 ? $variable / $kg : null;
-    $margin = ($price !== null && $varPerKg !== null) ? $price - $varPerKg : null;
-    $beKg = ($margin !== null && $margin > 0) ? $fixed / $margin : null;
+    // التعادل معناه: كام كيلو أبيع بسعر النهاردة عشان أغطي اللي اتصرف فعلاً.
+    // العلف والإصبعية والعمالة مصاريف اتصرفت بالفعل، مش نسبة من كل كيلو،
+    // فالقسمة على هامش الكيلو بتطلع رقم متفائل بيفتح التعادل بدري.
+    $beKg = ($price !== null && $price > 0) ? $cost / $price : null;
+    $margin = ($price !== null && $costPerKg !== null) ? $price - $costPerKg : null;
     $scenarios = [];
     if ($price !== null && $costPerKg !== null) {
         foreach ([$price - 5, $price, $price + 5] as $p) {
@@ -89,29 +91,56 @@ function ff_break_even(array $totals): array {
         'fixed' => round($fixed, 2),
         'variable' => round($variable, 2),
         'breakEvenKg' => $beKg !== null ? round($beKg, 0) : null,
+        'breakEvenNote' => 'التكلفة اللي اتصرفت ÷ سعر الكيلو',
+        'remainingKg' => $beKg !== null ? max(0, (int)round($beKg - $kg)) : null,
         'marginPerKg' => $margin !== null ? round($margin, 2) : null,
         'scenarios' => $scenarios,
         'forTarget' => ['target' => $target, 'price' => $costPerKg !== null ? round($costPerKg + $target / $kg, 1) : null],
     ];
 }
 
-function ff_partner(PDO $pdo, int $farmId, ?array $closed): ?array {
+// فيه شريك ولا لأ إعداد على المزرعة. نصيب الشريك بيتقفل على الدورة لحظة التقفيل،
+// فدورة قفلت من غير شريك ما بتورّثش نصيب لو اتضاف شريك بعدها.
+function ff_partner_setting(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT has_partner FROM farms WHERE id = ?');
+    $st->execute([$farmId]);
+    $has = (int)($st->fetchColumn() ?: 0) === 1;
     $st = $pdo->prepare('SELECT * FROM partners WHERE farm_id = ? ORDER BY id LIMIT 1');
     $st->execute([$farmId]);
-    $p = $st->fetch(PDO::FETCH_ASSOC);
-    if (!$p) return null;
+    $p = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    return [
+        'hasPartner' => $has,
+        'name' => $p['name'] ?? null,
+        'share' => $p ? (float)$p['share_pct'] : 0.0,
+    ];
+}
+
+function ff_partner(PDO $pdo, int $farmId, ?array $closed): ?array {
+    $setting = ff_partner_setting($pdo, $farmId);
+    $st = $pdo->prepare('SELECT * FROM partners WHERE farm_id = ? ORDER BY id LIMIT 1');
+    $st->execute([$farmId]);
+    $p = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    $snapshot = $closed['cycle']['partner_pct'] ?? null;
+    // الدورة قفلت ومعاها نصيب شريك مسجّل: يتحسب بنصيبه وقتها
+    if ($snapshot !== null) {
+        $share = (float)$snapshot;
+        if ($share <= 0) return null;
+    } elseif ($setting['hasPartner'] && $p) {
+        $share = (float)$p['share_pct'];
+    } else {
+        return null;
+    }
     $profit = $closed ? (float)$closed['totals']['profit'] : 0.0;
     $advances = 0.0;
     if ($closed) {
         $st = $pdo->prepare('SELECT COALESCE(SUM(advances),0) AS a FROM settlements WHERE partner_id = ? AND cycle_id = ?');
-        $st->execute([$p['id'], $closed['cycle']['id']]);
+        $st->execute([$p ? $p['id'] : 0, $closed['cycle']['id']]);
         $advances = (float)($st->fetch(PDO::FETCH_ASSOC)['a'] ?? 0);
     }
-    $share = (float)$p['share_pct'];
     $his = round($profit * $share / 100, 2);
     return [
-        'id' => (int)$p['id'],
-        'name' => $p['name'],
+        'id' => $p ? (int)$p['id'] : 0,
+        'name' => $p['name'] ?? ($setting['name'] ?? 'الشريك'),
         'share' => $share,
         'profit' => round($profit, 2),
         'his' => $his,
@@ -157,6 +186,69 @@ function ff_incidents(PDO $pdo, int $farmId): array {
     return $out;
 }
 
+// العمال: اسم ومرتب شهري، وكل دفعة بتتسجل حركة مصروف باسم العامل،
+// فالمدفوع بيتخصم من الدورة زي أي مصروف، والباقي عليه يبان مستحق.
+function ff_workers(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM workers WHERE farm_id = ? ORDER BY active DESC, id');
+    $st->execute([$farmId]);
+    $out = [];
+    $today = new DateTimeImmutable(date('Y-m-d'));
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $w) {
+        $ps = $pdo->prepare("SELECT * FROM entries WHERE worker_id = ? AND kind = 'expense' ORDER BY entry_date DESC, id DESC");
+        $ps->execute([$w['id']]);
+        $payments = [];
+        $paid = 0.0;
+        foreach ($ps->fetchAll(PDO::FETCH_ASSOC) as $p) {
+            $paid += (float)$p['amount'];
+            if (count($payments) < 24) {
+                $payments[] = [
+                    'id' => (int)$p['id'],
+                    'amount' => round((float)$p['amount'], 2),
+                    'date' => $p['entry_date'],
+                    'note' => $p['note'],
+                ];
+            }
+        }
+        // المرتب بيتستحق كل شهر كامل من يوم ما اشتغل
+        $months = 0;
+        if (!empty($w['hired_on'])) {
+            try {
+                $d = new DateTimeImmutable($w['hired_on']);
+                $months = max(0, ($today->format('Y') - $d->format('Y')) * 12 + (int)$today->format('n') - (int)$d->format('n'));
+            } catch (Throwable $e) { $months = 0; }
+        }
+        $salary = (float)$w['salary'];
+        $accrued = round($months * $salary, 2);
+        $out[] = [
+            'id' => (int)$w['id'],
+            'name' => $w['name'],
+            'salary' => round($salary, 2),
+            'hiredOn' => $w['hired_on'],
+            'active' => (int)$w['active'],
+            'months' => $months,
+            'accrued' => $accrued,
+            'paid' => round($paid, 2),
+            'due' => round($accrued - $paid, 2),
+            'payments' => $payments,
+        ];
+    }
+    return $out;
+}
+
+// أنواع السمك بيكتبها هو، مش قايمة ثابتة
+function ff_fish_types(PDO $pdo, int $farmId): array {
+    $defaults = ['بلطي', 'طوبار', 'بوري', 'دنيس', 'لوت (قاروص بحري)', 'قاروص'];
+    $st = $pdo->prepare('SELECT COUNT(*) FROM fish_types WHERE farm_id = ?');
+    $st->execute([$farmId]);
+    if ((int)$st->fetchColumn() === 0) {
+        $ins = $pdo->prepare('INSERT INTO fish_types (farm_id, name, created_at) VALUES (?,?,?)');
+        foreach ($defaults as $n) $ins->execute([$farmId, $n, ff_now()]);
+    }
+    $st = $pdo->prepare('SELECT name FROM fish_types WHERE farm_id = ? ORDER BY id');
+    $st->execute([$farmId]);
+    return $st->fetchAll(PDO::FETCH_COLUMN) ?: $defaults;
+}
+
 // Everything the app needs on top of farm/ponds/cycles/obligations.
 function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
     $machines = ff_machines($pdo, $farmId);
@@ -167,6 +259,8 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'payables' => ff_dues($pdo, $farmId, 'payables'),
         'breakEven' => $closed ? ff_break_even($closed['totals']) : null,
         'partner' => ff_partner($pdo, $farmId, $closed),
+        'partnerSetting' => ff_partner_setting($pdo, $farmId),
+        'workers' => ff_workers($pdo, $farmId),
         'fuelTotals' => [
             'liters' => round(array_sum(array_column($machines, 'liters')), 1),
             'cost' => round(array_sum(array_column($machines, 'cost')), 2),

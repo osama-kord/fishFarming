@@ -103,6 +103,7 @@ export const NOUN = {
   motor: { one: 'موتور', two: 'موتورين', few: 'موتيرات', many: 'موتور' },
   cycle: { one: 'دورة', two: 'دورتين', few: 'دورات', many: 'دورة' },
   incident: { one: 'حادثة', two: 'حادثتين', few: 'حوادث', many: 'حادثة' },
+  worker: { one: 'عامل', two: 'عاملين', few: 'عمال', many: 'عامل' },
 }
 
 // One rule for every due date in the app. Negative days = late, 0-14 = soon, else on time.

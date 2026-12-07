@@ -1,7 +1,7 @@
 // The one entry form. Every screen opens it with a kind and gets the same fields,
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
-import { addEntry, updateEntry } from './api'
+import { addEntry, updateEntry, addFishType } from './api'
 import { today, arDate } from './format'
 
 const EXPENSE_CATS = ['سولار', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
@@ -83,23 +83,59 @@ const SPECS = {
   },
   sale: {
     title: 'سجّل بيع',
+    fields: (o = {}) => {
+      const types = o.fishTypes && o.fishTypes.length ? o.fishTypes : ['بلطي']
+      const workers = o.workers || []
+      return [
+        { name: 'fish_type', label: 'نوع السمك', type: 'select', options: types, defaultValue: types[0] },
+        { name: 'new_type', label: 'نوع تاني مش في القايمة؟ اكتبه هنا', placeholder: 'مثال: خناين' },
+        { name: 'kg', label: 'الكمية (كجم)', type: 'number', required: true },
+        { name: 'unit_price', label: 'سعر الكيلو (جنيه)', type: 'number', required: true },
+        { name: 'paid', label: 'الدفع', type: 'select', options: [{ value: 'cash', label: 'نقدي' }, { value: 'credit', label: 'آجل' }], defaultValue: 'cash' },
+        { name: 'who', label: 'اسم المشتري (لو آجل)', placeholder: 'تاجر السوق' },
+        { name: 'worker_id', label: 'مين اللي باع؟', type: 'select', options: [{ value: '', label: 'من غير عامل' }, ...workers.map((w) => ({ value: String(w.id), label: w.name }))], defaultValue: '' },
+        { name: 'worker_pct', label: 'نصيب العامل من البيعة (%)', type: 'number', placeholder: 'مثال 10', hint: 'البيع بيفضل بمبلغه، والنصيب بيتحسب مصروف على الدورة' },
+        { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+      ]
+    },
+    build: (v) => {
+      const total = Math.round(+v.kg * +v.unit_price * 100) / 100
+      const type = (v.new_type || '').trim() || v.fish_type
+      return {
+        kind: 'sale', category: type, title: `بيع ${type}`,
+        amount: total,
+        kg: +v.kg, unit_price: +v.unit_price,
+        credit: v.paid === 'credit' ? 1 : 0, party: v.who || null,
+        worker_id: v.worker_id ? Number(v.worker_id) : null,
+        worker_pct: v.worker_id && +v.worker_pct > 0 ? Math.min(100, +v.worker_pct) : null,
+        entry_date: v.entry_date,
+      }
+    },
+    confirm: (v) => `البيع بـ ${Math.round(+v.kg * +v.unit_price).toLocaleString('en-US')} جنيه`,
+    liveTotal: (v) => {
+      if (!(+v.kg > 0 && +v.unit_price > 0)) return ''
+      const total = Math.round(+v.kg * +v.unit_price)
+      const pct = v.worker_id && +v.worker_pct > 0 ? Math.min(100, +v.worker_pct) : 0
+      const head = `${(+v.kg).toLocaleString('en-US')} كجم × ${(+v.unit_price).toLocaleString('en-US')} = ${total.toLocaleString('en-US')} جنيه`
+      if (!pct) return head
+      const share = Math.round(total * pct / 100)
+      return `${head} · العامل ${share.toLocaleString('en-US')} · يفضّل لك ${(total - share).toLocaleString('en-US')}`
+    },
+  },
+  custom: {
+    title: 'سجّل أي حاجة',
+    description: 'اكتب اللي حصل بكلامك، والمبلغ لو فيه فلوس بتتحسب على الدورة.',
     fields: () => [
-      { name: 'kg', label: 'الكمية (كجم)', type: 'number', required: true },
-      { name: 'unit_price', label: 'سعر الكيلو (جنيه)', type: 'number', required: true },
-      { name: 'paid', label: 'الدفع', type: 'select', options: [{ value: 'cash', label: 'نقدي' }, { value: 'credit', label: 'آجل' }], defaultValue: 'cash' },
-      { name: 'who', label: 'اسم المشتري (لو آجل)', placeholder: 'تاجر السوق' },
+      { name: 'title', label: 'اسم الحاجة', required: true, placeholder: 'مثال: تصليح سور الحوض' },
+      { name: 'note', label: 'اللي حصل', placeholder: 'اكتب التفاصيل اللي تحب تفتكرها بعدين' },
+      { name: 'amount', label: 'المبلغ (جنيه) لو فيه', type: 'number', hint: 'سيبه فاضي لو الحكاية مفيهاش فلوس' },
       { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
     ],
     build: (v) => ({
-      kind: 'sale', category: 'بيع', title: 'بيع',
-      amount: Math.round(+v.kg * +v.unit_price * 100) / 100,
-      kg: +v.kg, unit_price: +v.unit_price,
-      credit: v.paid === 'credit' ? 1 : 0, who: v.who, entry_date: v.entry_date,
+      kind: 'custom', category: (v.title || '').trim(), title: (v.title || '').trim(),
+      amount: v.amount ? +v.amount : 0, note: v.note || null, entry_date: v.entry_date,
     }),
-    confirm: (v) => `البيع بـ ${Math.round(+v.kg * +v.unit_price).toLocaleString('en-US')} جنيه`,
-    liveTotal: (v) => (+v.kg > 0 && +v.unit_price > 0)
-      ? `${(+v.kg).toLocaleString('en-US')} كجم × ${(+v.unit_price).toLocaleString('en-US')} = ${Math.round(+v.kg * +v.unit_price).toLocaleString('en-US')} جنيه`
-      : '',
+    confirm: (v) => (v.amount ? `${v.title} بـ ${(+v.amount).toLocaleString('en-US')} جنيه` : v.title),
   },
   loss: {
     title: 'سجّل كارثة',
@@ -127,18 +163,22 @@ const SPECS = {
   },
 }
 
-export async function openEntrySheet({ kind, cycleId, onSaved, initial }) {
+export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers, fishTypes }) {
   const spec = SPECS[kind]
   if (!spec || !cycleId) { showToast('اختار الدورة الأول', 'error'); return null }
   const res = await openSheet({
     title: spec.title,
-    description: 'الأرقام تقديرية مقبولة، تقدر تعدّلها بعدين.',
-    fields: spec.fields().map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
+    description: spec.description || 'الأرقام تقديرية مقبولة، تقدر تعدّلها بعدين.',
+    fields: spec.fields({ workers, fishTypes }).map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
     submitLabel: 'احفظ',
     liveTotal: spec.liveTotal,
     onSubmit: async (values) => {
       const payload = { ...spec.build(values), cycle_id: cycleId }
-      if (!(payload.amount > 0)) throw Object.assign(new Error('المبلغ لازم يكون أكبر من صفر'), { fieldErrors: { amount: 'اكتب مبلغ أكبر من صفر' } })
+      // السجل الحر ممكن يكون حكاية من غير فلوس، وغيره لازم يكون فيه مبلغ
+      if (payload.kind !== 'custom' && !(payload.amount > 0)) throw Object.assign(new Error('المبلغ لازم يكون أكبر من صفر'), { fieldErrors: { amount: 'اكتب مبلغ أكبر من صفر' } })
+      if (payload.kind === 'sale' && values.new_type && values.new_type.trim()) {
+        try { await addFishType(values.new_type.trim()) } catch { /* النوع هيتسجل مع البيعة على أي حال */ }
+      }
       await addEntry(payload)
       return payload
     },

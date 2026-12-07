@@ -24,7 +24,7 @@ export default function CycleClose({ onTab } = {}) {
     )
   }
   const costShare = closed.avgPrice > 0 ? Math.round((closed.costPerKg / closed.avgPrice) * 100) : null
-  const partnerShare = Number(d.partner?.share ?? 50)
+  const partnerShare = Number(d.partner?.share ?? 0)
   const hisCut = Math.round((closed.profit * partnerShare) / 100)
   const myCut = closed.profit - hisCut
   const entryCount = Number(closed.entryCount || 0)
@@ -110,13 +110,17 @@ export default function CycleClose({ onTab } = {}) {
           ['التكلفة الكلية', closed.cost, 'جنيه'],
           ['المبيعات', closed.revenue, 'جنيه'],
           ['كيلو خرج للبيع', closed.kgSold, 'كجم'],
-          ['علف لكل كيلو سمك', closed.fcr, 'كجم'],
+          ['علف لكل كيلو نمو', closed.fcr, 'كجم'],
         ].map(([l, v, u]) => (
           <Card key={l} className="p-3.5">
             <div className="text-[11.5px] font-semibold text-ink-3">{l}</div>
             <div className="mt-0.5 text-[19px] font-extrabold"><Money value={v} currency={u} /></div>
           </Card>
         ))}
+      </div>
+      <div className="mt-2 px-5 text-[11px] font-semibold leading-5 text-ink-3">
+        علف لكل كيلو نمو = العلف مقسوم على النمو: <Num>{money(closed.kgSold)}</Num> كجم اتباعوا + اللي في الحوض ناقص وزن الإصبعية وقت التسكين
+        {closed.gainKg ? <> = <Num>{money(closed.gainKg)}</Num> كجم نمو</> : null}.
       </div>
 
       {/* where the money went */}
@@ -150,20 +154,22 @@ export default function CycleClose({ onTab } = {}) {
           <div className="flex items-center gap-2.5">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-sky-soft text-sky"><Icon name="user" size={17} /></div>
             <div className="min-w-0">
-              <p className="text-[13.5px] font-extrabold">حساب الشريك</p>
-              <p className="text-[11px] font-semibold text-ink-3">بالنص من الربح بعد خصم كل المصاريف</p>
+              <p className="text-[13.5px] font-extrabold">{partnerShare > 0 ? 'حساب الشريك' : 'الربح كله لك'}</p>
+              <p className="text-[11px] font-semibold text-ink-3">{partnerShare > 0 ? 'بعد خصم كل المصاريف' : 'مفيش شريك على المزرعة'}</p>
             </div>
-            <Pill tone="sky"><Num>50%</Num> / <Num>50%</Num></Pill>
+            {partnerShare > 0 ? <Pill tone="sky"><Num>{100 - partnerShare}%</Num> / <Num>{partnerShare}%</Num></Pill> : null}
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-2 pt-3">
             <div>
               <div className="text-[11px] font-semibold text-ink-3">نصيبك</div>
               <div className="text-[17px] font-extrabold text-green"><Money value={myCut} /></div>
             </div>
-            <div className="border-s border-line-2 ps-3">
-              <div className="text-[11px] font-semibold text-ink-3">نصيب الشريك</div>
-              <div className="text-[17px] font-extrabold"><Money value={hisCut} /></div>
-            </div>
+            {partnerShare > 0 ? (
+              <div className="border-s border-line-2 ps-3">
+                <div className="text-[11px] font-semibold text-ink-3">نصيب الشريك</div>
+                <div className="text-[17px] font-extrabold"><Money value={hisCut} /></div>
+              </div>
+            ) : null}
           </div>
         </Card>
       </div>

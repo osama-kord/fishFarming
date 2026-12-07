@@ -181,7 +181,7 @@ export function SheetHost() {
         style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <h3 className="text-[17px] font-extrabold">{spec.title}</h3>
-        {spec.description ? <p className="mt-1.5 text-[13px] font-semibold leading-6 text-ink-2">{spec.description}</p> : null}
+        {spec.description ? <p className="mt-1.5 whitespace-pre-line text-[13px] font-semibold leading-6 text-ink-2">{spec.description}</p> : null}
         {(spec.fields || []).length ? (
           <div className="mt-4 grid gap-3">
             {spec.fields.map((f) => (
@@ -251,7 +251,7 @@ export function LoadState({ error, onRetry }) {
       <Card className="p-4 text-center">
         <div className="mx-auto grid h-10 w-10 place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="alert" size={18} /></div>
         <p className="mt-2 text-[13.5px] font-extrabold">مش عارف أجيب بيانات المزرعة</p>
-        <p className="mt-1 text-[11.5px] font-semibold leading-5 text-ink-3">اتأكد من الاتصال بالنت وجرّب تاني.</p>
+        <p className="mt-1 text-[11.5px] font-semibold leading-5 text-ink-3">حصلت مشكلة في الاتصال بالسيرفر. جرّب تاني بعد لحظة.</p>
         <button type="button" onClick={onRetry}
           className="mt-3 min-h-10 rounded-xl bg-deep px-4 text-[12.5px] font-extrabold text-white">جرّب تاني</button>
       </Card>

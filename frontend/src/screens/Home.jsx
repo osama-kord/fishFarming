@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
-import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct } from '../lib/format'
-import { activeCycleId, bootstrap } from '../lib/api'
+import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct, today } from '../lib/format'
+import { activeCycleId, bootstrap, updateCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
@@ -14,6 +14,7 @@ const QUICK = [
   { key: 'stock', label: 'تسكين', icon: 'download' },
   { key: 'loss', label: 'نافق', icon: 'alert' },
   { key: 'sample', label: 'عينة وزن', icon: 'scale' },
+  { key: 'custom', label: 'سجل حر', icon: 'log' },
 ]
 
 // A date the farm cares about, said the way a farmer says it.
@@ -53,21 +54,26 @@ export default function Home({ onOpen }) {
   const hasCycle = Boolean(closed || running)
 
   const quick = async (q) => {
-    const labels = { sale: 'تسجيل بيع سمك', feed: 'تسجيل علف', expense: 'تسجيل مصروف', stock: 'تسكين إصبعية', loss: 'تسجيل نافق', sample: 'عينة وزن' }
+    const cycleId = activeCycleId(d)
     if (q.key !== 'sample') {
-      const r = await openEntrySheet({ kind: q.key, cycleId: activeCycleId(d) })
+      const r = await openEntrySheet({ kind: q.key, cycleId, workers: d.workers, fishTypes: d.fishTypes })
       if (r) { const fresh = await bootstrap(); setD(fresh) }
       return r
     }
+    // عينة الوزن بتتحفظ على الدورة نفسها: متوسط الوزن هو اللي بيحرك كيلو الحوض وتكلفة الكيلو
+    const runningCycle = (d.cycles || []).find((c) => c?.cycle?.status === 'running')?.cycle
+    if (!runningCycle) { showToast('مفيش دورة شغالة تتسجل عليها العينة', 'error'); return null }
     const r = await openSheet({
-      title: labels[q.key],
-      description: 'بتتسجّل على الدورة الشغالة',
-      submitLabel: 'سجّل',
-      fields: q.key === 'expense' ? [{ name: 'title', label: 'البيان', required: true }, { name: 'amount', label: 'المبلغ', type: 'number', required: true, hint: 'جنيه' }]
-        : q.key === 'sample' ? [{ name: 'weight', label: 'وزن السمكة', type: 'number', required: true, hint: 'جرام' }]
-        : [{ name: 'qty', label: q.key === 'loss' || q.key === 'stock' ? 'العدد' : 'الكمية', type: 'number', required: true, hint: q.key === 'loss' || q.key === 'stock' ? 'سمكة' : 'كجم' },
-           { name: 'price', label: 'السعر', type: 'number', hint: 'جنيه' }],
-      onSubmit: async (v) => { showToast('اتسجّلت العينة'); return v },
+      title: 'عينة وزن',
+      description: `بتتسجل على ${runningCycle.name}، وبتحدّث متوسط الوزن وكيلو الحوض.`,
+      submitLabel: 'احفظ',
+      fields: [{ name: 'weight', label: 'وزن السمكة', type: 'number', required: true, hint: 'جرام' }],
+      onSubmit: async (v) => {
+        await updateCycle(runningCycle.id, { last_sample_weight_g: +v.weight, last_sample_date: today() })
+        showToast('اتسجلت العينة، ومتوسط الوزن اتحدّث')
+        const fresh = await bootstrap(); setD(fresh)
+        return v
+      },
     })
     return r
   }

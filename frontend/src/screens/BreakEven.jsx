@@ -39,10 +39,14 @@ export default function BreakEven() {
           <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
             أي كيلو بتبيعه تحت الرقم ده بيخصم من ربحك، وفوقه بيضيف.
           </p>
+          <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+            والكيلو اللي يغطي المصروف = التكلفة الكلية <Num>{money(b.cost)}</Num> ÷ سعر الكيلو، مش نسبة من كل كيلو.
+          </p>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-2 pt-3">
             <div>
-              <div className="text-[11px] font-semibold text-ink-3">الكيلو اللي لازم تبيعه</div>
+              <div className="text-[11px] font-semibold text-ink-3">الكيلو اللي يغطي اللي صرفته</div>
               <div className="text-[16px] font-extrabold"><Money value={b.breakEvenKg} currency="كجم" /></div>
+              {b.remainingKg ? <div className="text-[10.5px] font-semibold text-ink-3">فاضل <Num>{money(b.remainingKg)}</Num> كجم</div> : null}
             </div>
             <div className="border-s border-line-2 ps-3">
               <div className="text-[11px] font-semibold text-ink-3">بسعر النهاردة</div>

@@ -171,6 +171,21 @@ function ff_migrate(PDO $pdo, string $driver): void {
             share_pct REAL NOT NULL DEFAULT 50,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS workers (
+            id $id,
+            farm_id INT NOT NULL,
+            name VARCHAR(120) NOT NULL,
+            salary REAL NOT NULL DEFAULT 0,
+            hired_on VARCHAR(10),
+            active INT NOT NULL DEFAULT 1,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS fish_types (
+            id $id,
+            farm_id INT NOT NULL,
+            name VARCHAR(60) NOT NULL,
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS settlements (
             id $id,
             cycle_id INT NOT NULL,
@@ -182,9 +197,17 @@ function ff_migrate(PDO $pdo, string $driver): void {
     ];
     foreach ($tables as $sql) $pdo->exec($sql . $tail);
     // حقول النقلة اتضافت بعد أول تركيب، فبنتأكد إنها موجودة على أي قاعدة قديمة
-    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)', 'qty REAL', 'sack_kg REAL'] as $col) {
+    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)', 'qty REAL', 'sack_kg REAL', 'worker_id INT', 'worker_pct REAL'] as $col) {
         try { $pdo->exec("ALTER TABLE entries ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
+    // فيه شريك ولا لأ: إعداد على المزرعة، ولحظة التقفيل بتتحفظ على الدورة نفسها
+    // عشان دورة قفلت من غير شريك ما تورّثش نصيب شريك لو اتضاف بعدين
+    foreach (['has_partner INT NOT NULL DEFAULT 1'] as $col) {
+        try { $pdo->exec("ALTER TABLE farms ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    }
+    try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // متوسط وزن الإصبعية وقت التسكين، عشان معامل التحويل يحسب النمو مش البيع بس
+    try { $pdo->exec('ALTER TABLE cycles ADD COLUMN stocked_avg_g REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     if ($driver === 'mysql') {
         // Existing tables made before the collation was pinned get converted once.
         $st = $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_COLLATION NOT LIKE 'utf8mb4%'");

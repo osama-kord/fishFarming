@@ -2,18 +2,45 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one } from '../lib/format'
-import { bootstrap, addSettlement, reportUrl } from '../lib/api'
+import { bootstrap, addSettlement, reportUrl, setPartnerSetting } from '../lib/api'
 import { useData } from '../lib/useData'
 
 export default function Partner() {
   const { d, error, reload, setD } = useData()
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const p = d.partner
+  const setting = d.partnerSetting || { hasPartner: true, share: 50, name: null }
+
+  // الإعداد: فيه شريك ولا لأ. لما مفيش شريك، الشاشة دي ما بتظهرش أصلاً.
+  const openSetting = async () => {
+    const r = await openSheet({
+      title: 'إعداد الشريك',
+      description: 'لو مفيش شريك، الربح كله ليك والنظام ما يقسمش حاجة.',
+      fields: [
+        { name: 'has_partner', label: 'المزرعة مع شريك؟', type: 'select', options: [{ value: '1', label: 'فيه شريك' }, { value: '0', label: 'مفيش شريك' }], defaultValue: setting.hasPartner ? '1' : '0' },
+        { name: 'name', label: 'اسم الشريك', defaultValue: setting.name || '', placeholder: 'اسم الشريك' },
+        { name: 'share', label: 'نصيبه من الربح (%)', type: 'number', defaultValue: String(setting.share ?? 50), hint: 'الباقي ليك' },
+      ],
+      submitLabel: 'احفظ',
+      onSubmit: async (v) => {
+        await setPartnerSetting({ has_partner: v.has_partner === '1', name: v.name, share: +v.share || 0 })
+        return v
+      },
+    })
+    if (r) { showToast('اتحفظ الإعداد'); const fresh = await bootstrap(); setD(fresh) }
+  }
+
   if (!p) {
     return (
       <div>
         <SectionHead title="حساب الشريك" />
-        <EmptyState icon="user" title="مفيش شريك مسجّل" line="لو المزرعة مع شريك، سجّل نسبته عشان الحساب يطلع لوحده." action="أضف شريك" />
+        <EmptyState icon="handshake" title={setting.hasPartner ? 'مفيش شريك مسجّل' : 'مفيش شريك على المزرعة'} line="الربح كله ليك. لو دخل شريك، حدّد نسبته والحساب يطلع لوحده." action="حدّد الشريك" onAction={openSetting} />
+        <div className="mt-3 px-5">
+          <button type="button" onClick={openSetting}
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-bold text-ink-2">
+            <Icon name="handshake" size={16} /> إعداد الشريك
+          </button>
+        </div>
       </div>
     )
   }
@@ -83,6 +110,10 @@ export default function Partner() {
         <button type="button" onClick={addAdvance}
           className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
           <Icon name="plus" size={16} className="text-gold" /> سجّل مسحوبات
+        </button>
+        <button type="button" onClick={openSetting}
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-bold text-ink-2">
+          <Icon name="handshake" size={16} /> إعداد الشريك
         </button>
         <a href={reportUrl('partner', 'csv')} download
           className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-bold text-ink-2">
