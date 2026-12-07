@@ -5,7 +5,7 @@ import { Num, Money, money, one, Counted, NOUN, arDate, today, DateText } from '
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
-import { deleteSample } from '../lib/api'
+import { deleteSample, addWater, deleteWater } from '../lib/api'
 
 export default function Pond({ pondId, onTab }) {
   const { d, error, reload, setD } = useData()
@@ -81,6 +81,85 @@ export default function Pond({ pondId, onTab }) {
                   <div className="text-[15px] font-extrabold"><Num>{one(live.totals.costPerKg)}</Num></div>
                 </div>
               </div>
+            </Card>
+          </div>
+          <SectionHead title="قراءات المية" note={(d.water || []).filter((w) => w.pondId === pond?.id).length ? `${(d.water || []).filter((w) => w.pondId === pond?.id).length} قراية` : 'مفيش قراءات'} />
+          <div className="px-5">
+            <Card className="p-3.5">
+              {(() => {
+                const rows = (d.water || []).filter((w) => w.pondId === pond?.id)
+                const last = rows[0]
+                const ranges = d.waterRanges || {}
+                return (
+                  <>
+                    {last ? (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11.5px] font-semibold text-ink-3">آخر قراية <DateText>{arDate(last.date)}</DateText></span>
+                          {last.flags && last.flags.length ? <Pill tone="clay">{last.flags.length} برا المعدل</Pill> : <Pill tone="green">في المعدل</Pill>}
+                        </div>
+                        <div className="mt-2 grid grid-cols-4 gap-1.5">
+                          {[['الأكسجين', last.do, ranges.do_mg?.unit], ['الحرارة', last.temp, '°م'], ['pH', last.ph, ''], ['أمونيا', last.ammonia, '']].map(([l, v, u]) => {
+                            const bad = (last.flags || []).some((f) => f.label === l)
+                            return (
+                              <div key={l} className={`rounded-xl px-1.5 py-1.5 text-center ${bad ? 'bg-clay-soft' : 'bg-paper-2'}`}>
+                                <div className="text-[10px] font-semibold text-ink-3">{l}</div>
+                                <div className={`text-[13px] font-extrabold ${bad ? 'text-clay' : ''}`}>{v === null ? '—' : <Num>{v}</Num>}{u ? <span className="text-[9px] font-semibold opacity-70"> {u}</span> : null}</div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        {last.flags && last.flags.length ? (
+                          <p className="mt-2 text-[11px] font-bold leading-5 text-clay">
+                            {last.flags.map((f) => `${f.label} ${f.side === 'low' ? 'أقل من' : 'أعلى من'} ${f.limit}`).join(' · ')}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                        الأكسجين والحرارة والقلوية والأمونيا — دي اللي بتسبق النافق، وسجّلها كل يوم.
+                      </p>
+                    )}
+                    <div className="mt-2 flex items-center gap-2">
+                      <button type="button"
+                        onClick={async () => {
+                          const r = await openSheet({
+                            title: 'قراية مية',
+                            description: 'اكتب اللي عندك، وسيب الباقي فاضي.',
+                            submitLabel: 'احفظ',
+                            fields: [
+                              { name: 'do_mg', label: 'الأكسجين (ملجم/لتر)', type: 'number', hint: 'المعدل 4 وأعلى' },
+                              { name: 'temp_c', label: 'حرارة المية (°م)', type: 'number', hint: 'المعدل 20 إلى 32' },
+                              { name: 'ph', label: 'القلوية pH', type: 'number', hint: 'المعدل 6.5 إلى 9' },
+                              { name: 'ammonia', label: 'الأمونيا (ملجم/لتر)', type: 'number', hint: 'المعدل أقل من 0.5' },
+                              { name: 'water_change_pct', label: 'تغيير المية (%)', type: 'number' },
+                              { name: 'aerator_hours', label: 'ساعات الهوا', type: 'number' },
+                              { name: 'reading_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+                            ],
+                            onSubmit: async (v) => {
+                              await addWater({ pond_id: pond?.id, do_mg: v.do_mg || null, temp_c: v.temp_c || null, ph: v.ph || null, ammonia: v.ammonia || null, water_change_pct: v.water_change_pct || null, aerator_hours: v.aerator_hours || null, reading_date: v.reading_date || today() })
+                              return v
+                            },
+                          })
+                          if (r) { showToast('اتسجلت القراية'); const fresh = await bootstrap(); setD(fresh) }
+                        }}
+                        className="min-h-10 flex-1 rounded-xl bg-deep text-[12px] font-extrabold text-white">
+                        سجّل قراية
+                      </button>
+                      {rows.length ? (
+                        <button type="button"
+                          onClick={async () => {
+                            if (!(await askConfirm(`هنشيل قراية ${arDate(last.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
+                            try { await deleteWater(last.id); showToast('اتمسحت القراية'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+                          }}
+                          className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">
+                          امسح الأخيرة
+                        </button>
+                      ) : null}
+                    </div>
+                  </>
+                )
+              })()}
             </Card>
           </div>
           <SectionHead title="عينات الوزن" note={(live.samples || []).length ? `${(live.samples || []).length} عينة` : 'مفيش عينات لسه'} />
