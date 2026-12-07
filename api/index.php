@@ -144,15 +144,21 @@ if ($r === 'entries' && $method === 'POST') {
     if ($amount <= 0 && !($kind === 'feed' && isset($b['kg']) && (float)$b['kg'] > 0)) {
         ff_fail('المبلغ لازم يكون أكبر من صفر');
     }
-    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, party, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    // الشكارة: الكيلو بيتحسب من وزن الشكارة اللي اختاره، والوزن بيتحفظ مع الحركة
+    $unit = isset($b['unit']) ? (string)$b['unit'] : null;
+    $qty = isset($b['qty']) ? (float)$b['qty'] : null;
+    $sackKg = isset($b['sack_kg']) && (float)$b['sack_kg'] > 0 ? (float)$b['sack_kg'] : null;
+    $kg = isset($b['kg']) ? (float)$b['kg'] : null;
+    if ($unit === 'شكارة' && $qty && $sackKg) $kg = round($qty * $sackKg, 2);
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
-            $amount, isset($b['kg']) ? (float)$b['kg'] : null,
+            $amount, $kg,
             isset($b['unit_price']) ? (float)$b['unit_price'] : null,
             isset($b['fish_count']) ? (int)$b['fish_count'] : null,
             !empty($b['credit']) ? 1 : 0,
             isset($b['transport']) ? (float)$b['transport'] : 0,
-            isset($b['unit']) ? (string)$b['unit'] : null,
+            $unit, $qty, $sackKg,
             isset($b['party']) && $b['party'] !== '' ? (string)$b['party'] : null,
             $b['note'] ?? null,
             (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),

@@ -81,6 +81,8 @@ function ff_migrate(PDO $pdo, string $driver): void {
             credit INT NOT NULL DEFAULT 0,
             transport REAL,
             unit VARCHAR(16),
+            qty REAL,
+            sack_kg REAL,
             party VARCHAR(80),
             note TEXT,
             entry_date VARCHAR(10) NOT NULL,
@@ -180,7 +182,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
     ];
     foreach ($tables as $sql) $pdo->exec($sql . $tail);
     // حقول النقلة اتضافت بعد أول تركيب، فبنتأكد إنها موجودة على أي قاعدة قديمة
-    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)'] as $col) {
+    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)', 'qty REAL', 'sack_kg REAL'] as $col) {
         try { $pdo->exec("ALTER TABLE entries ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
     if ($driver === 'mysql') {

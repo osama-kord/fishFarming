@@ -54,7 +54,9 @@ export default function Log() {
                   <p className="text-[11px] font-semibold text-ink-3">
                     {e.pondName ? `${e.pondName} · ` : ''}
                     <DateText>{arDate(e.date)}</DateText>
-                    {e.kg ? <> · <Num>{money(e.kg)}</Num> {unitFor(e)}</> : null}
+                    {e.unit === 'شكارة' && e.qty && e.sackKg
+                      ? <> · <Num>{money(e.qty)}</Num> شكارة × <Num>{money(e.sackKg)}</Num> = <Num>{money(e.kg)}</Num> كجم</>
+                      : (e.kg ? <> · <Num>{money(e.kg)}</Num> {unitFor(e)}</> : null)}
                     {e.unit_price ? <> × <Num>{money(e.unit_price)}</Num></> : null}
                     {e.credit ? ' · آجل' : ''}
                   </p>

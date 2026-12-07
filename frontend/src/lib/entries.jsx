@@ -12,10 +12,30 @@ const SPECS = {
     title: 'سجّل علف النهاردة',
     description: 'كمية العلف بس. فلوس العلف بتتسجل مرة واحدة في النقلة، عشان ما تتعدّش مرتين.',
     fields: () => [
-      { name: 'kg', label: 'الكمية (كجم)', type: 'number', required: true, hint: 'لو مش متأكد، اكتب أقرب رقم' },
+      { name: 'feed_type', label: 'نوع العلف', type: 'select', options: ['علف', 'سبلة'], defaultValue: 'علف' },
+      { name: 'qty', label: 'الكمية', type: 'number', required: true, hint: 'عدد الشكاير لو الوحدة شكارة، أو كجم' },
+      { name: 'unit', label: 'الوحدة', type: 'select', options: ['كجم', 'شكارة'], defaultValue: 'كجم' },
+      { name: 'sack_kg', label: 'وزن الشكارة (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25', hint: 'بيتستخدم لما الوحدة شكارة' },
+      { name: 'sack_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20' },
       { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
     ],
-    build: (v) => ({ kind: 'feed', category: 'علف', title: `علف ${v.kg} كجم`, amount: 0, kg: +v.kg, entry_date: v.entry_date }),
+    liveTotal: (v) => {
+      if (!v.qty) return null
+      if (v.unit !== 'شكارة') return `${v.qty} كجم`
+      const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
+      if (!w) return null
+      return `${v.qty} شكارة × ${w} كجم = ${Math.round(Number(v.qty) * w * 100) / 100} كجم`
+    },
+    build: (v) => {
+      const w = v.unit === 'شكارة' ? (v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)) : null
+      const kg = v.unit === 'شكارة' ? Math.round(Number(v.qty) * (w || 0) * 100) / 100 : Number(v.qty)
+      return {
+        kind: 'feed', category: v.feed_type,
+        title: `${v.feed_type} ${v.unit === 'شكارة' ? v.qty + ' شكارة' : kg + ' كجم'}`,
+        amount: 0, kg, qty: Number(v.qty), unit: v.unit, sack_kg: w,
+        entry_date: v.entry_date,
+      }
+    },
   },
   delivery: {
     title: 'سجّل نقلة',
@@ -23,24 +43,33 @@ const SPECS = {
       { name: 'what', label: 'جبت إيه؟', required: true, placeholder: 'سبلة، علف، إصبعية' },
       { name: 'qty', label: 'الكمية', type: 'number', required: true, placeholder: 'مثال 1000' },
       { name: 'unit', label: 'الوحدة', type: 'select', options: ['كجم', 'شكارة', 'طن', 'عدد'], defaultValue: 'كجم' },
+      { name: 'sack_kg', label: 'وزن الشكارة (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25', hint: 'بيتستخدم لما الوحدة شكارة' },
+      { name: 'sack_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20' },
       { name: 'amount', label: 'سعر البضاعة (جنيه)', type: 'number', required: true },
       { name: 'transport', label: 'تكلفة النقلة (جنيه)', type: 'number', hint: 'المواصلات لوحدها، غير سعر البضاعة' },
       { name: 'party', label: 'من عند مين (اختياري)', placeholder: 'اسم التاجر أو المورد' },
       { name: 'paid', label: 'الدفع', type: 'select', options: [{ value: 'cash', label: 'مدفوع' }, { value: 'credit', label: 'عليه' }], defaultValue: 'cash' },
       { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
     ],
-    build: (v) => ({
-      kind: 'delivery',
-      category: v.what,
-      title: `${v.what} ${v.qty} ${v.unit}`,
-      amount: +v.amount,
-      kg: v.unit === 'كجم' ? +v.qty : null,
-      transport: v.transport ? +v.transport : 0,
-      unit: v.unit,
-      party: v.party || null,
-      credit: v.paid === 'credit',
-      entry_date: v.entry_date,
-    }),
+    liveTotal: (v) => {
+      if (v.unit !== 'شكارة' || !v.qty) return null
+      const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
+      if (!w) return null
+      return `${v.qty} شكارة × ${w} كجم = ${Math.round(Number(v.qty) * w * 100) / 100} كجم`
+    },
+    build: (v) => {
+      const w = v.unit === 'شكارة' ? (v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)) : null
+      const kg = v.unit === 'شكارة' ? Math.round(Number(v.qty) * (w || 0) * 100) / 100 : (v.unit === 'كجم' ? Number(v.qty) : null)
+      return {
+        kind: 'delivery', category: v.what,
+        title: `${v.what} ${v.qty} ${v.unit}`,
+        amount: +v.amount, kg,
+        transport: v.transport ? +v.transport : 0,
+        unit: v.unit, qty: Number(v.qty), sack_kg: w,
+        party: v.party || null, credit: v.paid === 'credit',
+        entry_date: v.entry_date,
+      }
+    },
   },
   expense: {
     title: 'سجّل مصروف',
