@@ -18,7 +18,8 @@ function ff_body(): array {
     $raw = file_get_contents('php://input');
     if ($raw === '' || $raw === false) return [];
     $data = json_decode($raw, true);
-    return is_array($data) ? $data : [];
+    if (!is_array($data)) ff_fail('البيانات مش مقروءة، جرّب تاني', 400);
+    return $data;
 }
 
 function ff_token_from_request(): ?string {

@@ -15,6 +15,7 @@ import Pond from './screens/Pond'
 import Login from './screens/Login'
 import { MOCK, onUnauthorized } from './lib/api'
 import { showToast, ToastHost } from './components/ui'
+import ErrorBoundary from './components/ErrorBoundary'
 
 const SCREENS = {
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
@@ -34,9 +35,11 @@ export default function App() {
   const baseTab = pondMatch ? 'ponds' : tab
   return (
     <AppShell tab={baseTab} onTab={setTab}>
-      {pondMatch
-        ? <Pond pondId={Number(pondMatch[1])} onTab={setTab} />
-        : <Screen onOpen={() => setTab('close')} onTab={setTab} />}
+      <ErrorBoundary key={tab}>
+        {pondMatch
+          ? <Pond pondId={Number(pondMatch[1])} onTab={setTab} />
+          : <Screen onOpen={() => setTab('close')} onTab={setTab} />}
+      </ErrorBoundary>
     </AppShell>
   )
 }

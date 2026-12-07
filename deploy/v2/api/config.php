@@ -11,5 +11,6 @@ return [
     'port'     => getenv('FF_DB_PORT') ?: '3306',
     'admin_user' => getenv('FF_ADMIN_USER') ?: 'admin',
     'admin_pass' => getenv('FF_ADMIN_PASS') ?: 'demo1234',
+    'install_key' => getenv('FF_INSTALL_KEY') ?: '',
     'allowed_origin' => getenv('FF_CORS_ORIGIN') ?: '',
 ];

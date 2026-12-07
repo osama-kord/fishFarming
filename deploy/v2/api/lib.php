@@ -1,0 +1,106 @@
+<?php
+require_once __DIR__ . '/db.php';
+
+function ff_now(): string { return gmdate('c'); }
+
+function ff_json($data, int $code = 200): void {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function ff_fail(string $message, int $code = 400): void {
+    ff_json(['error' => $message], $code);
+}
+
+function ff_body(): array {
+    $raw = file_get_contents('php://input');
+    if ($raw === '' || $raw === false) return [];
+    $data = json_decode($raw, true);
+    if (!is_array($data)) ff_fail('البيانات مش مقروءة، جرّب تاني', 400);
+    return $data;
+}
+
+function ff_token_from_request(): ?string {
+    $h = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (stripos($h, 'Bearer ') === 0) return trim(substr($h, 7));
+    return $_COOKIE['ff_token'] ?? null;
+}
+
+function ff_current_user(): ?array {
+    $token = ff_token_from_request();
+    if (!$token) return null;
+    $pdo = ff_db();
+    $st = $pdo->prepare('SELECT u.id, u.username, u.display_name, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?');
+    $st->execute([$token, ff_now()]);
+    $u = $st->fetch(PDO::FETCH_ASSOC);
+    return $u ?: null;
+}
+
+function ff_require_user(): array {
+    $u = ff_current_user();
+    if (!$u) ff_fail('unauthorized', 401);
+    return $u;
+}
+
+// ---- money maths: the single place a cycle's numbers are computed -------------
+function ff_totals(array $cycle, array $entries): array {
+    $cost = 0.0; $revenue = 0.0; $kgSold = 0.0; $kgFeed = 0.0;
+    $died = 0; $soldCount = 0; $disaster = 0.0; $owedToYou = 0.0; $owedByYou = 0.0;
+    $byCat = [];
+    foreach ($entries as $e) {
+        $amount = (float)$e['amount'];
+        $kind = $e['kind'];
+        if ($kind === 'sale') {
+            $revenue += $amount;
+            $kgSold += (float)($e['kg'] ?? 0);
+            $soldCount += (int)($e['fish_count'] ?? 0);
+            if (!empty($e['credit'])) $owedToYou += $amount;
+        } else {
+            $cost += $amount;
+            if ($kind === 'feed') $kgFeed += (float)($e['kg'] ?? 0);
+            if ($kind === 'loss') {
+                $died += (int)($e['fish_count'] ?? 0);
+                $disaster += $amount;
+            }
+            if (!empty($e['credit'])) $owedByYou += $amount;
+            $cat = $e['category'] !== '' ? $e['category'] : 'مصروف';
+            $byCat[$cat] = ($byCat[$cat] ?? 0) + $amount;
+        }
+    }
+    $avgW = (float)($cycle['last_sample_weight_g'] ?? 0);
+    $inPondCount = max(0, (int)$cycle['stocked_count'] - $died - $soldCount);
+    $inPondKg = max(0, (int)round($inPondCount * $avgW / 1000) - (int)$kgSold);
+    $profit = $revenue - $cost;
+    arsort($byCat);
+    $cats = [];
+    foreach ($byCat as $k => $v) $cats[] = ['category' => $k, 'amount' => round($v, 2)];
+
+    return [
+        'cost' => round($cost, 2),
+        'revenue' => round($revenue, 2),
+        'profit' => round($profit, 2),
+        'kgSold' => round($kgSold, 2),
+        'kgFeed' => round($kgFeed, 2),
+        'costPerKg' => $kgSold > 0 ? round($cost / $kgSold, 2) : 0,
+        'avgPrice' => $kgSold > 0 ? round($revenue / $kgSold, 2) : 0,
+        'profitPerKg' => $kgSold > 0 ? round($profit / $kgSold, 2) : 0,
+        'fcr' => $kgSold > 0 ? round($kgFeed / $kgSold, 2) : 0,
+        'diedCount' => $died,
+        'disasterCost' => round($disaster, 2),
+        'inPondCount' => $inPondCount,
+        'inPondKg' => $inPondKg,
+        'owedToYou' => round($owedToYou, 2),
+        'owedByYou' => round($owedByYou, 2),
+        'byCategory' => $cats,
+    ];
+}
+
+function ff_cycle_payload(array $cycle): array {
+    $pdo = ff_db();
+    $st = $pdo->prepare('SELECT * FROM entries WHERE cycle_id = ? ORDER BY entry_date ASC, id ASC');
+    $st->execute([$cycle['id']]);
+    $entries = $st->fetchAll(PDO::FETCH_ASSOC);
+    return ['cycle' => $cycle, 'entries' => $entries, 'totals' => ff_totals($cycle, $entries)];
+}

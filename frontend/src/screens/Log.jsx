@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, LoadState } from '../components/ui'
 import { Num, Money, money, arDate, Counted, NOUN, DateText } from '../lib/format'
-import { bootstrap } from '../lib/api'
+import { useData } from '../lib/useData'
 
 const KINDS = [
   { key: 'all', label: 'الكل' },
@@ -16,9 +16,8 @@ const ICON = { sale: 'fish', feed: 'sack', expense: 'receipt', loss: 'alert', st
 const TONE = { sale: 'text-green bg-green-soft', feed: 'text-deep bg-gold-soft', expense: 'text-ink-2 bg-paper-2', loss: 'text-clay bg-clay-soft' }
 
 export default function Log() {
-  const [d, setD] = useState(null)
+  const { d, error, reload } = useData()
   const [k, setK] = useState('all')
-  useEffect(() => { bootstrap().then(setD) }, [])
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const rows = d.entries.filter((e) => k === 'all' || e.kind === k)
 

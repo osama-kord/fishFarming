@@ -11,7 +11,8 @@ if (file_exists(__DIR__ . '/installed.lock')) {
     echo '<p dir="rtl">التركيب اتعمل خلاص. لو عايز تعيده، امسح الملف installed.lock من السيرفر.</p>';
     exit;
 }
-if (($_GET['key'] ?? '') !== $c['install_key'] || $c['install_key'] === 'CHANGE_ME_INSTALL_KEY') {
+$key = (string)($c['install_key'] ?? '');
+if ($key === '' || ($_GET['key'] ?? '') !== $key) {
     http_response_code(403);
     echo '<p dir="rtl">مفتاح التركيب غلط أو مش متظبط في config.php.</p>';
     exit;

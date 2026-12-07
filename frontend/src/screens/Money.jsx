@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText } from '../lib/format'
 import { bootstrap, settleDue } from '../lib/api'
+import { useData } from '../lib/useData'
 
 export default function Money() {
-  const [d, setD] = useState(null)
+  const { d, error, reload, setD } = useData()
   const [side, setSide] = useState(new URLSearchParams(location.search).get('side') || 'in')
-  useEffect(() => { bootstrap().then(setD) }, [])
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const rows = side === 'in' ? d.receivables : d.payables

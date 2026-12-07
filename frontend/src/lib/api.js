@@ -1,6 +1,6 @@
 // One data seam. Mock mode renders the design without a server; the deployed build talks to the PHP API.
 import * as fx from './fixtures'
-import { daysUntil, dueStatus, assertDues } from './format'
+import { daysUntil, dueStatus, assertDues, today } from './format'
 
 const MOCK = import.meta.env.VITE_MOCK === '1'
 
