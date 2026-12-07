@@ -17,7 +17,7 @@ export default function Machines() {
   const cutMin = cuts.reduce((s, c) => s + c.minutes, 0)
   const ponds = d.ponds || []
   const pondOf = (pid) => (pid ? ponds.find((p) => p.id === pid)?.name || 'حوض' : 'الفرع كله')
-  const bare = ponds.filter((p) => !ms.some((m) => m.pond === p.name))
+  const bare = ponds.filter((p) => !ms.some((m) => m.pondId === p.id))
 
   const removeCut = async (c) => {
     if (!(await askConfirm(`هنشيل قطعة ${arDate(c.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
@@ -127,20 +127,21 @@ export default function Machines() {
       <SectionHead title="الموتيرات" note="ساعات · سولار · صيانة" />
       <div className="grid gap-2 px-5">
         {ms.map((m) => {
-          const lph = Math.round((m.liters / m.hours) * 10) / 10
-          const days = Math.round((new Date(m.next) - new Date()) / 86400000)
+          const lph = m.hours > 0 ? Math.round((m.liters / m.hours) * 10) / 10 : null
+          const days = typeof m.daysLeft === 'number' ? m.daysLeft : null
+          const soon = days !== null && days < 30
           return (
             <Card key={m.id} className="p-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-gold-soft text-deep"><Icon name="gear" size={17} /></div>
                 <div className="min-w-0">
                   <p className="text-[14px] font-extrabold">{m.name}</p>
-                  <p className="text-[11px] font-semibold text-ink-3">{m.pond} · <Num>{m.hours.toLocaleString('en-US')}</Num> ساعة</p>
+                  <p className="text-[11px] font-semibold text-ink-3">{m.pondId ? pondOf(m.pondId) : 'المزرعة'} · <Num>{m.hours.toLocaleString('en-US')}</Num> ساعة</p>
                 </div>
-                <div className="ms-auto">{days < 30 ? <Pill tone="clay">صيانة قربت</Pill> : <Pill tone="green">تمام</Pill>}</div>
+                <div className="ms-auto">{days === null ? <Pill>مفيش ميعاد</Pill> : soon ? <Pill tone="clay">صيانة قربت</Pill> : <Pill tone="green">تمام</Pill>}</div>
               </div>
               <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line-2 pt-2.5">
-                {[['سولار', money(m.liters), 'لتر'], ['تكلفة', money(m.cost), 'جنيه'], ['لتر/ساعة', String(lph), '']].map(([l, v, u], i) => (
+                {[['سولار', money(m.liters), 'لتر'], ['تكلفة', money(m.cost), 'جنيه'], ['لتر/ساعة', lph === null ? '—' : String(lph), '']].map(([l, v, u], i) => (
                   <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
                     <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
                     <div className="mt-0.5 text-[13px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
@@ -148,8 +149,8 @@ export default function Machines() {
                 ))}
               </div>
               <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-ink-3">
-                <span>آخر صيانة <DateText>{arDate(m.service)}</DateText></span>
-                <span className={days < 30 ? 'font-bold text-clay' : ''}>الجاية <DateText>{arDate(m.next)}</DateText> · فاضل <Num>{days}</Num> يوم</span>
+                <span>آخر صيانة {m.lastService ? <DateText>{arDate(m.lastService)}</DateText> : '—'}</span>
+                <span className={soon ? 'font-bold text-clay' : ''}>{m.nextService ? <>الجاية <DateText>{arDate(m.nextService)}</DateText> · فاضل <Num>{days}</Num> يوم</> : 'مفيش ميعاد صيانة مسجّل'}</span>
               </div>
             </Card>
           )

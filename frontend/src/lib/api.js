@@ -95,7 +95,7 @@ function adapt(raw) {
     }))).sort((a, b) => (a.date === b.date ? b.id - a.id : (a.date < b.date ? 1 : -1))),
     obligations: (raw.obligations || []).map((o) => ({ id: o.id, title: o.title, amount: Number(o.amount) || 0, due: o.due_date, warn: Number(o.lead_days) || 60, kind: o.kind || 'other', paid: Number(o.paid) === 1 })),
     machines: (raw.machines || []).map((m) => ({
-      id: m.id, name: m.name, pond: m.pond_id ? `حوض ${m.pond_id}` : 'المزرعة',
+      id: m.id, name: m.name, pondId: m.pond_id ? Number(m.pond_id) : null, pond: m.pond_id ? `حوض ${m.pond_id}` : 'المزرعة',
       hours: m.hours, liters: m.liters, cost: m.cost, perHour: m.perHour,
       lastService: m.lastService, nextService: m.nextService, daysLeft: m.daysLeft, status: m.status,
     })),
