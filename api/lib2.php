@@ -51,6 +51,7 @@ function ff_farm_counts(PDO $pdo, int $farmId): array {
         'lots' => $q('SELECT COUNT(*) FROM stocking_lots WHERE farm_id = ?', [$farmId]),
         'harvests' => $q('SELECT COUNT(*) FROM harvests WHERE farm_id = ?', [$farmId]),
         'payments' => $q('SELECT COUNT(*) FROM payments WHERE farm_id = ?', [$farmId]),
+        'suppliers' => $q('SELECT COUNT(*) FROM suppliers WHERE farm_id = ?', [$farmId]),
         'handovers' => $q('SELECT COUNT(*) FROM handovers WHERE farm_id = ?', [$farmId]),
         'incidents' => $q('SELECT COUNT(*) FROM incidents WHERE farm_id = ?', [$farmId]),
         'obligations' => $q('SELECT COUNT(*) FROM obligations WHERE farm_id = ?', [$farmId]),
@@ -91,6 +92,7 @@ function ff_farm_purge(PDO $pdo, int $farmId): int {
         ['DELETE FROM harvest_trucks WHERE harvest_id IN (SELECT id FROM harvests WHERE farm_id = ?)', [$farmId]],
         ['DELETE FROM harvests WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM payments WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM suppliers WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM handovers WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM grades WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM stocking_lots WHERE farm_id = ?', [$farmId]],
@@ -643,6 +645,7 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'stockingLots' => ff_stocking_lots($pdo, $farmId),
         'grades' => ff_grades($pdo, $farmId),
         'harvests' => ff_harvests($pdo, $farmId),
+        'suppliers' => (function () use ($pdo, $farmId) { ff_suppliers_sync($pdo, $farmId); return ff_suppliers($pdo, $farmId); })(),
         'payments' => ff_payments($pdo, $farmId),
         'handovers' => ff_handovers($pdo, $farmId),
         'cashHands' => ff_cash_hands($pdo, $farmId),
@@ -1044,3 +1047,93 @@ function ff_cash_hands(PDO $pdo, int $farmId): array {
     usort($out, function ($a, $b) { return $b['inHand'] <=> $a['inHand']; });
     return $out;
 }
+
+// ---- الموردين: رصيد واحد لكل مورد بدل صفوف ديون متفرقة -------------------------
+// المورد بيتعرف بالاسم. أي دين أو نقلة علف باسمه بتتربط بيه، والرصيد =
+// اللي عليه من ديون مفتوحة، مش مجموع كل حاجة اتسجلت.
+function ff_supplier_id(PDO $pdo, int $farmId, string $name): ?int {
+    $name = trim($name);
+    if ($name === '') return null;
+    $st = $pdo->prepare('SELECT id FROM suppliers WHERE farm_id = ? AND name = ?');
+    $st->execute([$farmId, $name]);
+    $id = $st->fetchColumn();
+    if ($id) return (int)$id;
+    $pdo->prepare('INSERT INTO suppliers (farm_id, name, created_at) VALUES (?,?,?)')->execute([$farmId, $name, ff_now()]);
+    return (int)$pdo->lastInsertId();
+}
+
+// ربط اللي اتسجل قبل كده: ديون ونقلات بأسماء موردين
+function ff_suppliers_sync(PDO $pdo, int $farmId): void {
+    $pdo->prepare('SELECT 1')->execute();
+    $names = [];
+    $q1 = $pdo->prepare('SELECT DISTINCT who FROM payables WHERE farm_id = ? AND who IS NOT NULL AND who <> ""');
+    $q1->execute([$farmId]);
+    foreach ($q1->fetchAll(PDO::FETCH_COLUMN) as $n) $names[trim((string)$n)] = true;
+    $q2 = $pdo->prepare('SELECT DISTINCT who FROM feed_moves WHERE farm_id = ? AND who IS NOT NULL AND who <> ""');
+    $q2->execute([$farmId]);
+    foreach ($q2->fetchAll(PDO::FETCH_COLUMN) as $n) $names[trim((string)$n)] = true;
+    foreach (array_keys($names) as $n) {
+        if ($n === '') continue;
+        $sid = ff_supplier_id($pdo, $farmId, $n);
+        $pdo->prepare('UPDATE payables SET supplier_id = ? WHERE farm_id = ? AND who = ? AND (supplier_id IS NULL OR supplier_id = 0)')->execute([$sid, $farmId, $n]);
+        $pdo->prepare('UPDATE feed_moves SET supplier_id = ? WHERE farm_id = ? AND who = ? AND (supplier_id IS NULL OR supplier_id = 0)')->execute([$sid, $farmId, $n]);
+    }
+}
+
+function ff_suppliers(PDO $pdo, int $farmId): array {
+    $sup = $pdo->prepare('SELECT * FROM suppliers WHERE farm_id = ? ORDER BY name');
+    $sup->execute([$farmId]);
+    $rows = $sup->fetchAll(PDO::FETCH_ASSOC);
+    if (!$rows) return [];
+    $payBy = [];
+    $st = $pdo->prepare('SELECT * FROM payables WHERE farm_id = ? ORDER BY (due_date IS NULL), due_date, id');
+    $st->execute([$farmId]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $p) {
+        $payBy[(int)($p['supplier_id'] ?? 0)][] = [
+            'id' => (int)$p['id'],
+            'amount' => round((float)$p['amount'], 2),
+            'paidAmount' => round((float)$p['paid_amount'], 2),
+            'remaining' => round((float)$p['amount'] - (float)$p['paid_amount'], 2),
+            'due' => $p['due_date'],
+            'note' => (string)($p['note'] ?? ''),
+            'date' => substr((string)$p['created_at'], 0, 10),
+        ];
+    }
+    $movBy = [];
+    $st2 = $pdo->prepare('SELECT * FROM feed_moves WHERE farm_id = ? ORDER BY move_date DESC, id DESC');
+    $st2->execute([$farmId]);
+    foreach ($st2->fetchAll(PDO::FETCH_ASSOC) as $m) {
+        $movBy[(int)($m['supplier_id'] ?? 0)][] = [
+            'id' => (int)$m['id'],
+            'kind' => (string)$m['kind'],
+            'feed' => (string)$m['feed_name'],
+            'sacks' => (float)$m['sacks'],
+            'sackKg' => (float)$m['sack_kg'],
+            'kg' => (float)$m['kg'],
+            'price' => (float)$m['price'],
+            'date' => (string)$m['move_date'],
+            'payableId' => $m['payable_id'] !== null ? (int)$m['payable_id'] : null,
+        ];
+    }
+    $out = [];
+    foreach ($rows as $r) {
+        $id = (int)$r['id'];
+        $pays = $payBy[$id] ?? [];
+        $movs = $movBy[$id] ?? [];
+        $owed = 0.0; $paid = 0.0;
+        foreach ($pays as $p) { $owed += $p['amount']; $paid += $p['paidAmount']; }
+        $out[] = [
+            'id' => $id,
+            'name' => (string)$r['name'],
+            'phone' => (string)($r['phone'] ?? ''),
+            'owed' => round($owed, 2),
+            'paid' => round($paid, 2),
+            'balance' => round($owed - $paid, 2),
+            'payables' => $pays,
+            'moves' => $movs,
+        ];
+    }
+    usort($out, function ($a, $b) { return $b['balance'] <=> $a['balance']; });
+    return $out;
+}
+

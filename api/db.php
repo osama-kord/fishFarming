@@ -296,6 +296,14 @@ function ff_migrate(PDO $pdo, string $driver): void {
             sort INT NOT NULL DEFAULT 0,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS suppliers (
+            id $id,
+            farm_id INT NOT NULL,
+            name VARCHAR(120) NOT NULL,
+            phone VARCHAR(40),
+            note TEXT,
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS payments (
             id $id,
             farm_id INT NOT NULL,
@@ -408,7 +416,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
     }
     // الطلعة: السعر على السطر (بالكيلو أو بالبوكسة)، والعربية بتتحسب مدفوعة ولا عليها فلوس
     foreach ([['harvest_lines', 'price REAL'], ['harvest_lines', 'price_basis VARCHAR(8)'], ['harvest_lines', 'amount REAL'],
-              ['harvest_trucks', 'paid INT NOT NULL DEFAULT 0'], ['harvest_trucks', 'empty_truck INT NOT NULL DEFAULT 0'], ['harvest_trucks', 'paid_on VARCHAR(10)'], ['harvest_trucks', 'paid_amount REAL'], ['harvest_trucks', 'receivable_id INT']] as $add) {
+              ['harvest_trucks', 'paid INT NOT NULL DEFAULT 0'], ['harvest_trucks', 'empty_truck INT NOT NULL DEFAULT 0'], ['harvest_trucks', 'paid_on VARCHAR(10)'], ['harvest_trucks', 'paid_amount REAL'], ['harvest_trucks', 'receivable_id INT'], ['payables', 'supplier_id INT'], ['feed_moves', 'supplier_id INT'], ['feed_moves', 'payable_id INT']] as $add) {
         try { $pdo->exec('ALTER TABLE ' . $add[0] . ' ADD COLUMN ' . $add[1]); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
     // فيه شريك ولا لأ: إعداد على المزرعة، ولحظة التقفيل بتتحفظ على الدورة نفسها

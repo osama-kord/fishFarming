@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { Card, SectionHead, EmptyState, LoadState } from '../components/ui'
+import { Money as MoneyText, money, arDate, Counted, NOUN } from '../lib/format'
+import { useData } from '../lib/useData'
+
+// الموردين: لكل مورد رصيد واحد بدل صفوف ديون متفرقة.
+// الرصيد هو اللي عليه من ديون مفتوحة، وتحت كل مورد الديون اللي كوّنته والنقلات اللي جت منه.
+export default function Suppliers() {
+  const { d, error, reload } = useData()
+  const [open, setOpen] = useState(null)
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
+
+  const rows = d.suppliers || []
+  const total = rows.reduce((s, x) => s + Number(x.balance || 0), 0)
+
+  return (
+    <div>
+      <SectionHead title="الموردين" note="رصيد كل واحد" />
+      <div className="px-5">
+        <Card className="p-3.5">
+          <div className="flex items-baseline justify-between">
+            <span className="text-[12px] font-bold text-ink-2">إجمالي اللي عليك للموردين</span>
+            <span className="text-[18px] font-extrabold text-clay"><MoneyText value={total} /></span>
+          </div>
+        </Card>
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="mt-3 px-5">
+          <EmptyState icon="sack" title="مفيش موردين" line="أول نقلة علف باسم مورد هتفتحله رصيد هنا." />
+        </div>
+      ) : (
+        <div className="mt-3 grid gap-2 px-5">
+          {rows.map((sup) => {
+            const isOpen = open === sup.id
+            return (
+              <Card key={sup.id} className="p-3.5">
+                <button type="button" onClick={() => setOpen(isOpen ? null : sup.id)} className="flex w-full items-start justify-between gap-2 text-start">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-extrabold">{sup.name}</p>
+                    <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                      <Counted n={(sup.payables || []).length} forms={NOUN.account} />
+                      {' · '}
+                      <Counted n={(sup.moves || []).length} forms={NOUN.feedMove} />
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-end">
+                    <p className="text-[15px] font-extrabold"><MoneyText value={sup.balance} /></p>
+                    <p className="text-[10px] font-bold text-ink-3">{isOpen ? 'اقفل' : 'التفاصيل'}</p>
+                  </div>
+                </button>
+
+                {isOpen ? (
+                  <div className="mt-2.5 grid gap-2 border-t border-line-2 pt-2.5">
+                    {(sup.payables || []).length ? (
+                      <div className="grid gap-1.5">
+                        <p className="text-[10.5px] font-extrabold text-ink-3">ديون عليه</p>
+                        {sup.payables.map((p) => (
+                          <div key={p.id} className="rounded-xl border border-line-2 px-2.5 py-2">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-[11.5px] font-extrabold"><MoneyText value={p.amount} /></span>
+                              <span className="text-[10.5px] font-semibold text-ink-3">{arDate(p.date)}</span>
+                            </div>
+                            <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                              {p.note}
+                              {p.paidAmount > 0 ? <> · اتدفع <Num2 v={p.paidAmount} /></> : null}
+                              {' · '}باقي <Num2 v={p.remaining} />
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    {(sup.moves || []).length ? (
+                      <div className="grid gap-1.5">
+                        <p className="text-[10.5px] font-extrabold text-ink-3">نقلات العلف</p>
+                        {sup.moves.map((m) => (
+                          <div key={m.id} className="rounded-xl border border-line-2 px-2.5 py-2">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-[11.5px] font-extrabold">{m.feed} · {money(m.sacks)} شوال</span>
+                              <span className="text-[10.5px] font-semibold text-ink-3">{arDate(m.date)}</span>
+                            </div>
+                            <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                              {money(m.kg)} كجم{m.price > 0 ? <> · <MoneyText value={m.price} /></> : null}
+                              {m.payableId ? ' · عليها حساب' : ''}
+                              {m.kind === 'out' ? ' · خارجة لبره' : ''}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </Card>
+            )
+          })}
+        </div>
+      )}
+      <div className="h-4" />
+    </div>
+  )
+}
+
+function Num2({ v }) {
+  return <MoneyText value={v} />
+}

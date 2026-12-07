@@ -535,11 +535,23 @@ if ($r === 'feed' && !$id) {
         if ($name === '') $name = 'علف';
         $price = round((float)($b['price'] ?? 0), 2);
         $who = trim((string)($b['who'] ?? ''));
-        $pdo->prepare('INSERT INTO feed_moves (farm_id, kind, feed_name, sacks, sack_kg, kg, price, who, move_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        $sid = $who !== '' ? ff_supplier_id($pdo, $farmId, $who) : null;
+        $pdo->prepare('INSERT INTO feed_moves (farm_id, kind, feed_name, sacks, sack_kg, kg, price, who, supplier_id, move_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
             ->execute([$farmId, $kind, $name, $sacks, $sackKg, round($sacks * $sackKg, 2), $price,
-                $who !== '' ? $who : null,
+                $who !== '' ? $who : null, $sid,
                 (string)($b['date'] ?? date('Y-m-d')), $b['note'] ?? null, ff_uid(), ff_now()]);
-        ff_json(ff_feed($pdo, $farmId), 201);
+        $moveId = (int)$pdo->lastInsertId();
+        // نقلة علف على الحساب: الدين بيتسجل مرة واحدة، مربوط بالنقلة من الناحيتين
+        if ($kind === 'in' && !empty($b['credit']) && $price > 0) {
+            $payerName = $who !== '' ? $who : 'مورد العلف';
+            if ($sid === null) $sid = ff_supplier_id($pdo, $farmId, $payerName);
+            $pdo->prepare('INSERT INTO payables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at, supplier_id) VALUES (?,?,?,?,?,?,?,?,?)')
+                ->execute([$farmId, $payerName, $price, 0, null, null,
+                    'نقلة علف: ' . $name . ' · ' . $sacks . ' شوال', ff_now(), $sid]);
+            $pid = (int)$pdo->lastInsertId();
+            $pdo->prepare('UPDATE feed_moves SET payable_id = ?, supplier_id = ? WHERE id = ?')->execute([$pid, $sid, $moveId]);
+        }
+        ff_json(['feed' => ff_feed($pdo, $farmId), 'suppliers' => (function () use ($pdo, $farmId) { ff_suppliers_sync($pdo, $farmId); return ff_suppliers($pdo, $farmId); })()], 201);
     }
     ff_json(ff_feed($pdo, $farmId));
 }
@@ -547,8 +559,12 @@ if ($r === 'feed' && !$id) {
 if ($r === 'feed' && $id && $method === 'DELETE') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT payable_id FROM feed_moves WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $pid = $st->fetchColumn();
+    if ($pid) $pdo->prepare('DELETE FROM payables WHERE id = ?')->execute([(int)$pid]);
     $pdo->prepare('DELETE FROM feed_moves WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
-    ff_json(ff_feed($pdo, $farmId));
+    ff_json(['feed' => ff_feed($pdo, $farmId), 'payables' => ff_dues($pdo, $farmId, 'payables')]);
 }
 
 // ---- قراءات المية اليومية لكل حوض ----------------------------------------------
