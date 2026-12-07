@@ -177,3 +177,22 @@ A طلعة holds the day; under it trucks (owner, phone, type تلاجة/برا�
 line per species and grade with boxes, kg per box, weight, price, amount. Totals per grade by day and by
 week, per species, per truck, per owner. Each owner has a visit history. "Message the owner" opens a
 prefilled message he sends himself; the app never sends.
+
+## الطلعة: built and deployed (7 Dec), money side held
+Live: grades he owns (seeded with his six words: سوبر، نمرة واحد، نمرة اتنين، شعبي، نمرة تلاتة، شر, each
+with an optional weight band, editable and deletable), a طلعة day per pond, trucks under it (owner,
+phone, تلاجة/براميل, ice, barrels x boxes-per-barrel default 3), lines per species and grade (boxes,
+kg per box default 25, weight overridable), day and week totals per grade, per-owner visit history, and
+a prefilled WhatsApp message he sends himself.
+
+Deliberately NOT built: price, amount, sale entry, debt. He has not said whether the truck owner pays
+on the day or later, and that answer decides the money side. The screen records boxes and kilos only.
+
+شعبي: could not be confirmed as an Egyptian market grade name. Bulletins publish نمرة 1 / نمرة 2 (some
+print them as ممتاز / متوسط), and the El-Obour series bands them 375-600 / 250-375 / 100-250 g. شعبي is
+therefore his own word and the band is his to set; the screen says "من غير وزن محدد" until he does.
+
+Verification: a real test day on pond ٢ (براميل truck, 10 barrels x 3, lines نمرة واحد · بلطي 18 boxes
+and شر · بوري 12 boxes) read 30 بوكسة / 750 كجم with the right per-grade split; deleted afterwards and
+his figures re-read unchanged (closed 22 / 411,380 / 458,000 / 7,200 kg; running 9 / 131,425 / 2,250 kg
+/ 58.41; partner 23,310 / 15,000 / 8,310; 0 photos; 2 ponds; 2 cycles; 3 lots; 0 طلعات).
