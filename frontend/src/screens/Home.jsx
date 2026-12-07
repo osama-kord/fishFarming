@@ -77,7 +77,7 @@ function FarmPhoto({ photo, onChanged }) {
   }
   return (
     <div className="mt-3 px-5">
-      <input ref={input} type="file" accept="image/*" capture="environment" onChange={send} className="hidden" />
+      <input ref={input} type="file" accept="image/*" onChange={send} className="hidden" />
       <button type="button" onClick={() => input.current && input.current.click()} disabled={busy}
         className="relative block w-full overflow-hidden rounded-[18px] border border-line bg-surface text-start">
         {photo ? (
