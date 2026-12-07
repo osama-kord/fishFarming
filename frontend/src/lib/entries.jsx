@@ -98,7 +98,7 @@ const SPECS = {
         { name: 'paid', label: 'الدفع', type: 'select', options: [{ value: 'cash', label: 'نقدي' }, { value: 'credit', label: 'آجل' }], defaultValue: 'cash' },
         { name: 'who', label: 'اسم المشتري (لو آجل)', placeholder: 'تاجر السوق' },
         { name: 'worker_id', label: 'مين اللي باع؟', type: 'select', options: [{ value: '', label: 'من غير عامل' }, ...workers.map((w) => ({ value: String(w.id), label: w.name }))], defaultValue: '' },
-        { name: 'worker_pct', label: 'نصيب العامل من البيعة (%)', type: 'number', placeholder: 'مثال 10', hint: 'البيع بيفضل بمبلغه، والنصيب بيتحسب مصروف على الدورة' },
+        { name: 'worker_pct', label: 'نصيب العامل من البيعة (%)', type: 'number', placeholder: 'مثال 10', hint: 'نصيب العامل بيتحسب مصروف على الدورة، والباقي ليك' },
         { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ]
     },
@@ -145,7 +145,7 @@ const SPECS = {
     description: 'عدد بس، من غير فلوس. الخسارة الكبيرة تتسجل في الكوارث.',
     fields: () => [
       { name: 'unit', label: 'الوحدة', type: 'select', options: [{ value: 'سمكة', label: 'سمكة' }, { value: 'بوكسة', label: 'بوكسة' }], defaultValue: 'سمكة' },
-      { name: 'qty', label: 'العدد', type: 'number', required: true, hint: 'عدد السمك، أو عدد بوكسات النافق' },
+      { name: 'qty', label: 'عدد النافق', type: 'number', required: true, hint: 'بالسمكة أو بالبوكسة، حسب الوحدة فوق' },
       { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12', label: '12 كجم' }, { value: '10', label: '10 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25', hint: 'بيتستخدم لما الوحدة بوكسة' },
       { name: 'box_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number' },
       { name: 'fish_per_box', label: 'عدد السمك في البوكسة (اختياري)', type: 'number' },

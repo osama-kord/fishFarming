@@ -308,6 +308,29 @@ if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
 }
 
 
+// ---- قطع الكهربا ---------------------------------------------------------------
+if ($r === 'power' && !$id) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if ($method === 'POST') {
+        $b = ff_body();
+        $minutes = (int)($b['duration_min'] ?? 0);
+        if ($minutes <= 0) ff_fail('اكتب مدة القطعة بالدقايق');
+        $pdo->prepare('INSERT INTO power_cuts (farm_id, pond_id, cut_date, start_time, duration_min, note, created_at) VALUES (?,?,?,?,?,?,?)')
+            ->execute([$farmId, !empty($b['pond_id']) ? (int)$b['pond_id'] : null, (string)($b['cut_date'] ?? date('Y-m-d')),
+                ($b['start_time'] ?? '') !== '' ? (string)$b['start_time'] : null, $minutes, $b['note'] ?? null, ff_now()]);
+        ff_json(['powerCuts' => ff_power_cuts($pdo, $farmId)], 201);
+    }
+    ff_json(['powerCuts' => ff_power_cuts($pdo, $farmId)]);
+}
+
+if ($r === 'power' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $pdo->prepare('DELETE FROM power_cuts WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(['powerCuts' => ff_power_cuts($pdo, $farmId)]);
+}
+
 // ---- قراءات المية اليومية لكل حوض ----------------------------------------------
 if ($r === 'water' && !$id) {
     ff_require_user();

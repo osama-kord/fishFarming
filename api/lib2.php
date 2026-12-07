@@ -308,6 +308,24 @@ function ff_water(PDO $pdo, int $farmId): array {
     return $out;
 }
 
+// قطع الكهربا: المدة والتاريخ والحوض، عشان تشوف الأيام اللي فيها هوا قليل
+function ff_power_cuts(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM power_cuts WHERE farm_id = ? ORDER BY cut_date DESC, id DESC LIMIT 120');
+    $st->execute([$farmId]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[] = [
+            'id' => (int)$r['id'],
+            'pondId' => $r['pond_id'] !== null ? (int)$r['pond_id'] : null,
+            'date' => $r['cut_date'],
+            'start' => $r['start_time'],
+            'minutes' => (int)$r['duration_min'],
+            'note' => $r['note'],
+        ];
+    }
+    return $out;
+}
+
 // Everything the app needs on top of farm/ponds/cycles/obligations.
 function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
     $machines = ff_machines($pdo, $farmId);
@@ -321,6 +339,7 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'partnerSetting' => ff_partner_setting($pdo, $farmId),
         'workers' => ff_workers($pdo, $farmId),
         'water' => ff_water($pdo, $farmId),
+        'powerCuts' => ff_power_cuts($pdo, $farmId),
         'waterRanges' => ff_water_ranges(),
         'fuelTotals' => [
             'liters' => round(array_sum(array_column($machines, 'liters')), 1),
