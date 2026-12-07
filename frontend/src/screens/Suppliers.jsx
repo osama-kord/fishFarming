@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Card, SectionHead, EmptyState, LoadState } from '../components/ui'
+import { Card, SectionHead, EmptyState, LoadState, showToast, askConfirm } from '../components/ui'
+import { deleteSupplier } from '../lib/api'
 import { Money as MoneyText, money, arDate, Counted, NOUN } from '../lib/format'
 import { useData } from '../lib/useData'
 
@@ -88,6 +89,20 @@ export default function Suppliers() {
                           </div>
                         ))}
                       </div>
+                    ) : null}
+
+                    {Number(sup.balance || 0) === 0 && (sup.payables || []).length === 0 && (sup.moves || []).length === 0 ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await askConfirm(`هنمسح ${sup.name} من الموردين. مفيش عليه ديون ولا نقلات.`, { danger: true, confirmLabel: 'امسح' })
+                          if (!ok) return
+                          try { await deleteSupplier(sup.id); showToast('اتمسح المورد'); await reload() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+                        }}
+                        className="rounded-xl border border-line-2 px-3 py-2 text-[11px] font-extrabold text-clay"
+                      >
+                        شيل المورد
+                      </button>
                     ) : null}
                   </div>
                 ) : null}

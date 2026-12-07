@@ -592,6 +592,21 @@ if ($r === 'feed' && !$id) {
     ff_json(ff_feed($pdo, $farmId));
 }
 
+// مورد اتكتب بالغلط: يتشال بس لو مفيش عليه ديون ولا نقلات
+if ($r === 'suppliers' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id, name FROM suppliers WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $sup = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$sup) ff_fail('المورد مش موجود', 404);
+    $chk = $pdo->prepare('SELECT (SELECT COUNT(*) FROM payables WHERE farm_id = ? AND (supplier_id = ? OR who = ?)) + (SELECT COUNT(*) FROM feed_moves WHERE farm_id = ? AND (supplier_id = ? OR who = ?))');
+    $chk->execute([$farmId, $id, $sup['name'], $farmId, $id, $sup['name']]);
+    if ((int)$chk->fetchColumn() > 0) ff_fail('عليه ديون أو نقلات — شيلهم الأول وبعدين امسح المورد', 409);
+    $pdo->prepare('DELETE FROM suppliers WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(['suppliers' => ff_suppliers($pdo, $farmId)]);
+}
+
 if ($r === 'feed' && $id && $method === 'DELETE') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);

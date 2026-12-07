@@ -538,5 +538,6 @@ export async function payReceivable(id, amount) { return call(`receivables/${id}
 // ---- الفلوس في الإيد: دفعة بمستلم، وتسليم بين الأشخاص ---------------------------
 export async function addPayment(payload) { return call('payments', { method: 'POST', body: payload }) }
 export async function deletePayment(id) { return call(`payments/${id}`, { method: 'DELETE' }) }
+export async function deleteSupplier(id) { return call(`suppliers/${id}`, { method: 'DELETE' }) }
 export async function addHandover(payload) { return call('handovers', { method: 'POST', body: payload }) }
 export async function deleteHandover(id) { return call(`handovers/${id}`, { method: 'DELETE' }) }
