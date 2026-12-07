@@ -265,7 +265,7 @@ export default function Pond({ pondId, onTab }) {
                   </div>
                   {lots.some((l) => l.dryingDays !== null && l.dryingDays !== undefined) ? (
                     <p className="mt-2 text-[10.5px] font-semibold text-ink-3">
-                      الحوض كان قافل {Math.max(...lots.map((l) => Number(l.dryingDays) || 0))} يوم قبل التسكين.
+                      الحوض كان قافل <Counted n={Math.max(...lots.map((l) => Number(l.dryingDays) || 0))} forms={NOUN.day} /> قبل التسكين.
                     </p>
                   ) : null}
                   </div>
@@ -334,7 +334,7 @@ export default function Pond({ pondId, onTab }) {
                         <span className="ms-auto flex-none">{x.empty ? <Pill tone="clay">قافل</Pill> : null}</span>
                       </div>
                       <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
-                        قعد فاضي <Num>{x.days}</Num> يوم
+                        قعد فاضي <Counted n={x.days} forms={NOUN.day} />
                         {x.treatments ? ` · ${x.treatments}` : ''}
                         {x.cost ? ` · ${money(x.cost)} جنيه` : ''}
                       </p>

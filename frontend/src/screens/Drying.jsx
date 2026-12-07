@@ -95,9 +95,11 @@ export default function Drying() {
         <Card className="p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[12.5px] font-extrabold">الحوض فاضي دلوقتي</p>
-            {empty.length
-              ? <Pill tone="clay"><Counted n={empty.length} forms={NOUN.pond} /> فاضية</Pill>
-              : <Pill tone="green">مفيش حوض فاضي</Pill>}
+            {empty.length === 0
+              ? <Pill tone="green">مفيش حوض فاضي</Pill>
+              : empty.length === 1
+                ? <Pill tone="clay">حوض فاضي</Pill>
+                : <Pill tone="clay"><Counted n={empty.length} forms={NOUN.pond} /></Pill>}
           </div>
           {empty.length ? (
             <div className="mt-2 grid gap-1.5">
