@@ -251,6 +251,7 @@ export async function addService(payload) {
   return call('services', { method: 'POST', body: payload })
 }
 
+export async function setIncidentWorker(id, workerId) { return call(`incidents/${id}`, { method: 'POST', body: { worker_id: workerId } }) }
 export async function addIncident(payload) {
   if (MOCK) { await wait(); return null }
   return call('incidents', { method: 'POST', body: payload })

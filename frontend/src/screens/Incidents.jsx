@@ -1,21 +1,46 @@
-import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, EmptyState, showToast, LoadState } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, arDate, DateText } from '../lib/format'
-import { bootstrap, activeCycleId } from '../lib/api'
+import { bootstrap, activeCycleId, setIncidentWorker } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
 export default function Incidents() {
   const { d, error, reload, setD } = useData()
   if (error || !d) return <LoadState error={error} onRetry={reload} />
-  const list = d.incidents
+  const list = d.incidents || []
+  const workers = d.workers || []
   const total = list.reduce((s, i) => s + i.value, 0)
-  const share = Math.round((total / d.closed.cost) * 100)
+  const share = d.closed && d.closed.cost ? Math.round((total / d.closed.cost) * 100) : null
+  const noWorker = list.filter((i) => !i.workerId).length
+
+  const refresh = async () => { const fresh = await bootstrap(); setD(fresh) }
 
   const addLoss = async () => {
-    const r = await openEntrySheet({ kind: 'loss', cycleId: activeCycleId(d) })
-    if (r) { const fresh = await bootstrap(); setD(fresh) }
+    if (!workers.length) { showToast('ضيف العمال الأول، الحادثة لازم تكون على اسم واحد منهم', 'error'); return }
+    const r = await openEntrySheet({ kind: 'loss', cycleId: activeCycleId(d), workers })
+    if (r) await refresh()
+  }
+
+  // حادثة قديمة من غير عامل: بتتعيّن على اسم واحد موجود، مش بنخترع عامل
+  const assign = async (i) => {
+    if (!workers.length) { showToast('ضيف العمال الأول', 'error'); return }
+    const r = await openSheet({
+      title: `الحادثة على اسم مين؟`,
+      description: `${i.title} · ${money(i.value)} جنيه · ${arDate(i.date)}`,
+      submitLabel: 'احفظ',
+      fields: [{
+        name: 'worker_id', label: 'العامل', type: 'select', required: true,
+        options: [{ value: '', label: 'اختار العامل' },
+          ...workers.map((w) => ({ value: String(w.id), label: w.role ? `${w.name} · ${w.role}` : w.name }))],
+      }],
+      onSubmit: async (v) => {
+        if (!v.worker_id) throw Object.assign(new Error('اختار العامل'), { fieldErrors: { worker_id: 'اختار العامل' } })
+        await setIncidentWorker(i.id, Number(v.worker_id))
+        return v
+      },
+    })
+    if (r) { showToast('الحادثة بقت على اسم العامل'); await refresh() }
   }
 
   return (
@@ -29,33 +54,56 @@ export default function Incidents() {
             <span className="text-[12.5px] font-semibold text-clay/80">جنيه</span>
           </div>
           <p className="mt-0.5 text-[11.5px] font-semibold text-clay/90">
-            يعني <Num>{share}%</Num> من تكلفة الدورة اللي قفلت، وطالع من الربح على طول
+            {share !== null ? <>يعني <Num>{share}%</Num> من تكلفة الدورة اللي قفلت، وطالع من الربح على طول</> : 'طالع من الربح على طول'}
           </p>
         </Card>
+        {noWorker ? (
+          <button type="button" onClick={() => assign(list.find((i) => !i.workerId))}
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-clay/40 bg-clay-soft text-[12.5px] font-extrabold text-clay">
+            <Icon name="user" size={15} /> فيه <Num>{noWorker}</Num> حادثة من غير عامل — عيّنها
+          </button>
+        ) : null}
       </div>
 
       <SectionHead title="الحوادث" note="الأحدث الأول" />
       {list.length === 0 ? (
-        <EmptyState icon="alert" title="مفيش كوارث مسجّلة" line="لو حصل نفوق أو سرقة، سجّلها هنا عشان تتحسب في التكلفة." action="سجّل كارثة" />
+        <EmptyState icon="alert" title="مفيش كوارث مسجّلة" line="لو حصل نفوق أو سرقة، سجّلها هنا عشان تتحسب في التكلفة وعلى اسم اللي مسؤول." />
       ) : (
         <div className="grid gap-2 px-5">
           {list.map((i) => (
-            <Card key={i.id} className="flex items-start gap-3 p-3.5">
-              <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="alert" size={17} /></div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-[13.5px] font-extrabold">{i.title}</p>
-                  <Pill tone="clay">{i.cause}</Pill>
+            <Card key={i.id} className="p-3.5">
+              <div className="flex items-start gap-3">
+                <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="alert" size={17} /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-[13.5px] font-extrabold">{i.title}</p>
+                    <Pill tone="clay">{i.cause}</Pill>
+                  </div>
+                  <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                    <DateText>{arDate(i.date)}</DateText>{i.detail ? <> · {i.detail}</> : null}
+                  </p>
                 </div>
-                <p className="mt-0.5 text-[11px] font-semibold text-ink-3"><DateText>{arDate(i.date)}</DateText> · {i.detail}</p>
+                <div className="text-end text-[14px] font-extrabold text-clay"><Money value={i.value} currency="" /></div>
               </div>
-              <div className="text-end text-[14px] font-extrabold text-clay"><Money value={i.value} currency="" /></div>
+              <div className="mt-2 flex items-center gap-2 border-t border-line-2 pt-2">
+                {i.workerId ? (
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-ink-2">
+                    <Icon name="user" size={13} className="text-ink-3" /> على اسم {i.worker}
+                  </span>
+                ) : (
+                  <span className="text-[11.5px] font-bold text-clay">من غير عامل</span>
+                )}
+                <button type="button" onClick={() => assign(i)}
+                  className="ms-auto min-h-8 rounded-lg border border-line px-2.5 text-[11px] font-bold text-ink-2">
+                  {i.workerId ? 'غيّر العامل' : 'عيّن العامل'}
+                </button>
+              </div>
             </Card>
           ))}
         </div>
       )}
 
-      <div className="mt-3 px-5">
+      <div className="mt-3 px-5 pb-4">
         <button type="button" onClick={addLoss}
           className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-clay/40 bg-clay-soft text-[13px] font-extrabold text-clay">
           <Icon name="plus" size={16} /> سجّل كارثة

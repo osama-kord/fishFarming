@@ -374,8 +374,13 @@ function ff_dues(PDO $pdo, int $farmId, string $table): array {
 function ff_incidents(PDO $pdo, int $farmId): array {
     $st = $pdo->prepare('SELECT * FROM incidents WHERE farm_id = ? ORDER BY entry_date DESC, id DESC');
     $st->execute([$farmId]);
+    $names = [];
+    $ws = $pdo->prepare('SELECT id, name FROM workers WHERE farm_id = ?');
+    $ws->execute([$farmId]);
+    foreach ($ws->fetchAll(PDO::FETCH_ASSOC) as $w) $names[(int)$w['id']] = (string)$w['name'];
     $out = [];
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $i) {
+        $wid = !empty($i['worker_id']) ? (int)$i['worker_id'] : null;
         $out[] = [
             'id' => (int)$i['id'],
             'date' => $i['entry_date'],
@@ -383,6 +388,9 @@ function ff_incidents(PDO $pdo, int $farmId): array {
             'cause' => $i['kind'],
             'value' => round((float)$i['value'], 2),
             'detail' => $i['detail'],
+            'workerId' => $wid,
+            'worker' => $wid ? ($names[$wid] ?? 'عامل متمسح') : null,
+            'hasEntry' => !empty($i['entry_id']),
         ];
     }
     return $out;
@@ -396,8 +404,9 @@ function ff_workers(PDO $pdo, int $farmId): array {
     $out = [];
     $today = new DateTimeImmutable(date('Y-m-d'));
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $w) {
+        $wid = (int)$w['id'];
         $ps = $pdo->prepare("SELECT * FROM entries WHERE worker_id = ? AND kind = 'expense' ORDER BY entry_date DESC, id DESC");
-        $ps->execute([$w['id']]);
+        $ps->execute([$wid]);
         $payments = [];
         $paid = 0.0;
         foreach ($ps->fetchAll(PDO::FETCH_ASSOC) as $p) {
@@ -411,7 +420,19 @@ function ff_workers(PDO $pdo, int $farmId): array {
                 ];
             }
         }
-        // المرتب بيتستحق كل شهر كامل من يوم ما اشتغل
+        // نصيبه من البيع: البيع بيتسجل بنسبة العامل، والنصيب بيتحسب مصروف على الدورة
+        $ss = $pdo->prepare("SELECT COUNT(*) AS n, COALESCE(SUM(amount),0) AS total,
+                COALESCE(SUM(ROUND(amount * worker_pct / 100, 2)),0) AS share
+            FROM entries WHERE worker_id = ? AND kind = 'sale' AND worker_pct IS NOT NULL AND worker_pct > 0");
+        $ss->execute([$wid]);
+        $saleRow = $ss->fetch(PDO::FETCH_ASSOC) ?: ['n' => 0, 'total' => 0, 'share' => 0];
+        // الحوادث اللي على اسمه
+        $is = $pdo->prepare('SELECT COUNT(*) AS n, COALESCE(SUM(value),0) AS v FROM incidents WHERE farm_id = ? AND worker_id = ?');
+        $is->execute([$farmId, $wid]);
+        $incRow = $is->fetch(PDO::FETCH_ASSOC) ?: ['n' => 0, 'v' => 0];
+
+        $kind = in_array((string)($w['pay_kind'] ?? ''), ['month', 'day', 'sale_pct'], true) ? (string)$w['pay_kind'] : 'month';
+        $rate = round((float)$w['salary'], 2);
         $months = 0;
         if (!empty($w['hired_on'])) {
             try {
@@ -419,18 +440,32 @@ function ff_workers(PDO $pdo, int $farmId): array {
                 $months = max(0, ($today->format('Y') - $d->format('Y')) * 12 + (int)$today->format('n') - (int)$d->format('n'));
             } catch (Throwable $e) { $months = 0; }
         }
-        $salary = (float)$w['salary'];
-        $accrued = round($months * $salary, 2);
+        // المستحق: الشهري بيتحسب من الشهور، وبالنسبة مستحقه هو نصيبه من البيع.
+        // باليوم ما ينفعش يتحسب من غير أيام شغل مسجّلة، فبيقول "مش معروف" بدل ما يخمن.
+        $accrued = $kind === 'month' ? round($months * $rate, 2) : null;
+        $due = null;
+        if ($kind === 'month') $due = round($accrued - $paid, 2);
+        elseif ($kind === 'sale_pct') $due = round(round((float)$saleRow['share'], 2) - $paid, 2);
         $out[] = [
-            'id' => (int)$w['id'],
+            'id' => $wid,
             'name' => $w['name'],
-            'salary' => round($salary, 2),
+            'role' => (string)($w['role'] ?? '') !== '' ? (string)$w['role'] : 'عامل',
+            'phone' => (string)($w['phone'] ?? ''),
+            'payKind' => $kind,
+            'rate' => $rate,
+            'salary' => $rate,
             'hiredOn' => $w['hired_on'],
             'active' => (int)$w['active'],
             'months' => $months,
             'accrued' => $accrued,
             'paid' => round($paid, 2),
-            'due' => round($accrued - $paid, 2),
+            'due' => $due,
+            'known' => $kind !== 'day',
+            'shares' => round((float)$saleRow['share'], 2),
+            'salesCount' => (int)$saleRow['n'],
+            'salesTotal' => round((float)$saleRow['total'], 2),
+            'incidents' => (int)$incRow['n'],
+            'incidentValue' => round((float)$incRow['v'], 2),
             'payments' => $payments,
         ];
     }

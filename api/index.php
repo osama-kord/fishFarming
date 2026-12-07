@@ -869,8 +869,11 @@ if ($r === 'workers' && !$id) {
         $b = ff_body();
         $name = trim((string)($b['name'] ?? ''));
         if ($name === '') ff_fail('اسم العامل مطلوب');
-        $pdo->prepare('INSERT INTO workers (farm_id, name, salary, hired_on, active, created_at) VALUES (?,?,?,?,1,?)')
-            ->execute([$farmId, $name, round((float)($b['salary'] ?? 0), 2), (string)($b['hired_on'] ?? '') !== '' ? (string)$b['hired_on'] : date('Y-m-d'), ff_now()]);
+        $role = in_array((string)($b['role'] ?? ''), ['عامل', 'غفير', 'فني'], true) ? (string)$b['role'] : 'عامل';
+        $payKind = in_array((string)($b['pay_kind'] ?? ''), ['month', 'day', 'sale_pct'], true) ? (string)$b['pay_kind'] : 'month';
+        $pdo->prepare('INSERT INTO workers (farm_id, name, salary, hired_on, active, role, phone, pay_kind, created_at) VALUES (?,?,?,?,1,?,?,?,?)')
+            ->execute([$farmId, $name, round((float)($b['salary'] ?? 0), 2), (string)($b['hired_on'] ?? '') !== '' ? (string)$b['hired_on'] : date('Y-m-d'),
+                $role, trim((string)($b['phone'] ?? '')), $payKind, ff_now()]);
         ff_json(['workers' => ff_workers($pdo, $farmId), 'id' => (int)$pdo->lastInsertId()], 201);
     }
     ff_json(['workers' => ff_workers($pdo, $farmId)]);
@@ -913,12 +916,17 @@ if ($r === 'workers' && $id) {
         ff_json(['workers' => ff_workers($pdo, $farmId)]);
     }
     $b = ff_body();
-    $pdo->prepare('UPDATE workers SET name = ?, salary = ?, hired_on = ?, active = ? WHERE id = ?')
+    $role = array_key_exists('role', $b) && in_array((string)$b['role'], ['عامل', 'غفير', 'فني'], true) ? (string)$b['role'] : (string)($w['role'] ?? 'عامل');
+    $payKind = array_key_exists('pay_kind', $b) && in_array((string)$b['pay_kind'], ['month', 'day', 'sale_pct'], true) ? (string)$b['pay_kind'] : (string)($w['pay_kind'] ?? 'month');
+    $pdo->prepare('UPDATE workers SET name = ?, salary = ?, hired_on = ?, active = ?, role = ?, phone = ?, pay_kind = ? WHERE id = ?')
         ->execute([
             trim((string)($b['name'] ?? $w['name'])) ?: $w['name'],
             round((float)($b['salary'] ?? $w['salary']), 2),
             (string)($b['hired_on'] ?? $w['hired_on']),
             array_key_exists('active', $b) ? (!empty($b['active']) ? 1 : 0) : (int)$w['active'],
+            $role,
+            array_key_exists('phone', $b) ? trim((string)$b['phone']) : (string)($w['phone'] ?? ''),
+            $payKind,
             $id,
         ]);
     ff_json(['workers' => ff_workers($pdo, $farmId)]);
@@ -989,17 +997,62 @@ if ($r === 'incidents') {
     if ($method === 'POST') {
         $b = ff_body();
         if (trim((string)($b['title'] ?? '')) === '') ff_fail('اكتب نوع الحادثة');
+        // الحادثة لازم تكون على اسم عامل: حادثة من غير صاحب مش بتتحاسب ومش بتتفتكر
+        $workerId = (int)($b['worker_id'] ?? 0);
+        if (!$workerId) ff_fail('اختار العامل اللي الحادثة على اسمه');
+        $ws = $pdo->prepare('SELECT id, name FROM workers WHERE id = ? AND farm_id = ?');
+        $ws->execute([$workerId, $farmId]);
+        $wk = $ws->fetch(PDO::FETCH_ASSOC);
+        if (!$wk) ff_fail('العامل مش موجود', 404);
         $value = (float)($b['value'] ?? 0);
         $cycleId = !empty($b['cycle_id']) ? (int)$b['cycle_id'] : null;
-        $pdo->prepare('INSERT INTO incidents (farm_id, cycle_id, kind, title, value, detail, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?)')
+        $pdo->prepare('INSERT INTO incidents (farm_id, cycle_id, kind, title, value, detail, entry_date, created_at, worker_id) VALUES (?,?,?,?,?,?,?,?,?)')
             ->execute([$farmId, $cycleId, (string)($b['kind'] ?? ''), $b['title'], $value, $b['detail'] ?? null,
-                (string)($b['entry_date'] ?? date('Y-m-d')), ff_now()]);
+                (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(), $workerId]);
+        $incId = (int)$pdo->lastInsertId();
         if ($cycleId && $value > 0) {
-            $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?)')
-                ->execute([$cycleId, 'loss', 'كارثة', $b['title'], $value, $b['detail'] ?? null, (string)($b['entry_date'] ?? date('Y-m-d')), ff_now()]);
+            $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, note, entry_date, created_at, worker_id, party) VALUES (?,?,?,?,?,?,?,?,?,?)')
+                ->execute([$cycleId, 'loss', 'كارثة', $b['title'], $value, $b['detail'] ?? null,
+                    (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(), $workerId, (string)$wk['name']]);
+            $pdo->prepare('UPDATE incidents SET entry_id = ? WHERE id = ?')->execute([(int)$pdo->lastInsertId(), $incId]);
         }
     }
     ff_json(['incidents' => ff_incidents($pdo, $farmId)]);
+}
+
+// حادثة قديمة من غير عامل: بتتعيّن على اسم واحد من العمال، مش بتخترع عامل جديد
+if ($r === 'incidents' && $id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $workerId = (int)($b['worker_id'] ?? 0);
+    // صفر معناها شيل الاسم (غلط في التعيين مثلاً)، مش اختار عامل
+    if ($workerId === 0 && array_key_exists('worker_id', $b)) {
+        $st0 = $pdo->prepare('SELECT id, entry_id FROM incidents WHERE id = ? AND farm_id = ?');
+        $st0->execute([$id, $farmId]);
+        $inc0 = $st0->fetch(PDO::FETCH_ASSOC);
+        if (!$inc0) ff_fail('الحادثة مش موجودة', 404);
+        $pdo->prepare('UPDATE incidents SET worker_id = NULL WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+        if (!empty($inc0['entry_id'])) {
+            $pdo->prepare('UPDATE entries SET worker_id = NULL WHERE id = ?')->execute([(int)$inc0['entry_id']]);
+        }
+        ff_json(['incidents' => ff_incidents($pdo, $farmId), 'workers' => ff_workers($pdo, $farmId)]);
+    }
+    if (!$workerId) ff_fail('اختار العامل');
+    $ws = $pdo->prepare('SELECT id, name FROM workers WHERE id = ? AND farm_id = ?');
+    $ws->execute([$workerId, $farmId]);
+    $wk = $ws->fetch(PDO::FETCH_ASSOC);
+    if (!$wk) ff_fail('العامل مش موجود', 404);
+    $st = $pdo->prepare('SELECT id, entry_id FROM incidents WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $inc = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$inc) ff_fail('الحادثة مش موجودة', 404);
+    $pdo->prepare('UPDATE incidents SET worker_id = ? WHERE id = ? AND farm_id = ?')->execute([$workerId, $id, $farmId]);
+    // الحركة اللي في السجل بتتعلّم على نفس العامل، عشان الاسم يبان في الاتنين
+    if (!empty($inc['entry_id'])) {
+        $pdo->prepare('UPDATE entries SET worker_id = ?, party = ? WHERE id = ?')->execute([$workerId, (string)$wk['name'], (int)$inc['entry_id']]);
+    }
+    ff_json(['incidents' => ff_incidents($pdo, $farmId), 'workers' => ff_workers($pdo, $farmId)]);
 }
 
 // ---- الفلوس: دفعة بمستلم، وتسليم بين الأشخاص، واللي في إيد كل واحد ------------

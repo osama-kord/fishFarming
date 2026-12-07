@@ -4,28 +4,56 @@ import { Num, Money, money, arDateFull, Counted, NOUN, DateText, today } from '.
 import { bootstrap, addWorker, updateWorker, deleteWorker, payWorker } from '../lib/api'
 import { useData } from '../lib/useData'
 
-// العمال: اسم ومرتب شهري، واللي اتدفع بيتسجل مصروف على الدورة،
-// والباقي ليه بيبان هنا وفي الفلوس.
+const ROLES = [{ value: 'عامل', label: 'عامل' }, { value: 'غفير', label: 'غفير' }, { value: 'فني', label: 'فني' }]
+const PAY_KINDS = [
+  { value: 'month', label: 'شهري' },
+  { value: 'day', label: 'باليوم' },
+  { value: 'sale_pct', label: 'نسبة من البيعة' },
+]
+
+const payKindLabel = (k) => (PAY_KINDS.find((p) => p.value === k) || PAY_KINDS[0]).label
+
+// إزاي أجره بيتحسب، مكتوب بالعامية على كل عامل
+function payLine(w) {
+  const rate = <Num>{money(w.rate)}</Num>
+  if (w.payKind === 'day') return <>باليوم بـ {rate} جنيه</>
+  if (w.payKind === 'sale_pct') return <>نسبة {rate}% من البيعة</>
+  return <>{rate} جنيه في الشهر</>
+}
+
+// العمال والغفير: اسم ووظيفة وأجر، واللي اتدفع بيتسجل مصروف على الدورة.
+// نصيب العامل من البيعة بيتحسب مصروف لوحده، والحوادث بتتعلم على اسمه.
 export default function Workers() {
   const { d, error, reload, setD } = useData()
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const workers = d.workers || []
-  const due = workers.reduce((s, w) => s + Math.max(0, w.due), 0)
+  const known = workers.filter((w) => w.due !== null)
+  const due = known.reduce((s, w) => s + Math.max(0, w.due), 0)
   const paid = workers.reduce((s, w) => s + w.paid, 0)
+  const unknownCount = workers.length - known.length
 
   const refresh = async () => { const fresh = await bootstrap(); setD(fresh) }
+
+  const workerFields = (w) => [
+    { name: 'name', label: 'الاسم', required: true, defaultValue: w?.name || '', placeholder: 'مثال: محمود' },
+    { name: 'role', label: 'وظيفته', type: 'select', options: ROLES, defaultValue: w?.role || 'عامل' },
+    { name: 'phone', label: 'رقمه (اختياري)', ltr: true, defaultValue: w?.phone || '', placeholder: '01xxxxxxxxx' },
+    { name: 'pay_kind', label: 'بيتقاضى إزاي', type: 'select', options: PAY_KINDS, defaultValue: w?.payKind || 'month' },
+    { name: 'salary', label: 'الأجر أو النسبة', type: 'number', defaultValue: w ? String(w.rate) : '', required: true,
+      hint: 'شهري: جنيه في الشهر · باليوم: جنيه في اليوم · بالنسبة: % من البيعة' },
+    { name: 'hired_on', label: 'من تاريخ', type: 'date', defaultValue: w?.hiredOn || today(), hint: 'يوم / شهر / سنة' },
+  ]
 
   const addOne = async () => {
     const r = await openSheet({
       title: 'ضيف عامل',
-      description: 'المرتب بيتحسب مستحق كل شهر، والدفعة بتتسجل مصروف على الدورة.',
-      fields: [
-        { name: 'name', label: 'اسم العامل', required: true, placeholder: 'مثال: محمود' },
-        { name: 'salary', label: 'المرتب في الشهر (جنيه)', type: 'number', required: true },
-        { name: 'hired_on', label: 'اشتغل من', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
-      ],
+      description: 'الوظيفة وطريقة الأجر بتفرق: الشهري بيستحق كل شهر، وصاحب النسبة بياخد نصيبه من البيعة.',
+      fields: workerFields(null),
       submitLabel: 'احفظ',
-      onSubmit: async (v) => { await addWorker({ name: v.name, salary: +v.salary, hired_on: v.hired_on }); return v },
+      onSubmit: async (v) => {
+        await addWorker({ name: v.name, role: v.role, phone: v.phone || '', pay_kind: v.pay_kind, salary: +v.salary, hired_on: v.hired_on })
+        return v
+      },
     })
     if (r) { showToast('اتضاف العامل'); await refresh() }
   }
@@ -33,7 +61,9 @@ export default function Workers() {
   const pay = async (w) => {
     const r = await openSheet({
       title: `دفعة لـ ${w.name}`,
-      description: w.due > 0 ? `المستحق عليه ${money(w.due)} جنيه` : 'دفعة زيادة عن المستحق',
+      description: w.due === null
+        ? 'المستحق مش معروف (أجره باليوم وأيامه مش مسجلة). اللي هتسجله هنا بيتحسب مدفوع.'
+        : w.due > 0 ? `المستحق عليه ${money(w.due)} جنيه` : 'دفعة زيادة عن المستحق',
       fields: [
         { name: 'amount', label: 'المبلغ (جنيه)', type: 'number', required: true, defaultValue: w.due > 0 ? String(Math.round(w.due)) : '' },
         { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
@@ -48,20 +78,22 @@ export default function Workers() {
   const editOne = async (w) => {
     const r = await openSheet({
       title: `عدّل ${w.name}`,
-      fields: [
-        { name: 'name', label: 'الاسم', defaultValue: w.name, required: true },
-        { name: 'salary', label: 'المرتب في الشهر (جنيه)', type: 'number', defaultValue: String(w.salary) },
-        { name: 'hired_on', label: 'اشتغل من', type: 'date', defaultValue: w.hiredOn || today() },
-        { name: 'active', label: 'شغال دلوقتي؟', type: 'select', options: [{ value: '1', label: 'شغال' }, { value: '0', label: 'مش شغال' }], defaultValue: String(w.active) },
-      ],
+      fields: [...workerFields(w),
+        { name: 'active', label: 'شغال دلوقتي؟', type: 'select', options: [{ value: '1', label: 'شغال' }, { value: '0', label: 'مش شغال' }], defaultValue: String(w.active) }],
       submitLabel: 'احفظ التعديل',
-      onSubmit: async (v) => { await updateWorker(w.id, { name: v.name, salary: +v.salary, hired_on: v.hired_on, active: +v.active }); return v },
+      onSubmit: async (v) => {
+        await updateWorker(w.id, {
+          name: v.name, role: v.role, phone: v.phone || '', pay_kind: v.pay_kind,
+          salary: +v.salary, hired_on: v.hired_on, active: +v.active,
+        })
+        return v
+      },
     })
     if (r) { showToast('اتحفظ التعديل'); await refresh() }
   }
 
   const removeOne = async (w) => {
-    if (!(await askConfirm(`هتمسح ${w.name} من العمال. الحساب اللي اتسجل مش هيتمسح.`, { danger: true, confirmLabel: 'امسح' }))) return
+    if (!(await askConfirm(`هتمسح ${w.name} من العمال. الدفعات والحوادث اللي اتسجلت مش هتتمسح.`, { danger: true, confirmLabel: 'امسح' }))) return
     try {
       await deleteWorker(w.id)
       showToast('اتمسح العامل')
@@ -73,7 +105,7 @@ export default function Workers() {
 
   return (
     <div>
-      <SectionHead title="العمال" note={<Counted n={workers.length} forms={NOUN.worker} />} />
+      <SectionHead title="العمال والغفير" note={<Counted n={workers.length} forms={NOUN.worker} />} />
       <div className="px-5">
         <Card className="p-4">
           <div className="flex items-end justify-between">
@@ -88,6 +120,7 @@ export default function Workers() {
           </div>
           <p className="mt-2 border-t border-line-2 pt-2 text-[11.5px] font-semibold leading-5 text-ink-3">
             كل دفعة بتتسجل مصروف على الدورة الشغالة، فبتدخل في تكلفة الكيلو.
+            {unknownCount ? <> الرقم فوق مش شامل <Num>{unknownCount}</Num> أجره باليوم وأيامه مش مسجلة.</> : null}
           </p>
         </Card>
       </div>
@@ -97,7 +130,7 @@ export default function Workers() {
         {workers.length === 0 ? (
           <Card className="p-4 text-center">
             <p className="text-[13.5px] font-extrabold">مفيش عمال مسجّلين</p>
-            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">ضيف اسم ومرتب، والنظام يحسب اللي ليه واللي اتدفع.</p>
+            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">ضيف الاسم والوظيفة وطريقة الأجر، والنظام يحسب اللي ليه واللي اتدفع.</p>
           </Card>
         ) : workers.map((w) => (
           <Card key={w.id} className={`p-3.5 ${w.active ? '' : 'opacity-70'}`}>
@@ -109,25 +142,45 @@ export default function Workers() {
               <button type="button" onClick={() => pay(w)} className="min-w-0 flex-1 text-start">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-[13.5px] font-extrabold">{w.name}</p>
-                  {!w.active ? <Pill>موقوف</Pill> : null}
+                  <Pill>{w.role}</Pill>
+                  {!w.active ? <Pill tone="clay">موقوف</Pill> : null}
                 </div>
                 <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
-                  <Num>{money(w.salary)}</Num> جنيه في الشهر · اتدفع <Num>{money(w.paid)}</Num>
+                  {payLine(w)}
+                  {w.hiredOn ? <> · من <DateText>{arDateFull(w.hiredOn)}</DateText></> : null}
                   {w.payments.length ? <> · آخر دفعة <DateText>{arDateFull(w.payments[0].date)}</DateText></> : null}
                 </p>
               </button>
               <div className="text-end">
-                <div className={`text-[14px] font-extrabold ${w.due > 0 ? 'text-clay' : 'text-green'}`}>
-                  {w.due > 0 ? <Money value={w.due} currency="" /> : w.due < 0 ? `+${money(-w.due)}` : '—'}
+                <div className={`text-[14px] font-extrabold ${w.due === null ? 'text-ink-3' : w.due > 0 ? 'text-clay' : 'text-green'}`}>
+                  {w.due === null ? 'مش معروف' : w.due > 0 ? <Money value={w.due} currency="" /> : w.due < 0 ? `+${money(-w.due)}` : '—'}
                 </div>
-                <div className="text-[10.5px] font-bold text-ink-3">{w.due > 0 ? 'فاضل له' : w.due < 0 ? 'زيادة' : 'متساوي'}</div>
+                <div className="text-[10.5px] font-bold text-ink-3">{w.due === null ? 'أيامه مش مسجلة' : w.due > 0 ? 'فاضل له' : w.due < 0 ? 'زيادة' : 'متساوي'}</div>
               </div>
             </div>
-            <div className="mt-2.5 flex items-center gap-2 border-t border-line-2 pt-2">
+
+            <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line-2 pt-2">
+              {[
+                ['نصيبه من البيع', money(w.shares), w.salesCount ? `${w.salesCount} بيعة` : 'مفيش بيع'],
+                ['اتدفع له', money(w.paid), w.payments.length ? 'دفعات مسجلة' : 'مفيش دفعات'],
+                ['حوادث على اسمه', w.incidents ? money(w.incidentValue) : '—', w.incidents ? `${w.incidents} حادثة` : 'مفيش'],
+              ].map(([l, v, sub], i) => (
+                <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
+                  <div className="text-[10px] font-semibold text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-[12.5px] font-extrabold"><Num>{v}</Num></div>
+                  <div className="text-[9.5px] font-semibold text-ink-3">{sub}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-2">
               <button type="button" onClick={() => pay(w)}
                 className="min-h-9 rounded-lg bg-deep px-3 text-[12px] font-extrabold text-white">سجّل دفعة</button>
               <button type="button" onClick={() => editOne(w)}
                 className="min-h-9 rounded-lg border border-line px-3 text-[12px] font-bold text-ink-2">عدّل</button>
+              {w.phone ? (
+                <a href={`tel:${w.phone}`} className="min-h-9 rounded-lg border border-line px-3 text-[12px] font-bold text-ink-2 leading-9">اتصل</a>
+              ) : null}
               <button type="button" onClick={() => removeOne(w)}
                 className="ms-auto min-h-9 rounded-lg border border-line px-3 text-[12px] font-bold text-clay">امسح</button>
             </div>
@@ -135,7 +188,7 @@ export default function Workers() {
         ))}
       </div>
 
-      <div className="mt-3 px-5">
+      <div className="mt-3 px-5 pb-4">
         <button type="button" onClick={addOne}
           className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[13px] font-bold text-ink-2">
           <Icon name="plus" size={16} /> ضيف عامل

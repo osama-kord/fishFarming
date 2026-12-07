@@ -444,6 +444,14 @@ function ff_migrate(PDO $pdo, string $driver): void {
     foreach (['water_readings', 'samples', 'power_cuts', 'treatments', 'stocking_lots'] as $t) {
         try { $pdo->exec("ALTER TABLE $t ADD COLUMN user_id INT"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
+    // العمال: وظيفته ورقمه وطريقة أجره — العامل والغفير والفني مش حاجة واحدة
+    foreach (['role VARCHAR(20)', 'phone VARCHAR(40)', 'pay_kind VARCHAR(12)'] as $col) {
+        try { $pdo->exec('ALTER TABLE workers ADD COLUMN ' . $col); } catch (Throwable $e) { /* موجود بالفعل */ }
+    }
+    // الحادثة لازم تكون على اسم عامل، والحركة اللي في السجل بتتعلّم عليها كمان
+    foreach (['worker_id INT', 'entry_id INT'] as $col) {
+        try { $pdo->exec('ALTER TABLE incidents ADD COLUMN ' . $col); } catch (Throwable $e) { /* موجود بالفعل */ }
+    }
     // الحلقة: اسم السمسار وعمولته — نسبة من إجمالي العربية أو مبلغ ثابت.
     // النسبة بتتحسب من الإجمالي وقت القراءة، عشان لو السطور اتغيرت العمولة تفضل صح.
     foreach (['broker VARCHAR(120)', 'commission_pct REAL', 'commission_flat REAL'] as $col) {

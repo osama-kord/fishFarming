@@ -16,7 +16,7 @@ const TABS = [
 
 const MORE = [
   { key: 'water', label: 'مناوبة المية', icon: 'pond' },
-  { key: 'workers', label: 'العمال والمرتبات', icon: 'user' },
+  { key: 'workers', label: 'العمال والغفير', icon: 'user' },
   { key: 'machines', label: 'الموتيرات والسولار', icon: 'gear' },
   { key: 'feed', label: 'مخزن العلف', icon: 'sack' },
   { key: 'incidents', label: 'الكوارث والخساير', icon: 'alert' },

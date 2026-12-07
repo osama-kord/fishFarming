@@ -1,7 +1,7 @@
 // The one entry form. Every screen opens it with a kind and gets the same fields,
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
-import { addEntry, updateEntry, addFishType, addLot, uploadPhoto } from './api'
+import { addEntry, updateEntry, addFishType, addLot, uploadPhoto, addIncident } from './api'
 import { makeThumb } from './photo'
 import { today, arDate } from './format'
 
@@ -215,7 +215,11 @@ const SPECS = {
   },
   loss: {
     title: 'سجّل كارثة',
-    fields: () => [
+    // الحادثة لازم تكون على اسم عامل: السؤال الأول هو مين، مش المبلغ
+    fields: ({ workers }) => [
+      { name: 'worker_id', label: 'الحادثة على اسم مين؟', type: 'select', required: true,
+        options: [{ value: '', label: 'اختار العامل' },
+          ...(workers || []).filter((w) => w.active !== 0).map((w) => ({ value: String(w.id), label: w.role ? `${w.name} · ${w.role}` : w.name }))] },
       { name: 'cause', label: 'السبب', type: 'select', options: LOSS_CAUSES, defaultValue: LOSS_CAUSES[0] },
       { name: 'amount', label: 'قيمة الخسارة (جنيه)', type: 'number', required: true },
       { name: 'fish_count', label: 'عدد السمك (تقريبي)', type: 'number' },
@@ -248,7 +252,8 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
     title: spec.title,
     description: spec.description || 'الأرقام تقريبية مقبولة، تقدر تعدّلها بعدين.',
     fields: [...spec.fields({ workers, fishTypes }).map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
-      { name: 'photo', label: 'صورة (اختياري)', type: 'photo', hint: 'صور من الموبايل، بتتصغّر لوحدها قبل الرفع' }],
+      // الكارثة بتتسجل في سجل الحوادث نفسه، فمفيش صورة تتعلّق بحركة في السجل
+      ...(kind === 'loss' ? [] : [{ name: 'photo', label: 'صورة (اختياري)', type: 'photo', hint: 'صور من الموبايل، بتتصغّر لوحدها قبل الرفع' }])],
     submitLabel: 'احفظ',
     liveTotal: spec.liveTotal,
     onSubmit: async (values) => {
@@ -258,6 +263,21 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
       const moneyFree = payload.kind === 'custom' || payload.kind === 'death'
         || (payload.kind === 'feed' && Number(payload.kg) > 0)
       if (!moneyFree && !(payload.amount > 0)) throw Object.assign(new Error('المبلغ لازم يكون أكبر من صفر'), { fieldErrors: { amount: 'اكتب مبلغ أكبر من صفر' } })
+      // الكارثة بتتكتب في جدول الحوادث (وعليها اسم العامل)، والحركة المالية بتتولد منه،
+      // فالسجل والحوادث بيقروا من نفس الحقيقة.
+      if (payload.kind === 'loss') {
+        if (!values.worker_id) throw Object.assign(new Error('اختار العامل اللي الحادثة على اسمه'), { fieldErrors: { worker_id: 'اختار العامل' } })
+        const inc = await addIncident({
+          title: payload.title,
+          kind: values.cause,
+          value: payload.amount,
+          detail: payload.note || null,
+          entry_date: payload.entry_date,
+          worker_id: Number(values.worker_id),
+          cycle_id: cycleId,
+        })
+        return { ...payload, incidents: inc?.incidents ?? null }
+      }
       if (payload.kind === 'sale' && values.new_type && values.new_type.trim()) {
         try { await addFishType(values.new_type.trim()) } catch { /* النوع هيتسجل مع البيعة على أي حال */ }
       }
