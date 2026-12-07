@@ -1,4 +1,16 @@
 <?php
+// أي طلب جاي على http يتحول https قبل أي كود تاني، وكلمة السر ما تسافرش في التكلم عادي.
+// بنشوف كذا إشارة قبل ما نحول، عشان السيرفر ده ورا بروكسي وممكن ما يقراش HTTPS لوحده.
+$ff_secure = (($_SERVER['HTTPS'] ?? '') === 'on')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+    || ((($_SERVER['SERVER_PORT'] ?? '') == 443));
+if (!$ff_secure) {
+    $ff_host = $_SERVER['HTTP_HOST'] ?? 'aquapilot.nfy.fyi';
+    $ff_uri = $_SERVER['REQUEST_URI'] ?? '/';
+    header('Location: https://' . $ff_host . $ff_uri, true, 301);
+    exit;
+}
+header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/lib2.php';
 
