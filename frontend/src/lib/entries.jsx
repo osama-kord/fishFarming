@@ -2,6 +2,7 @@
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
 import { addEntry, updateEntry, addFishType, addLot, uploadPhoto } from './api'
+import { makeThumb } from './photo'
 import { today, arDate } from './format'
 
 const EXPENSE_CATS = ['سولار', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
@@ -265,7 +266,8 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
     },
     afterSave: async (values, out) => {
       if (!values.photo || !out?.entry_id) return
-      await uploadPhoto(out.entry_id, values.photo)
+      const thumb = await makeThumb(values.photo)
+      await uploadPhoto(out.entry_id, values.photo, thumb)
     },
   })
   if (res) {

@@ -36,7 +36,10 @@ def assemble():
             continue
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(DEPLOY, "api", name))
-    shutil.copy2(os.path.join(ROOT, "api/test/totals.php"), os.path.join(DEPLOY, "api/test/totals.php"))
+    # api/test هو سكربت بيتشغّل من السيرفر (php api/test/totals.php)، مش حاجة تتحط على النت:
+    # لو اتحط، أي حد يفتحه من غير حساب ويشوف أرقام المزرعة.
+    for stale in (os.path.join(DEPLOY, "api/test"),):
+        shutil.rmtree(stale, ignore_errors=True)
 
 
 def connect():
@@ -126,6 +129,17 @@ def main():
     changed = sync(ftp, DEPLOY, "htdocs")
     # assets/ is a single flat dir: drop anything the new build does not use
     changed += sync(ftp, os.path.join(DEPLOY, "assets"), "htdocs/assets", delete_extras=True)
+    # نسخة قديمة اترفعت قبل كده: تتشال من السيرفر
+    for gone in ("/htdocs/api/test/totals.php",):
+        try:
+            ftp.delete(gone)
+            changed.append((gone, "deleted", 0))
+        except ftplib.error_perm:
+            pass
+    try:
+        ftp.rmd("/htdocs/api/test")
+    except ftplib.error_perm:
+        pass
     ftp.quit()
     for rp, old, new in changed:
         print(f"  {rp}: {old} -> {new}")

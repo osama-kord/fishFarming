@@ -68,7 +68,7 @@ export default function Log() {
                         <button key={ph.id} type="button" aria-label="افتح الصورة"
                           onClick={(ev) => { ev.stopPropagation(); setShot(ph.url) }}
                           className="h-11 w-11 overflow-hidden rounded-lg border border-line">
-                          <img src={ph.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          <img src={ph.thumb || ph.url} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" width="44" height="44" />
                         </button>
                       ))}
                     </div>

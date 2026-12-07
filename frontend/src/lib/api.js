@@ -85,7 +85,7 @@ function adapt(raw) {
       credit: Number(e.credit) === 1, note: e.note, date: e.entry_date,
       unit: e.unit || null, qty: e.qty === null || e.qty === undefined ? null : Number(e.qty),
       species: e.species || null, author: e.author || null, party: e.party || null,
-      photos: (e.photos || []).map((p) => ({ id: p.id, url: p.url, bytes: Number(p.bytes) || 0 })),
+      photos: (e.photos || []).map((p) => ({ id: p.id, url: p.url, thumb: p.thumb || null, bytes: Number(p.bytes) || 0 })),
       boxes: (e.boxes || []).map((b) => ({ id: b.id, seq: Number(b.seq) || 0, gross: Number(b.gross) || 0, tare: Number(b.tare) || 0, net: Number(b.net) || 0 })),
       sackKg: e.sack_kg === null || e.sack_kg === undefined ? null : Number(e.sack_kg),
       transport: e.transport === null || e.transport === undefined ? 0 : Number(e.transport),
@@ -459,12 +459,13 @@ export async function deleteFeedMove(id) {
 }
 
 // صور الحركات: الصورة بتترفع لوحدها بعد ما الحركة تتسجل، عشان الحركة ما تضيعش لو الصورة فشلت
-export async function uploadPhoto(entryId, blob) {
+export async function uploadPhoto(entryId, blob, thumb = null) {
   if (MOCK) { await wait(); return null }
   const token = localStorage.getItem('ff_token')
   const body = new FormData()
   body.append('entry_id', String(entryId))
-  body.append('file', blob, 'photo.jpg')
+  body.append('file', blob, 'photo')
+  if (thumb) body.append('thumb', thumb, 'thumb')
   const res = await fetch(`${BASE}/photos`, { method: 'POST', credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {}, body })
   if (!res.ok) {
     let msg = 'الصورة ما اترفعتش'

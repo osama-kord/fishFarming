@@ -164,7 +164,7 @@ function ff_cycle_payload(array $cycle): array {
     $byEntry = [];
     if ($ids) {
         $in = implode(',', array_fill(0, count($ids), '?'));
-        $ps = $pdo->prepare("SELECT id, entry_id, filename, mime, bytes FROM entry_photos WHERE entry_id IN ($in) ORDER BY id ASC");
+        $ps = $pdo->prepare("SELECT id, entry_id, filename, thumb, mime, bytes FROM entry_photos WHERE entry_id IN ($in) ORDER BY id ASC");
         $ps->execute($ids);
         foreach ($ps->fetchAll(PDO::FETCH_ASSOC) as $ph) {
             $byEntry[(int)$ph['entry_id']][] = [
