@@ -449,12 +449,18 @@ function ff_feed(PDO $pdo, int $farmId): array {
             'author' => !empty($r['user_id']) ? ($names[(int)$r['user_id']] ?? null) : null,
         ];
     }
-    // اللي الأحواض أكلته، متجمّع على نوع العلف اللي اتكتب في الحركة
+    // اللي الأحواض أكلته، متجمّع على نوع العلف اللي اتكتب في الحركة.
+    // بنحسب من أول شوال اتسجل، عشان الشغل القديم اللي قبل ما يبدأ يجرد ما يقلبش المخزن بالسالب.
+    $since = null;
+    foreach ($moves as $m) {
+        if ($m['kind'] === 'in' && ($since === null || strcmp((string)$m['date'], (string)$since) < 0)) $since = $m['date'];
+    }
     $st = $pdo->prepare("SELECT e.category AS feed, SUM(e.kg) AS kg, COUNT(*) AS n
         FROM entries e JOIN cycles c ON c.id = e.cycle_id
         WHERE c.farm_id = ? AND e.kind = 'feed' AND e.kg IS NOT NULL AND e.kg > 0
+          AND (? IS NULL OR e.entry_date >= ?)
         GROUP BY e.category");
-    $st->execute([$farmId]);
+    $st->execute([$farmId, $since, $since]);
     $eaten = [];
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $k = trim((string)$r['feed']);
@@ -500,5 +506,6 @@ function ff_feed(PDO $pdo, int $farmId): array {
     $tot['leftSacks'] = $sackRef > 0 ? round($leftKg / $sackRef, 1) : null;
     $tot['eatenSacks'] = $sackRef > 0 ? round($tot['eatenKg'] / $sackRef, 1) : null;
     $tot['avgSackPrice'] = $tot['sacksIn'] > 0 ? round($tot['cost'] / $tot['sacksIn'], 2) : null;
+    $tot['since'] = $since;
     return ['moves' => $moves, 'types' => $rows, 'totals' => $tot];
 }
