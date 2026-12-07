@@ -917,7 +917,30 @@ function ff_harvest_sync_receivable(PDO $pdo, int $truckId): void {
     $sum = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM harvest_lines WHERE truck_id = ?');
     $sum->execute([$truckId]);
     $total = round((float)$sum->fetchColumn(), 2);
+    // عربية فضيت من السطور: الحساب بتاعها بيتشال، ما ينفعش يفضل حساب بصفر على اسم صاحبها
+    if ($total <= 0) {
+        $pdo->prepare('DELETE FROM receivables WHERE id = ?')->execute([(int)$t['receivable_id']]);
+        $pdo->prepare('UPDATE harvest_trucks SET receivable_id = NULL WHERE id = ?')->execute([$truckId]);
+        return;
+    }
     $pdo->prepare('UPDATE receivables SET amount = ? WHERE id = ?')->execute([$total, (int)$t['receivable_id']]);
+}
+
+// مسح عربية أو مسح طلعة لازم يشيل الحسابات اللي العربية عملتها،
+// وإلا يفضل في "ليه عند الناس" رقم عربية مش موجودة
+function ff_harvest_drop_receivables(PDO $pdo, int $harvestId, ?int $truckId = null): void {
+    if ($truckId !== null) {
+        $st = $pdo->prepare('SELECT receivable_id FROM harvest_trucks WHERE id = ?');
+        $st->execute([$truckId]);
+        $rid = $st->fetchColumn();
+        if ($rid) $pdo->prepare('DELETE FROM receivables WHERE id = ?')->execute([(int)$rid]);
+        return;
+    }
+    $st = $pdo->prepare('SELECT receivable_id FROM harvest_trucks WHERE harvest_id = ? AND receivable_id IS NOT NULL');
+    $st->execute([$harvestId]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $rid) {
+        $pdo->prepare('DELETE FROM receivables WHERE id = ?')->execute([(int)$rid]);
+    }
 }
 
 // ---- الفلوس: دفعة بتتسجل بمين دفع، وبإيد مين وصلت، وإيصال ----------------

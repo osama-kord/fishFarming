@@ -1309,6 +1309,7 @@ if ($r === 'harvests' && $id && $method === 'DELETE') {
     $st = $pdo->prepare('SELECT id FROM harvests WHERE id = ? AND farm_id = ?');
     $st->execute([$id, $farmId]);
     if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('الطلعة مش موجودة', 404);
+    ff_harvest_drop_receivables($pdo, (int)$id);
     $pdo->prepare('DELETE FROM harvest_lines WHERE truck_id IN (SELECT id FROM harvest_trucks WHERE harvest_id = ?)')->execute([$id]);
     $pdo->prepare('DELETE FROM harvest_trucks WHERE harvest_id = ?')->execute([$id]);
     $pdo->prepare('DELETE FROM harvests WHERE id = ?')->execute([$id]);
@@ -1387,6 +1388,7 @@ if ($r === 'harvest-trucks' && $id && $method === 'DELETE') {
     $st = $pdo->prepare('SELECT t.id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
     $st->execute([$id, $farmId]);
     if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('العربية مش موجودة', 404);
+    ff_harvest_drop_receivables($pdo, 0, (int)$id);
     $pdo->prepare('DELETE FROM harvest_lines WHERE truck_id = ?')->execute([$id]);
     $pdo->prepare('DELETE FROM harvest_trucks WHERE id = ?')->execute([$id]);
     ff_json(['harvests' => ff_harvests($pdo, $farmId)]);
