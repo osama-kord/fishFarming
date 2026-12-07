@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Build the frontend, assemble the upload set into deploy/root, and sync it to the host.
+
+Upload set = what the app needs to run:
+  index.html + assets/  from the vite build
+  api/*.php, api/.htaccess, api/test/totals.php from the repo (api/config.php is host-only, never touched)
+  uploads/.htaccess, .htaccess from deploy/root
+Remote assets/ files that are not in the new build are deleted (old bundles).
+"""
+import ftplib, hashlib, os, shutil, subprocess, sys, time
+
+ROOT = "/downloads/fishfarm"
+DEPLOY = os.path.join(ROOT, "deploy/root")
+DIST = os.path.join(ROOT, "frontend/dist")
+HOST = "ftpupload.net"
+VDIR = "/home/sandbox/.vault/infinityfree-ftp-if0-43638361-3525f8"
+
+
+def build():
+    subprocess.run(["npx", "vite", "build"], cwd=os.path.join(ROOT, "frontend"), check=True)
+
+
+def assemble():
+    os.makedirs(os.path.join(DEPLOY, "api/test"), exist_ok=True)
+    if os.path.isdir(DIST):
+        shutil.rmtree(DIST + ".old", ignore_errors=True)
+    # frontend
+    for name in ("index.html",):
+        shutil.copy2(os.path.join(DIST, name), os.path.join(DEPLOY, name))
+    shutil.rmtree(os.path.join(DEPLOY, "assets"), ignore_errors=True)
+    shutil.copytree(os.path.join(DIST, "assets"), os.path.join(DEPLOY, "assets"))
+    # api: everything the repo has except the host-owned config
+    for name in os.listdir(os.path.join(ROOT, "api")):
+        src = os.path.join(ROOT, "api", name)
+        if name == "config.php":
+            continue
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(DEPLOY, "api", name))
+    shutil.copy2(os.path.join(ROOT, "api/test/totals.php"), os.path.join(DEPLOY, "api/test/totals.php"))
+
+
+def connect():
+    def rd(n):
+        with open(os.path.join(VDIR, n)) as f:
+            return f.read().strip()
+    ftp = ftplib.FTP()
+    ftp.connect(HOST, 21, timeout=60)
+    ftp.login(rd("username"), rd("password"))
+    ftp.set_pasv(True)
+    return ftp
+
+
+def remote_size(ftp, path):
+    try:
+        return ftp.size(path)
+    except ftplib.error_perm:
+        return None
+
+
+def remote_list(ftp, path):
+    try:
+        return [n for n, f in ftp.mlsd(path) if f.get("type") == "file"]
+    except Exception:
+        return []
+
+
+def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
+    changed = []
+    for dirpath, _, files in os.walk(local_dir):
+        rel = os.path.relpath(dirpath, local_dir)
+        rdir = "/" + (remote_dir if rel == "." else remote_dir + "/" + rel.replace(os.sep, "/"))
+        try:
+            ftp.cwd(rdir)
+        except ftplib.error_perm:
+            ftp.mkd(rdir)
+            ftp.cwd(rdir)
+        for fn in sorted(files):
+            lp = os.path.join(dirpath, fn)
+            rp = rdir + "/" + fn
+            size = os.path.getsize(lp)
+            rs = remote_size(ftp, rp)
+            if rs == size:
+                continue
+            with open(lp, "rb") as f:
+                ftp.storbinary("STOR " + rp, f)
+            changed.append((rp, rs, size))
+            time.sleep(0.2)
+    if delete_extras:
+        keep = {f for f in os.listdir(local_dir) if os.path.isfile(os.path.join(local_dir, f))}
+        for rn in remote_list(ftp, "/" + remote_dir):
+            if rn not in keep:
+                ftp.delete("/" + remote_dir + "/" + rn)
+                changed.append(("/" + remote_dir + "/" + rn, "deleted", 0))
+    return changed
+
+
+def main():
+    do_build = "--no-build" not in sys.argv
+    if do_build:
+        print("building…", flush=True)
+        build()
+    assemble()
+    print("assembled deploy/root:", flush=True)
+    ftp = connect()
+    changed = sync(ftp, DEPLOY, "htdocs")
+    # assets/ is a single flat dir: drop anything the new build does not use
+    changed += sync(ftp, os.path.join(DEPLOY, "assets"), "htdocs/assets", delete_extras=True)
+    ftp.quit()
+    for rp, old, new in changed:
+        print(f"  {rp}: {old} -> {new}")
+    print(f"{len(changed)} change(s)")
+
+
+if __name__ == "__main__":
+    main()

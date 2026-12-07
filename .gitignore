@@ -4,3 +4,6 @@ dist/
 data/*.sqlite
 .env
 *.log
+deploy/root/index.html
+deploy/root/assets/
+deploy/root/api/

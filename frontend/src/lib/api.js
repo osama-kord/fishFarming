@@ -85,6 +85,7 @@ function adapt(raw) {
       credit: Number(e.credit) === 1, note: e.note, date: e.entry_date,
       unit: e.unit || null, qty: e.qty === null || e.qty === undefined ? null : Number(e.qty),
       species: e.species || null, author: e.author || null,
+      photos: (e.photos || []).map((p) => ({ id: p.id, url: p.url, bytes: Number(p.bytes) || 0 })),
       sackKg: e.sack_kg === null || e.sack_kg === undefined ? null : Number(e.sack_kg),
       transport: e.transport === null || e.transport === undefined ? 0 : Number(e.transport),
       workerId: e.worker_id ? Number(e.worker_id) : null,
