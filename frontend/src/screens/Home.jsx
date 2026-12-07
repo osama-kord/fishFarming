@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct, today } from '../lib/format'
-import { activeCycleId, bootstrap, addSample, answerWaterTurn } from '../lib/api'
+import { activeCycleId, bootstrap, addSample, answerWaterTurn, uploadFarmPhoto } from '../lib/api'
 import WaterTurnCard from '../components/WaterTurn'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
@@ -33,6 +33,73 @@ function cycleLine(cycle, pond, extra) {
   if (cycle && cycle.start_date) bits.push(`من ${arDate(cycle.start_date)}`)
   if (extra) bits.push(extra)
   return bits.join(' · ')
+}
+
+
+// صورة المزرعة: خانة واحدة فوق الهيرو. بتتصوّر من الموبايل وبتتصغّر قبل الرفع، عشان الشبكة عنده ضعيفة.
+function shrinkImage(file, maxW = 1400) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      const sw = img.naturalWidth || maxW
+      const sh = img.naturalHeight || maxW
+      const scale = Math.min(1, maxW / sw)
+      const w = Math.max(1, Math.round(sw * scale))
+      const h = Math.max(1, Math.round(sh * scale))
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      c.getContext('2d').drawImage(img, 0, 0, w, h)
+      URL.revokeObjectURL(url)
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('الصورة ما اتصغرتش'))), 'image/jpeg', 0.82)
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('الملف مش صورة')) }
+    img.src = url
+  })
+}
+
+function FarmPhoto({ photo, onChanged }) {
+  const input = useRef(null)
+  const [busy, setBusy] = useState(false)
+  const send = async (e) => {
+    const f = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!f) return
+    setBusy(true)
+    try {
+      const blob = await shrinkImage(f)
+      await uploadFarmPhoto(blob)
+      showToast('صورة المزرعة اتحفظت')
+      await onChanged()
+    } catch (err) { showToast(err?.message || 'الصورة ما اترفعتش', 'error') }
+    setBusy(false)
+  }
+  return (
+    <div className="mt-3 px-5">
+      <input ref={input} type="file" accept="image/*" capture="environment" onChange={send} className="hidden" />
+      <button type="button" onClick={() => input.current && input.current.click()} disabled={busy}
+        className="relative block w-full overflow-hidden rounded-[18px] border border-line bg-surface text-start">
+        {photo ? (
+          <>
+            <img src={photo} alt="صورة المزرعة" className="h-[104px] w-full object-cover" />
+            <span className="absolute bottom-2 start-2 rounded-lg bg-black/45 px-2 py-1 text-[10.5px] font-bold text-white">
+              {busy ? 'بيرفع…' : 'غيّر الصورة'}
+            </span>
+          </>
+        ) : (
+          <span className="flex h-[104px] w-full items-center gap-3 bg-green-soft px-4">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface text-green"><Icon name="sun" size={22} /></span>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-extrabold">{busy ? 'بيرفع الصورة…' : 'صوّر مزرعتك'}</span>
+              <span className="mt-0.5 block text-[11px] font-semibold text-ink-3">صورة واحدة تفضل في أول الشاشة</span>
+            </span>
+            <span className="ms-auto grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface text-ink-2"><Icon name="plus" size={16} /></span>
+          </span>
+        )}
+      </button>
+    </div>
+  )
 }
 
 export default function Home({ onOpen, onTab }) {
@@ -102,6 +169,7 @@ export default function Home({ onOpen, onTab }) {
 
   return (
     <div className="fade-up">
+      <FarmPhoto photo={farm.photo} onChanged={async () => setD(await bootstrap())} />
       {/* hero: the last closed cycle, one number, nothing competing with it */}
       <button type="button" onClick={onOpen} className="mt-3 block w-full px-5 text-start">
         <div className="relative overflow-hidden rounded-[22px] bg-gradient-to-bl from-deep to-deep-2 p-4 text-white">

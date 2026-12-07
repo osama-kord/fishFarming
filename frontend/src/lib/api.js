@@ -64,7 +64,7 @@ function adapt(raw) {
 
   return {
     ...raw,
-    farm: { id: raw.farm?.id, name: raw.farm?.name || '', place: raw.farm?.place || '', feddan, ponds: ponds.length },
+    farm: { id: raw.farm?.id, name: raw.farm?.name || '', place: raw.farm?.place || '', feddan, ponds: ponds.length, photo: raw.farm?.photo ? `/uploads/${raw.farm.photo}` : null },
     ponds: ponds.map((p) => {
       const cy = cycles.filter((c) => Number(c.cycle.pond_id) === Number(p.id)).pop()
       return {
@@ -506,6 +506,21 @@ export async function uploadPhoto(entryId, blob, thumb = null) {
   body.append('file', blob, 'photo')
   if (thumb) body.append('thumb', thumb, 'thumb')
   const res = await fetch(`${BASE}/photos`, { method: 'POST', credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {}, body })
+  if (!res.ok) {
+    let msg = 'الصورة ما اترفعتش'
+    try { const j = await res.json(); if (j?.error) msg = j.error } catch { /* رسالة عامة */ }
+    throw new Error(msg)
+  }
+  return res.json()
+}
+
+// صورة المزرعة: صورة واحدة للهيدر، بتترفع مضغوطة من الموبايل
+export async function uploadFarmPhoto(blob) {
+  if (MOCK) { await wait(); return null }
+  const token = localStorage.getItem('ff_token')
+  const body = new FormData()
+  body.append('file', blob, 'farm')
+  const res = await fetch(`${BASE}/farm-photo`, { method: 'POST', credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {}, body })
   if (!res.ok) {
     let msg = 'الصورة ما اترفعتش'
     try { const j = await res.json(); if (j?.error) msg = j.error } catch { /* رسالة عامة */ }

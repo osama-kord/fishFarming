@@ -556,6 +556,42 @@ if ($r === 'photos' && $id && $method === 'DELETE') {
     ff_json(['ok' => true]);
 }
 
+// ---- صورة المزرعة --------------------------------------------------------------
+if ($r === 'farm-photo' && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if (empty($_FILES['file']) || (int)($_FILES['file']['error'] ?? 1) !== UPLOAD_ERR_OK) ff_fail('الصورة ما وصلتش', 400);
+    $f = $_FILES['file'];
+    if ((int)$f['size'] <= 0) ff_fail('الملف فاضي', 400);
+    if ((int)$f['size'] > 3 * 1024 * 1024) ff_fail('الصورة كبيرة، خليها أصغر من 3 ميجا', 400);
+    $info = @getimagesize($f['tmp_name']);
+    $mimes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $mime = $info['mime'] ?? '';
+    if (!$info || !isset($mimes[$mime])) ff_fail('الملف مش صورة', 400);
+    $dir = dirname(__DIR__) . '/uploads';
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $name = 'farm' . $farmId . '-' . bin2hex(random_bytes(6)) . '.' . $mimes[$mime];
+    if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $name)) ff_fail('مش قادر أحفظ الصورة', 500);
+    $old = $pdo->prepare('SELECT photo FROM farms WHERE id = ?');
+    $old->execute([$farmId]);
+    $prev = (string)$old->fetchColumn();
+    $pdo->prepare('UPDATE farms SET photo = ? WHERE id = ?')->execute([$name, $farmId]);
+    // الصورة القديمة بتتشال بعد ما الجديدة اتحفظت، عشان ما نفضلش من غير صورة لو الحفظ فشل
+    if ($prev !== '' && $prev !== $name && strpos($prev, 'farm' . $farmId . '-') === 0) @unlink($dir . '/' . $prev);
+    ff_json(['photo' => '/uploads/' . $name]);
+}
+
+if ($r === 'farm-photo' && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $old = $pdo->prepare('SELECT photo FROM farms WHERE id = ?');
+    $old->execute([$farmId]);
+    $prev = (string)$old->fetchColumn();
+    $pdo->prepare('UPDATE farms SET photo = NULL WHERE id = ?')->execute([$farmId]);
+    if ($prev !== '' && strpos($prev, 'farm' . $farmId . '-') === 0) @unlink(dirname(__DIR__) . '/uploads/' . $prev);
+    ff_json(['photo' => null]);
+}
+
 // ---- مخزن العلف ---------------------------------------------------------------
 if ($r === 'feed' && !$id) {
     ff_require_user();

@@ -494,6 +494,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
     }
     // صورة صغيرة للصف: الصف في السجل مش محتاج الصورة الكاملة، والتقليل ده بيوفر نت ومساحة
     try { $pdo->exec('ALTER TABLE entry_photos ADD COLUMN thumb VARCHAR(160)'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    try { $pdo->exec('ALTER TABLE farms ADD COLUMN photo VARCHAR(160)'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // متوسط وزن الإصبعية وقت التسكين، عشان معامل التحويل يحسب النمو مش البيع بس
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN stocked_avg_g REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
