@@ -145,3 +145,35 @@ classifier cannot tell HTML from JSON; it fails if logout does not answer 200; a
 route that returns a challenge or HTML body, or any status other than 401 without a session. Health
 must answer 200 with ok:true. Run it in the cloud browser after the page has loaded once, so the
 challenge cookie is already set, and read the verdict, not the status codes.
+
+## الطلعة (harvest day): research and proposed design, NOT built (7 Dec)
+Waiting on his correction of the terms before anything is written.
+
+Terms, checked against Egyptian sources:
+- نمرة واحد / نمرة اتنين: real and standard. Wholesale bulletins price tilapia daily as
+  "بلطي نمرة 1" and "نمرة 2" (agrinewz, 2 Dec 2026: نمرة 1 69-71, نمرة 2 65-68
+  https://www.agrinewz.com/1469284). The WorldFish market study that the El-Obour price series comes
+  from gives the bands behind those names: tilapia grade 1 = 375-600 g, grade 2 = 250-375 g, grade 3 =
+  100-250 g; mullet grade 1 = 250-400 g, grade 2 = 150-250 g (Macfadyen et al. 2012, "The market for
+  Egyptian farmed fish", https://hdl.handle.net/1834/27432). Same study notes packaging sold "in
+  plastic boxes", which is his box count.
+- سوبر: real as the top size grade above نمرة 1, used in trade and at retail ("سمك بلطي سوبر" sold by
+  the kilo, e.g. Metro Market). It is not in the El-Obour bulletin, so it is a buyer/farmer word rather
+  than a published band.
+- شعبي: not confirmed as a size grade. The word is real in aquaculture as "البلطي الشعبي", the ordinary
+  local tilapia as opposed to improved/mono-sex strains, so it may be a strain word rather than a grade.
+  His answer needed.
+- قرميط: real, the Nile catfish Clarias ("القراميط من الأسماك الهامة فى المصايد المصرية", Arabian
+  Aquaculture Society 2009; FAO on Clarias rearing in Egyptian ponds). Traded, not usually a polyculture
+  species in his area.
+- طوبار: real Egyptian cultured species, one of the top three by volume with بلطي and بوري
+  (aboutmsr, 16 Nov 2026).
+- بوري: real, mullet, graded 1/2 with published bands (above).
+- شير: could not confirm any Egyptian pond or market use. The only Arabic hits are Gulf: "سمك الشير" is a
+  sea fish whose fishing is restricted in the Gulf. Do not guess.
+
+Design (proposal): grades are his own list per farm, like fish types (name + optional size band + order).
+A طلعة holds the day; under it trucks (owner, phone, type تلاجة/براميل, ice, note); under each truck a
+line per species and grade with boxes, kg per box, weight, price, amount. Totals per grade by day and by
+week, per species, per truck, per owner. Each owner has a visit history. "Message the owner" opens a
+prefilled message he sends himself; the app never sends.
