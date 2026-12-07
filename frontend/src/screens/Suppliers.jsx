@@ -6,7 +6,7 @@ import { useData } from '../lib/useData'
 
 // الموردين: لكل مورد رصيد واحد بدل صفوف ديون متفرقة.
 // الرصيد هو اللي عليه من ديون مفتوحة، وتحت كل مورد الديون اللي كوّنته والنقلات اللي جت منه.
-export default function Suppliers() {
+export default function Suppliers({ onTab }) {
   const { d, error, reload } = useData()
   const [open, setOpen] = useState(null)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
@@ -90,6 +90,14 @@ export default function Suppliers() {
                         ))}
                       </div>
                     ) : null}
+
+                    <button
+                      type="button"
+                      onClick={() => onTab && onTab(`statement:${encodeURIComponent(sup.name)}`)}
+                      className="rounded-xl border border-line-2 px-3 py-2 text-[11px] font-extrabold text-ink-2"
+                    >
+                      كشف الحساب
+                    </button>
 
                     {Number(sup.balance || 0) === 0 && (sup.payables || []).length === 0 && (sup.moves || []).length === 0 ? (
                       <button

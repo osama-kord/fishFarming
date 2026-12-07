@@ -592,6 +592,78 @@ if ($r === 'farm-photo' && $method === 'DELETE') {
     ff_json(['photo' => null]);
 }
 
+// ---- كشف حساب طرف واحد ---------------------------------------------------------
+// كل اللي بين المزرعة والطرف ده من أول يوم لحد النهاردة، بالترتيب، والرصيد في الآخر.
+if ($r === 'statement' && !$id && $method === 'GET') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $who = trim((string)($_GET['who'] ?? ''));
+    if ($who === '') ff_fail('اكتب اسم الطرف');
+    $lines = [];
+    $add = function ($date, $label, $note, $debit, $credit, $kind) use (&$lines) {
+        $lines[] = ['date' => (string)$date, 'label' => $label, 'note' => (string)$note,
+            'debit' => round((float)$debit, 2), 'credit' => round((float)$credit, 2), 'kind' => $kind];
+    };
+    // البيوع باسمه: الآجل بيزود اللي ليه، والكاش بيتقفل في نفس اليوم
+    $st = $pdo->prepare('SELECT e.id, e.entry_date, e.kind, e.amount, e.kg, e.credit, e.note FROM entries e JOIN cycles c ON c.id = e.cycle_id WHERE c.farm_id = ? AND e.party = ? AND e.kind = ? ORDER BY e.entry_date, e.id');
+    $st->execute([$farmId, $who, 'sale']);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $e) {
+        $amt = (float)$e['amount'];
+        if ($amt <= 0) continue;
+        $note = trim((string)$e['note']);
+        if ((float)$e['kg'] > 0) $note = rtrim(rtrim(number_format((float)$e['kg'], 2, '.', ''), '0'), '.') . ' كجم' . ($note !== '' ? ' · ' . $note : '');
+        if ((int)$e['credit'] === 1) {
+            $add($e['entry_date'], 'بيعة آجل', $note, $amt, 0, 'sale');
+        } else {
+            $add($e['entry_date'], 'بيعة كاش', $note, $amt, $amt, 'sale-cash');
+        }
+    }
+    // حسابات اتفتحت لوحدها من غير حركة
+    $st = $pdo->prepare('SELECT * FROM receivables WHERE farm_id = ? AND who = ? AND (entry_id IS NULL OR entry_id = 0) ORDER BY created_at, id');
+    $st->execute([$farmId, $who]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r0) {
+        $add(substr((string)$r0['created_at'], 0, 10), 'حساب مفتوح', (string)$r0['note'], (float)$r0['amount'], 0, 'recv');
+    }
+    // اللي اتقبض منه
+    $st = $pdo->prepare('SELECT p.paid_on, p.amount, p.note, p.method FROM payments p JOIN receivables r ON r.id = p.receivable_id WHERE p.farm_id = ? AND r.who = ? ORDER BY p.paid_on, p.id');
+    $st->execute([$farmId, $who]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $pm) {
+        $add($pm['paid_on'], 'دفعة اتقبضت', (string)$pm['note'], 0, (float)$pm['amount'], 'payment');
+    }
+    // اللي عليه هو (مورد): ديونه واللي اتدفع منها
+    $st = $pdo->prepare('SELECT * FROM payables WHERE farm_id = ? AND who = ? ORDER BY created_at, id');
+    $st->execute([$farmId, $who]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $pv) {
+        $note = trim((string)$pv['note']);
+        $add(substr((string)$pv['created_at'], 0, 10), 'دين عليه', $note, (float)$pv['amount'], 0, 'payable');
+        if ((float)$pv['paid_amount'] > 0) {
+            $add(substr((string)$pv['created_at'], 0, 10), 'اتدفع من الدين', $note, 0, (float)$pv['paid_amount'], 'payable-paid');
+        }
+    }
+    // نقلات علف مدفوعة كاش من غير دين
+    $st = $pdo->prepare('SELECT * FROM feed_moves WHERE farm_id = ? AND who = ? AND (payable_id IS NULL OR payable_id = 0) ORDER BY move_date, id');
+    $st->execute([$farmId, $who]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $fm) {
+        $amt = (float)$fm['price'];
+        if ($amt <= 0) continue;
+        $label = 'نقلة علف كاش — ' . rtrim(rtrim(number_format((float)$fm['sacks'], 2, '.', ''), '0'), '.') . ' شوال';
+        $add($fm['move_date'], $label, (string)$fm['note'], $amt, $amt, 'feed-cash');
+    }
+    // الترتيب بالتاريخ، والأقدم الأول
+    usort($lines, function ($a, $b) { return strcmp($a['date'], $b['date']); });
+    $bal = 0.0; $td = 0.0; $tc = 0.0; $hasIn = false; $hasOut = false;
+    foreach ($lines as $i => $l) {
+        $bal += $l['debit'] - $l['credit'];
+        $td += $l['debit']; $tc += $l['credit'];
+        $lines[$i]['balance'] = round($bal, 2);
+        if (in_array($l['kind'], ['sale', 'sale-cash', 'payment', 'recv'], true)) $hasIn = true;
+        if (in_array($l['kind'], ['payable', 'payable-paid', 'feed-cash'], true)) $hasOut = true;
+    }
+    $side = ($hasOut && !$hasIn) ? 'out' : 'in';
+    ff_json(['who' => $who, 'side' => $side, 'lines' => $lines,
+        'totalDebit' => round($td, 2), 'totalCredit' => round($tc, 2), 'balance' => round($bal, 2)]);
+}
+
 // ---- مخزن العلف ---------------------------------------------------------------
 if ($r === 'feed' && !$id) {
     ff_require_user();

@@ -5,7 +5,7 @@ import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText, Counted, N
 import { bootstrap, settleDue } from '../lib/api'
 import { useData } from '../lib/useData'
 
-export default function Money() {
+export default function Money({ onTab }) {
   const { d, error, reload, setD } = useData()
   const [side, setSide] = useState(new URLSearchParams(location.search).get('side') || 'in')
   if (error || !d) return <LoadState error={error} onRetry={reload} />
@@ -67,7 +67,7 @@ export default function Money() {
         <div className="grid gap-2 px-5">
           {rows.map((r) => (
             <Card key={r.id} className="p-3.5">
-              <div className="flex items-center gap-2">
+              <button type="button" onClick={() => onTab && onTab(`statement:${encodeURIComponent(r.who)}`)} className="flex w-full items-center gap-2 text-start">
                 <div className={`grid h-9 w-9 place-items-center rounded-xl ${side === 'in' ? 'bg-green-soft text-green' : 'bg-clay-soft text-clay'}`}>
                   <Icon name="receipt" size={17} />
                 </div>
@@ -84,7 +84,7 @@ export default function Money() {
                   <div className="text-[17px] font-extrabold leading-none"><MoneyText value={r.amount} currency="" /></div>
                   {r.due ? <Pill tone={tone[r.status]}>{DUE_LABEL[r.status]}</Pill> : <Pill>من غير ميعاد</Pill>}
                 </div>
-              </div>
+              </button>
             </Card>
           ))}
         </div>

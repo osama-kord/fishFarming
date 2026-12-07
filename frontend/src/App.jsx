@@ -19,6 +19,7 @@ import Pond from './screens/Pond'
 import Harvest from './screens/Harvest'
 import Cash from './screens/Cash'
 import Suppliers from './screens/Suppliers'
+import Statement from './screens/Statement'
 import Water from './screens/Water'
 import Prices from './screens/Prices'
 import Drying from './screens/Drying'
@@ -42,14 +43,17 @@ export default function App() {
   }, [])
   if (!authed) return (<><Login onDone={() => setAuthed(true)} /><ToastHost /></>)
   const pondMatch = /^pond:(\d+)$/.exec(tab)
-  const Screen = pondMatch ? Pond : (SCREENS[tab] || Home)
-  const baseTab = pondMatch ? 'ponds' : tab
+  const stmtMatch = /^statement:(.+)$/.exec(tab)
+  const Screen = stmtMatch ? Statement : pondMatch ? Pond : (SCREENS[tab] || Home)
+  const baseTab = pondMatch ? 'ponds' : stmtMatch ? 'money' : tab
   return (
     <AppShell tab={baseTab} onTab={setTab}>
       <ErrorBoundary key={tab}>
-        {pondMatch
-          ? <Pond pondId={Number(pondMatch[1])} onTab={setTab} />
-          : <Screen onOpen={() => setTab('close')} onTab={setTab} />}
+        {stmtMatch
+          ? <Statement who={decodeURIComponent(stmtMatch[1])} onTab={setTab} />
+          : pondMatch
+            ? <Pond pondId={Number(pondMatch[1])} onTab={setTab} />
+            : <Screen onOpen={() => setTab('close')} onTab={setTab} />}
       </ErrorBoundary>
     </AppShell>
   )

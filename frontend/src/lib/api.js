@@ -514,6 +514,12 @@ export async function uploadPhoto(entryId, blob, thumb = null) {
   return res.json()
 }
 
+// كشف حساب طرف واحد: كل اللي بينه وبين المزرعة من أول يوم
+export async function getStatement(who) {
+  if (MOCK) { await wait(); return null }
+  return call(`statement?who=${encodeURIComponent(who)}`)
+}
+
 // صورة المزرعة: صورة واحدة للهيدر، بتترفع مضغوطة من الموبايل
 export async function uploadFarmPhoto(blob) {
   if (MOCK) { await wait(); return null }
