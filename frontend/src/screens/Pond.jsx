@@ -143,7 +143,7 @@ export default function Pond({ pondId, onTab }) {
                       </>
                     ) : (
                       <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
-                        الأكسجين والحرارة والقلوية والأمونيا — دي اللي بتسبق النافق، وسجّلها كل يوم.
+                        الأكسجين والحرارة وpH والأمونيا — دي اللي بتسبق النافق، وسجّلها كل يوم.
                       </p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
@@ -156,7 +156,7 @@ export default function Pond({ pondId, onTab }) {
                             fields: [
                               { name: 'do_mg', label: 'الأكسجين (ملجم/لتر)', type: 'number', hint: 'المعدل 4 وأعلى' },
                               { name: 'temp_c', label: 'حرارة المية (°م)', type: 'number', hint: 'المعدل 20 إلى 32' },
-                              { name: 'ph', label: 'القلوية pH', type: 'number', hint: 'المعدل 6.5 إلى 9' },
+                              { name: 'ph', label: 'pH (قلوية المية)', type: 'number', hint: 'المعدل 6.5 إلى 9' },
                               { name: 'ammonia', label: 'الأمونيا (ملجم/لتر)', type: 'number', hint: 'المعدل أقل من 0.5' },
                               { name: 'water_change_pct', label: 'تغيير المية (%)', type: 'number' },
                               { name: 'aerator_hours', label: 'ساعات الهوا', type: 'number' },
