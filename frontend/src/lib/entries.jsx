@@ -17,6 +17,31 @@ const SPECS = {
     ],
     build: (v) => ({ kind: 'feed', category: 'علف', title: `علف ${v.kg ? v.kg + ' كجم' : ''}`.trim(), amount: +v.amount, kg: v.kg ? +v.kg : null, entry_date: v.entry_date }),
   },
+  delivery: {
+    title: 'سجّل نقلة',
+    fields: () => [
+      { name: 'what', label: 'جبت إيه؟', required: true, placeholder: 'سبلة، علف، إصبعية' },
+      { name: 'qty', label: 'الكمية', type: 'number', required: true, placeholder: 'مثال 1000' },
+      { name: 'unit', label: 'الوحدة', type: 'select', options: ['كجم', 'شكارة', 'طن', 'عدد'], defaultValue: 'كجم' },
+      { name: 'amount', label: 'سعر البضاعة (جنيه)', type: 'number', required: true },
+      { name: 'transport', label: 'تكلفة النقلة (جنيه)', type: 'number', hint: 'المواصلات لوحدها، غير سعر البضاعة' },
+      { name: 'party', label: 'من عند مين (اختياري)', placeholder: 'اسم التاجر أو المورد' },
+      { name: 'paid', label: 'الدفع', type: 'select', options: [{ value: 'cash', label: 'مدفوع' }, { value: 'credit', label: 'عليه' }], defaultValue: 'cash' },
+      { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+    ],
+    build: (v) => ({
+      kind: 'delivery',
+      category: v.what,
+      title: `${v.what} ${v.qty} ${v.unit}`,
+      amount: +v.amount,
+      kg: v.unit === 'كجم' ? +v.qty : null,
+      transport: v.transport ? +v.transport : 0,
+      unit: v.unit,
+      party: v.party || null,
+      credit: v.paid === 'credit',
+      entry_date: v.entry_date,
+    }),
+  },
   expense: {
     title: 'سجّل مصروف',
     fields: () => [

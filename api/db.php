@@ -79,6 +79,9 @@ function ff_migrate(PDO $pdo, string $driver): void {
             unit_price REAL,
             fish_count INT,
             credit INT NOT NULL DEFAULT 0,
+            transport REAL,
+            unit VARCHAR(16),
+            party VARCHAR(80),
             note TEXT,
             entry_date VARCHAR(10) NOT NULL,
             created_at VARCHAR(32) NOT NULL
@@ -176,6 +179,10 @@ function ff_migrate(PDO $pdo, string $driver): void {
         )",
     ];
     foreach ($tables as $sql) $pdo->exec($sql . $tail);
+    // حقول النقلة اتضافت بعد أول تركيب، فبنتأكد إنها موجودة على أي قاعدة قديمة
+    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)'] as $col) {
+        try { $pdo->exec("ALTER TABLE entries ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    }
     if ($driver === 'mysql') {
         // Existing tables made before the collation was pinned get converted once.
         $st = $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_COLLATION NOT LIKE 'utf8mb4%'");

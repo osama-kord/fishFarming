@@ -138,16 +138,20 @@ if ($r === 'entries' && $method === 'POST') {
     $cycle = $st->fetch(PDO::FETCH_ASSOC);
     if (!$cycle) ff_fail('الدورة مش موجودة', 404);
     $kind = (string)($b['kind'] ?? '');
-    if (!in_array($kind, ['feed', 'expense', 'sale', 'loss', 'stock'], true)) ff_fail('نوع الحركة غلط');
+    if (!in_array($kind, ['feed', 'expense', 'sale', 'loss', 'stock', 'delivery'], true)) ff_fail('نوع الحركة غلط');
     $amount = round((float)($b['amount'] ?? 0), 2);
     if ($amount <= 0) ff_fail('المبلغ لازم يكون أكبر من صفر');
-    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, party, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
             $amount, isset($b['kg']) ? (float)$b['kg'] : null,
             isset($b['unit_price']) ? (float)$b['unit_price'] : null,
             isset($b['fish_count']) ? (int)$b['fish_count'] : null,
-            !empty($b['credit']) ? 1 : 0, $b['note'] ?? null,
+            !empty($b['credit']) ? 1 : 0,
+            isset($b['transport']) ? (float)$b['transport'] : 0,
+            isset($b['unit']) ? (string)$b['unit'] : null,
+            isset($b['party']) && $b['party'] !== '' ? (string)$b['party'] : null,
+            $b['note'] ?? null,
             (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
         ]);
     $newId = (int)$pdo->lastInsertId();
@@ -173,12 +177,13 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
         }
     } else {
         $b = ff_body();
-        $pdo->prepare('UPDATE entries SET title = ?, category = ?, amount = ?, kg = ?, unit_price = ?, fish_count = ?, credit = ?, note = ?, entry_date = ? WHERE id = ?')
+        $pdo->prepare('UPDATE entries SET title = ?, category = ?, amount = ?, kg = ?, unit_price = ?, fish_count = ?, credit = ?, transport = ?, note = ?, entry_date = ? WHERE id = ?')
             ->execute([
                 $b['title'] ?? $entry['title'], $b['category'] ?? $entry['category'],
                 round((float)($b['amount'] ?? $entry['amount']), 2),
                 $b['kg'] ?? $entry['kg'], $b['unit_price'] ?? $entry['unit_price'],
                 $b['fish_count'] ?? $entry['fish_count'], !empty($b['credit']) ? 1 : 0,
+                array_key_exists('transport', $b) ? (float)$b['transport'] : ($entry['transport'] ?? 0),
                 $b['note'] ?? $entry['note'], $b['entry_date'] ?? $entry['entry_date'], $id,
             ]);
     }

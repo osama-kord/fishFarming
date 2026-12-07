@@ -7,6 +7,7 @@ import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
 const QUICK = [
+  { key: 'delivery', label: 'نقلة', icon: 'download' },
   { key: 'sale', label: 'بيع سمك', icon: 'fish', primary: true },
   { key: 'feed', label: 'علف', icon: 'sack' },
   { key: 'expense', label: 'مصروف', icon: 'receipt' },
@@ -174,6 +175,8 @@ export default function Home({ onOpen }) {
           </Card>
         ) : null}
 
+        {running ? <FeedDays entries={d.entries} running={running} /> : null}
+
         {!hasCycle ? (
           <EmptyState
             title="مفيش دورة على الحوض"
@@ -216,5 +219,52 @@ export default function Home({ onOpen }) {
         })}
       </div>
     </div>
+  )
+}
+
+// العلف يوم بيوم: كل يوم في الدورة ليه خانة، واليوم اللي مفيهوش علف بيبان بخانة فاضية
+const daysWord = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n >= 3 && n <= 10 ? 'أيام' : 'يوم')
+
+function FeedDays({ entries, running }) {
+  const start = running?.cycle?.start_date
+  if (!start) return null
+  const cycleId = running.cycle.id
+  const byDay = new Map()
+  for (const e of entries || []) {
+    if (e.cycleId !== cycleId || e.kind !== 'feed') continue
+    byDay.set(e.date, (byDay.get(e.date) || 0) + (Number(e.kg) || 0))
+  }
+  const days = []
+  const from = new Date(`${start}T00:00:00`)
+  const today = new Date()
+  for (let dt = new Date(from); dt <= today && days.length < 200; dt.setDate(dt.getDate() + 1)) {
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+    days.push({ key, day: dt.getDate(), kg: byDay.get(key) || 0 })
+  }
+  const fedDays = days.filter((x) => x.kg > 0).length
+  const totalKg = days.reduce((s, x) => s + x.kg, 0)
+  const last = days.slice(-14)
+  return (
+    <Card className="mt-2 p-3">
+      <div className="flex items-baseline gap-2">
+        <b className="text-[14px] font-extrabold">العلف يوم بيوم</b>
+        <span className="ms-auto text-[11px] font-semibold text-ink-3">
+          علف في <Num>{fedDays}</Num> {daysWord(fedDays)} من <Num>{days.length}</Num> يوم
+        </span>
+      </div>
+      <div className="mt-2 grid grid-cols-7 gap-1">
+        {last.map((x) => (
+          <div key={x.key} className={`rounded-lg px-1 py-1.5 text-center ${x.kg > 0 ? 'bg-green-soft' : 'bg-paper-2'}`}>
+            <div className="text-[9.5px] font-semibold text-ink-3"><Num>{x.day}</Num></div>
+            <div className={`text-[10.5px] font-extrabold ${x.kg > 0 ? 'text-green' : 'text-ink-3'}`}>
+              {x.kg > 0 ? <Num>{money(x.kg)}</Num> : '—'}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] font-semibold leading-5 text-ink-3">
+        آخر <Num>{last.length}</Num> يوم. إجمالي الدورة <Num>{money(totalKg)}</Num> كجم في <Num>{fedDays}</Num> {daysWord(fedDays)} علف.
+      </p>
+    </Card>
   )
 }

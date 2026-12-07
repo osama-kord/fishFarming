@@ -58,15 +58,18 @@ function ff_totals(array $cycle, array $entries): array {
             $soldCount += (int)($e['fish_count'] ?? 0);
             if (!empty($e['credit'])) $owedToYou += $amount;
         } else {
-            $cost += $amount;
+            $transport = (float)($e['transport'] ?? 0);
+            $cost += $amount + $transport;
             if ($kind === 'feed') $kgFeed += (float)($e['kg'] ?? 0);
             if ($kind === 'loss') {
                 $died += (int)($e['fish_count'] ?? 0);
                 $disaster += $amount;
             }
-            if (!empty($e['credit'])) $owedByYou += $amount;
+            if (!empty($e['credit'])) $owedByYou += $amount + $transport;
             $cat = $e['category'] !== '' ? $e['category'] : 'مصروف';
             $byCat[$cat] = ($byCat[$cat] ?? 0) + $amount;
+            // تكلفة النقلة تبان في سطر لوحدها، مش مدفونة في سعر البضاعة
+            if ($transport > 0) $byCat['نقل'] = ($byCat['نقل'] ?? 0) + $transport;
         }
     }
     $avgW = (float)($cycle['last_sample_weight_g'] ?? 0);
