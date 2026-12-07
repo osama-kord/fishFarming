@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState, EmptyState } from '../components/ui'
-import { Num, Counted, NOUN, arDate, arDateFull, today } from '../lib/format'
+import { Num, Counted, NOUN, arDate, money, today } from '../lib/format'
 import {
   bootstrap, addGrade, updateGrade, deleteGrade,
   addHarvest, deleteHarvest, addTruck, deleteTruck, addHarvestLine, deleteHarvestLine,
+  setTruckPaid, payReceivable,
 } from '../lib/api'
+import InvoiceOverlay from '../components/Invoice'
 import { useData } from '../lib/useData'
 
 const num = (n) => Number(n || 0).toLocaleString('en-US')
@@ -40,6 +42,7 @@ function truckMessage(t, day) {
 export default function Harvest() {
   const { d, error, reload, setD } = useData()
   const [open, setOpen] = useState(null)
+  const [invoice, setInvoice] = useState(null)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const days = d.harvests || []
@@ -146,15 +149,21 @@ export default function Harvest() {
         { name: 'boxes', label: 'عدد البوكسات', type: 'number', required: true },
         { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'number', defaultValue: '25', hint: '25 كجم هي البوكسة اللي بتتوزن على العربية' },
         { name: 'kg', label: 'الوزن لو اتوزن لوحده (كجم)', type: 'number', hint: 'سيبها فاضية والوزن هيطلع من البوكسات × وزن البوكسة' },
+        { name: 'price', label: 'السعر', type: 'number', hint: 'سيبها فاضية لو لسه ما اتفقناش على سعر' },
+        { name: 'price_basis', label: 'السعر على إيه؟', type: 'select', options: [{ value: 'kg', label: 'الكيلو' }, { value: 'box', label: 'البوكسة' }], defaultValue: 'kg' },
       ],
       liveTotal: (v) => {
-        if (v.kg) return `الوزن: ${kgText(v.kg)}`
-        const b = Number(v.boxes || 0) * Number(v.box_kg || 0)
-        return b > 0 ? `الوزن: ${kgText(b)}` : null
+        const kg = v.kg ? Number(v.kg) : Number(v.boxes || 0) * Number(v.box_kg || 0)
+        const price = Number(v.price || 0)
+        const amount = price > 0 ? (v.price_basis === 'box' ? Number(v.boxes || 0) * price : kg * price) : 0
+        const parts = []
+        if (kg > 0) parts.push(`الوزن: ${kgText(kg)}`)
+        if (amount > 0) parts.push(`المبلغ: ${money(amount)} جنيه`)
+        return parts.length ? parts.join(' · ') : null
       },
       submitLabel: 'احفظ السطر',
       onSubmit: async (v) => {
-        await addHarvestLine({ truck_id: t.id, grade: v.grade, species: v.species || null, boxes: v.boxes, box_kg: v.box_kg || null, kg: v.kg || null })
+        await addHarvestLine({ truck_id: t.id, grade: v.grade, species: v.species || null, boxes: v.boxes, box_kg: v.box_kg || null, kg: v.kg || null, price: v.price || null, price_basis: v.price_basis || 'kg' })
         return v
       },
     })
@@ -164,6 +173,26 @@ export default function Harvest() {
   const removeLine = async (l) => {
     if (!(await askConfirm(`هتمسح سطر ${l.grade} بعدد ${plain(l.boxes)} بوكسة.`, { danger: true, confirmLabel: 'امسح' }))) return
     try { await deleteHarvestLine(l.id); showToast('السطر اتمسح'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  const togglePaid = async (t, paid) => {
+    try {
+      await setTruckPaid(t.id, paid)
+      showToast(paid ? 'اتسجلت مدفوعة' : 'اتسجل عليها حساب')
+      await refresh()
+    } catch (e) { showToast(e?.message || 'مش قادر أسجل الدفع', 'error') }
+  }
+
+  const settle = async (t) => {
+    if (!t.receivableId) { showToast('مفيش استحقاق على العربية دي', 'error'); return }
+    const r = await openSheet({
+      title: `دفعة من ${t.owner}`,
+      description: `عليها ${money(t.amount)} جنيه`,
+      fields: [{ name: 'amount', label: 'المبلغ (جنيه)', type: 'number', required: true, defaultValue: String(Math.round(t.amount)) }],
+      submitLabel: 'سجّل الدفعة',
+      onSubmit: async (v) => { await payReceivable(t.receivableId, +v.amount); return v },
+    })
+    if (r) { showToast('اتسجلت الدفعة'); await refresh() }
   }
 
   const newGrade = async () => {
@@ -262,6 +291,7 @@ export default function Harvest() {
                     <Num>{plain(h.boxes)}</Num> بوكسة
                     {' · '}
                     <Num>{plain(h.kg)}</Num> كجم
+                    {Number(h.amount) > 0 ? <> {' · '} <Num>{money(h.amount)}</Num> جنيه</> : null}
                   </p>
                 </div>
                 <span className="shrink-0 text-[11px] font-bold text-clay">{isOpen ? 'اقفل' : 'افتح'}</span>
@@ -293,6 +323,12 @@ export default function Harvest() {
                             {' · '}
                             <Num>{plain(t.kg)}</Num> كجم
                           </p>
+                          <p className="mt-0.5 text-[11px] font-extrabold">
+                            {Number(t.amount) > 0 ? <><Num>{money(t.amount)}</Num> جنيه</> : 'من غير سعر لسه'}
+                            {Number(t.amount) > 0 ? (t.paid
+                              ? <span className="ms-2 rounded-md bg-green-soft px-1.5 py-0.5 text-[10px] font-bold text-green">مدفوعة</span>
+                              : <span className="ms-2 rounded-md bg-clay/10 px-1.5 py-0.5 text-[10px] font-bold text-clay">عليها حساب</span>) : null}
+                          </p>
                         </div>
                         {t.phone ? (
                           <a href={`tel:${t.phone}`} className="shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold text-ink-2">
@@ -323,6 +359,9 @@ export default function Harvest() {
                         <button type="button" onClick={() => newLine(t)} className="min-h-9 flex-1 rounded-xl bg-deep text-[11.5px] font-extrabold text-white">
                           ضيف سطر
                         </button>
+                        <button type="button" onClick={() => setInvoice({ day: h, truck: t })} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-2">
+                          الفاتورة
+                        </button>
                         {t.phone ? (
                           <a
                             href={waLink(t.phone, truckMessage(t, h))}
@@ -337,6 +376,24 @@ export default function Harvest() {
                           امسح
                         </button>
                       </div>
+                      {Number(t.amount) > 0 ? (
+                        <div className="mt-1.5 flex items-center gap-2">
+                          {t.paid ? (
+                            <button type="button" onClick={() => togglePaid(t, false)} className="min-h-9 flex-1 rounded-xl border border-line text-[11px] font-bold text-ink-2">
+                              رجّعها عليها حساب
+                            </button>
+                          ) : (
+                            <>
+                              <button type="button" onClick={() => togglePaid(t, true)} className="min-h-9 flex-1 rounded-xl bg-green text-[11.5px] font-extrabold text-white">
+                                اتدفعت النهاردة
+                              </button>
+                              <button type="button" onClick={() => settle(t)} className="min-h-9 flex-1 rounded-xl border border-line text-[11.5px] font-bold text-ink-2">
+                                دفعة
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      ) : null}
                     </div>
                   ))}
 
@@ -375,6 +432,8 @@ export default function Harvest() {
           </div>
         </>
       ) : null}
+
+      {invoice ? <InvoiceOverlay day={invoice.day} truck={invoice.truck} farm={d.farm} onClose={() => setInvoice(null)} /> : null}
 
       <SectionHead title="الدرجات" note={grades.length ? <Counted n={grades.length} forms={NOUN.grade} /> : 'مفيش درجات'} action="ضيف درجة" onAction={newGrade} />
       <div className="px-5">

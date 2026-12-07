@@ -501,3 +501,5 @@ export async function addTruck(payload) { return call('harvest-trucks', { method
 export async function deleteTruck(id) { return call(`harvest-trucks/${id}`, { method: 'DELETE' }) }
 export async function addHarvestLine(payload) { return call('harvest-lines', { method: 'POST', body: payload }) }
 export async function deleteHarvestLine(id) { return call(`harvest-lines/${id}`, { method: 'DELETE' }) }
+export async function setTruckPaid(id, paid) { return call(`harvest-trucks/${id}`, { method: 'POST', body: { paid } }) }
+export async function payReceivable(id, amount) { return call(`receivables/${id}`, { method: 'POST', body: { paid_amount: amount } }) }

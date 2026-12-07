@@ -316,6 +316,9 @@ function ff_migrate(PDO $pdo, string $driver): void {
             ice_kg REAL,
             barrels REAL,
             boxes_per_barrel REAL,
+            paid INT NOT NULL DEFAULT 0,
+            paid_amount REAL,
+            receivable_id INT,
             note VARCHAR(200),
             created_at VARCHAR(32) NOT NULL
         )",
@@ -327,6 +330,9 @@ function ff_migrate(PDO $pdo, string $driver): void {
             boxes REAL NOT NULL DEFAULT 0,
             box_kg REAL,
             kg REAL,
+            price REAL,
+            price_basis VARCHAR(8),
+            amount REAL,
             note VARCHAR(160),
             created_at VARCHAR(32) NOT NULL
         )",
@@ -373,6 +379,11 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // حقول النقلة اتضافت بعد أول تركيب، فبنتأكد إنها موجودة على أي قاعدة قديمة
     foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)', 'qty REAL', 'sack_kg REAL', 'worker_id INT', 'worker_pct REAL', 'box_kg REAL', 'fish_per_box INT', 'species VARCHAR(60)', 'stocked_avg_g REAL'] as $col) {
         try { $pdo->exec("ALTER TABLE entries ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    }
+    // الطلعة: السعر على السطر (بالكيلو أو بالبوكسة)، والعربية بتتحسب مدفوعة ولا عليها فلوس
+    foreach ([['harvest_lines', 'price REAL'], ['harvest_lines', 'price_basis VARCHAR(8)'], ['harvest_lines', 'amount REAL'],
+              ['harvest_trucks', 'paid INT NOT NULL DEFAULT 0'], ['harvest_trucks', 'paid_amount REAL'], ['harvest_trucks', 'receivable_id INT']] as $add) {
+        try { $pdo->exec('ALTER TABLE ' . $add[0] . ' ADD COLUMN ' . $add[1]); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
     // فيه شريك ولا لأ: إعداد على المزرعة، ولحظة التقفيل بتتحفظ على الدورة نفسها
     // عشان دورة قفلت من غير شريك ما تورّثش نصيب شريك لو اتضاف بعدين

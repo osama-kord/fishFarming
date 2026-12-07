@@ -1247,6 +1247,45 @@ if ($r === 'harvest-trucks' && !$id && $method === 'POST') {
     ff_json(['harvests' => ff_harvests($pdo, $farmId)], 201);
 }
 
+// دفع العربية: مدفوعة معناها مفيش استحقاق عليها، ومش مدفوعة معناها استحقاق على صاحبها
+// بالاسم ورقمه. لو حصل تغيير في السطور بعد كده، ff_harvest_sync_receivable بيظبط المبلغ.
+if ($r === 'harvest-trucks' && $id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $st = $pdo->prepare('SELECT t.*, h.harvest_date, h.pond_id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $t = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$t) ff_fail('العربية مش موجودة', 404);
+    $paid = !empty($b['paid']);
+    $sum = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM harvest_lines WHERE truck_id = ?');
+    $sum->execute([$id]);
+    $total = round((float)$sum->fetchColumn(), 2);
+    if ($paid) {
+        if (!empty($t['receivable_id'])) {
+            $pdo->prepare('DELETE FROM receivables WHERE id = ?')->execute([(int)$t['receivable_id']]);
+        }
+        $pdo->prepare('UPDATE harvest_trucks SET paid = 1, paid_amount = ?, receivable_id = NULL WHERE id = ?')->execute([$total, $id]);
+    } else {
+        if ($total <= 0) ff_fail('مفيش مبلغ على العربية دي');
+        if (empty($t['receivable_id'])) {
+            $pond = $pdo->prepare('SELECT name FROM ponds WHERE id = ?');
+            $pond->execute([(int)$t['pond_id']]);
+            $pondName = (string)($pond->fetchColumn() ?: '');
+            $who = trim((string)$t['owner_name'] . (!empty($t['owner_phone']) ? ' · ' . $t['owner_phone'] : ''));
+            $note = 'طلعة ' . $t['harvest_date'] . ($pondName !== '' ? ' · ' . $pondName : '') . ' · ' . (string)$t['owner_name'];
+            $pdo->prepare('INSERT INTO receivables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
+                ->execute([$farmId, $who, $total, 0, null, null, $note, ff_now()]);
+            $rid = (int)$pdo->lastInsertId();
+            $pdo->prepare('UPDATE harvest_trucks SET paid = 0, paid_amount = 0, receivable_id = ? WHERE id = ?')->execute([$rid, $id]);
+        } else {
+            $pdo->prepare('UPDATE harvest_trucks SET paid = 0, paid_amount = 0 WHERE id = ?')->execute([$id]);
+            ff_harvest_sync_receivable($pdo, $id);
+        }
+    }
+    ff_json(['harvests' => ff_harvests($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables')]);
+}
+
 if ($r === 'harvest-trucks' && $id && $method === 'DELETE') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
@@ -1274,19 +1313,26 @@ if ($r === 'harvest-lines' && !$id && $method === 'POST') {
     $kgIn = (isset($b['kg']) && $b['kg'] !== '' && $b['kg'] !== null) ? (float)$b['kg'] : null;
     if ($boxes <= 0 && ($kgIn === null || $kgIn <= 0)) ff_fail('عدد البوكسات أو الوزن مطلوب');
     $kg = $kgIn !== null ? round($kgIn, 1) : ($boxKg !== null ? round($boxes * $boxKg, 1) : null);
+    // السعر: بالكيلو أو بالبوكسة، والمبلغ بيتحسب على الأساس اللي اختاره
+    $price = (isset($b['price']) && $b['price'] !== '' && $b['price'] !== null) ? round((float)$b['price'], 2) : null;
+    $basis = ((string)($b['price_basis'] ?? 'kg')) === 'box' ? 'box' : 'kg';
+    $amount = $price === null ? null : round($price * ($basis === 'box' ? $boxes : (float)$kg), 2);
     $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
-    $pdo->prepare('INSERT INTO harvest_lines (truck_id, species, grade, boxes, box_kg, kg, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
-        ->execute([$tid, $species !== '' ? $species : null, $grade, $boxes, $boxKg, $kg, $note, ff_now()]);
+    $pdo->prepare('INSERT INTO harvest_lines (truck_id, species, grade, boxes, box_kg, kg, price, price_basis, amount, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$tid, $species !== '' ? $species : null, $grade, $boxes, $boxKg, $kg, $price, $basis, $amount, $note, ff_now()]);
+    ff_harvest_sync_receivable($pdo, $tid);
     ff_json(['harvests' => ff_harvests($pdo, $farmId)], 201);
 }
 
 if ($r === 'harvest-lines' && $id && $method === 'DELETE') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
-    $st = $pdo->prepare('SELECT l.id FROM harvest_lines l JOIN harvest_trucks t ON t.id = l.truck_id JOIN harvests h ON h.id = t.harvest_id WHERE l.id = ? AND h.farm_id = ?');
+    $st = $pdo->prepare('SELECT l.id, l.truck_id FROM harvest_lines l JOIN harvest_trucks t ON t.id = l.truck_id JOIN harvests h ON h.id = t.harvest_id WHERE l.id = ? AND h.farm_id = ?');
     $st->execute([$id, $farmId]);
-    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('السطر مش موجود', 404);
+    $line = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$line) ff_fail('السطر مش موجود', 404);
     $pdo->prepare('DELETE FROM harvest_lines WHERE id = ?')->execute([$id]);
+    ff_harvest_sync_receivable($pdo, (int)$line['truck_id']);
     ff_json(['harvests' => ff_harvests($pdo, $farmId)]);
 }
 

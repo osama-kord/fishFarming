@@ -818,11 +818,13 @@ function ff_harvests(PDO $pdo, int $farmId): array {
         $trucksOut = [];
         $dayBoxes = 0.0;
         $dayKg = 0.0;
+        $dayAmount = 0.0;
         $byGrade = [];
         foreach ($trucksByDay[$hid] ?? [] as $t) {
             $tid = (int)$t['id'];
             $tBoxes = 0.0;
             $tKg = 0.0;
+            $tAmount = 0.0;
             $linesOut = [];
             foreach ($linesByTruck[$tid] ?? [] as $l) {
                 $boxes = (float)$l['boxes'];
@@ -835,6 +837,13 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                     $byGrade[$g]['boxes'] += $boxes;
                     $byGrade[$g]['kg'] += $kg;
                 }
+                $price = $l['price'] !== null ? (float)$l['price'] : null;
+                $basis = (string)($l['price_basis'] ?? 'kg');
+                if ($basis !== 'box') $basis = 'kg';
+                $amount = $l['amount'] !== null
+                    ? round((float)$l['amount'], 2)
+                    : ($price !== null ? round($price * ($basis === 'box' ? $boxes : $kg), 2) : null);
+                if ($amount !== null) $tAmount += $amount;
                 $linesOut[] = [
                     'id' => (int)$l['id'],
                     'species' => (string)($l['species'] ?? ''),
@@ -842,6 +851,9 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                     'boxes' => $boxes,
                     'boxKg' => $l['box_kg'] !== null ? (float)$l['box_kg'] : null,
                     'kg' => round($kg, 1),
+                    'price' => $price,
+                    'priceBasis' => $basis,
+                    'amount' => $amount,
                     'note' => (string)($l['note'] ?? ''),
                 ];
             }
@@ -856,11 +868,16 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                 'boxesPerBarrel' => $t['boxes_per_barrel'] !== null ? (float)$t['boxes_per_barrel'] : null,
                 'boxes' => $tBoxes,
                 'kg' => round($tKg, 1),
+                'amount' => round($tAmount, 2),
+                'paid' => (int)($t['paid'] ?? 0) === 1,
+                'paidAmount' => $t['paid_amount'] !== null ? round((float)$t['paid_amount'], 2) : 0.0,
+                'receivableId' => $t['receivable_id'] !== null ? (int)$t['receivable_id'] : null,
                 'note' => (string)($t['note'] ?? ''),
                 'lines' => $linesOut,
             ];
             $dayBoxes += $tBoxes;
             $dayKg += $tKg;
+            $dayAmount += $tAmount;
         }
         $gradesOut = [];
         foreach ($byGrade as $name => $v) {
@@ -874,9 +891,23 @@ function ff_harvests(PDO $pdo, int $farmId): array {
             'note' => (string)($d['note'] ?? ''),
             'boxes' => $dayBoxes,
             'kg' => round($dayKg, 1),
+            'amount' => round($dayAmount, 2),
             'byGrade' => $gradesOut,
             'trucks' => $trucksOut,
         ];
     }
     return $out;
+}
+
+// العربية اللي عليها فلوس: الفاتورة هي اللي بتتحول لاستحقاق على صاحبها. أي تعديل في سطورها
+// بيظبط مبلغ الاستحقاق، لأن الاستحقاق اللي بيفضل على رقم قديم أسوأ من مفيش استحقاق.
+function ff_harvest_sync_receivable(PDO $pdo, int $truckId): void {
+    $st = $pdo->prepare('SELECT t.*, h.harvest_date, h.pond_id, h.farm_id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ?');
+    $st->execute([$truckId]);
+    $t = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$t || empty($t['receivable_id'])) return;
+    $sum = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM harvest_lines WHERE truck_id = ?');
+    $sum->execute([$truckId]);
+    $total = round((float)$sum->fetchColumn(), 2);
+    $pdo->prepare('UPDATE receivables SET amount = ? WHERE id = ?')->execute([$total, (int)$t['receivable_id']]);
 }
