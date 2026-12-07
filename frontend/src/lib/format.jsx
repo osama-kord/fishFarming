@@ -108,6 +108,8 @@ export const NOUN = {
   worker: { one: 'عامل', two: 'عاملين', few: 'عمال', many: 'عامل' },
   lot: { one: 'تسكينة', two: 'تسكينتين', few: 'تسكينات', many: 'تسكينة' },
   account: { one: 'حساب', two: 'حسابين', few: 'حسابات', many: 'حساب' },
+  payment: { one: 'دفعة', two: 'دفعتين', few: 'دفعات', many: 'دفعة' },
+  handover: { one: 'تسليم', two: 'تسليمين', few: 'تسليمات', many: 'تسليم' },
   minute: { one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' },
   sack: { one: 'شوال', two: 'شوالين', few: 'شوالات', many: 'شوال' },
   photo: { one: 'صورة', two: 'صورتين', few: 'صور', many: 'صورة' },

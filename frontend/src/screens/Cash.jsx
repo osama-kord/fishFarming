@@ -126,7 +126,7 @@ export default function Cash() {
           className="min-h-11 rounded-xl border border-line bg-surface text-[13px] font-extrabold text-ink-2">سلّم فلوس</button>
       </div>
 
-      <SectionHead title="آخر الدفعات" note={<Counted n={payments.length} forms={NOUN.account} />} />
+      <SectionHead title="آخر الدفعات" note={<Counted n={payments.length} forms={NOUN.payment} />} />
       {payments.length === 0 ? (
         <div className="px-5"><EmptyState icon="receipt" title="مفيش دفعات" line="كل قبض بيتسجل بمستلم ووصل." /></div>
       ) : (
@@ -153,7 +153,7 @@ export default function Cash() {
         </div>
       )}
 
-      <SectionHead title="التسليمات" note={<Counted n={handovers.length} forms={NOUN.account} />} />
+      <SectionHead title="التسليمات" note={<Counted n={handovers.length} forms={NOUN.handover} />} />
       {handovers.length === 0 ? (
         <div className="px-5"><EmptyState icon="handshake" title="مفيش تسليم" line="لما حد يسلّم فلوس لحد، سجّلها هنا." /></div>
       ) : (
