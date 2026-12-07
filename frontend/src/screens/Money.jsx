@@ -73,11 +73,16 @@ export default function Money() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13.5px] font-extrabold">{r.who}</p>
-                  <p className="text-[11px] font-semibold text-ink-3">مستحق <DateText>{arDate(r.due)}</DateText> · فاضل <Num>{r.days}</Num> يوم</p>
+                  <p className="text-[11px] font-semibold text-ink-3">
+                    {r.due
+                      ? <>مستحق <DateText>{arDate(r.due)}</DateText> · فاضل <Num>{r.days}</Num> يوم</>
+                      : 'من غير ميعاد محدد'}
+                    {r.paid > 0 ? <> · {side === 'in' ? 'اتقبض' : 'اتدفع'} منه <Num>{money(r.paid)}</Num></> : null}
+                  </p>
                 </div>
                 <div className="text-end">
                   <div className="text-[14.5px] font-extrabold"><MoneyText value={r.amount} currency="" /></div>
-                  <Pill tone={tone[r.status]}>{DUE_LABEL[r.status]}</Pill>
+                  {r.due ? <Pill tone={tone[r.status]}>{DUE_LABEL[r.status]}</Pill> : <Pill>من غير ميعاد</Pill>}
                 </div>
               </div>
             </Card>
