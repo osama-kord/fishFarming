@@ -442,7 +442,7 @@ function Growth({ samples }) {
     return `${x.toFixed(1)},${y.toFixed(1)}`
   }).join(' ')
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-14 w-full" role="img" aria-label={`الوزن من ${list[0].avgG} إلى ${list[list.length - 1].avgG} جرام`}>
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-14 w-full" role="img" aria-label={`الوزن من ${list[0].avgG} لـ ${list[list.length - 1].avgG} جرام`}>
       <polyline points={pts} fill="none" stroke="var(--color-green)" strokeWidth="2" strokeLinecap="round" />
       {list.map((s, i) => {
         const [x, y] = pts.split(' ')[i].split(',')
