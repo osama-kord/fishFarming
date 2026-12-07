@@ -68,14 +68,16 @@ export default function Pond({ pondId, onTab }) {
   const nameLot = async (l) => {
     const types = (d.fishTypes || []).map((t) => (typeof t === 'string' ? t : t.name)).filter(Boolean)
     const opts = (types.length ? types : ['بلطي', 'بوري', 'قراميط']).map((t) => ({ value: t, label: t }))
+    // "سيبه غير محدد" الأول والافتراضي، عشان اللي بيحفظ على طول ما يسمّيش غلط
+    const withClear = [{ value: '', label: 'سيبه غير محدد' }, ...opts]
     const r = await openSheet({
       title: 'نوع التسكينة',
-      description: 'التسكينة دي اتسجلت قبل ما التسكين يتقسم بالنوع. اختار نوعها.',
+      description: 'اختار نوعها، أو سيبها غير محدد لحد ما تتأكد.',
       submitLabel: 'احفظ',
-      fields: [{ name: 'species', label: 'نوع السمك', type: 'select', options: opts, defaultValue: opts[0]?.value }],
-      onSubmit: async (v) => { await updateLot(l.id, { species: v.species }); return v },
+      fields: [{ name: 'species', label: 'نوع السمك', type: 'select', options: withClear, defaultValue: '' }],
+      onSubmit: async (v) => { await updateLot(l.id, { species: v.species || '' }); return v },
     })
-    if (r) { showToast('اتحدد النوع'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast(r.species ? 'اتحدد النوع' : 'سبتها غير محدد'); const fresh = await bootstrap(); setD(fresh) }
   }
   const past = cycles.filter((c) => c.cycle.status === 'closed')
 
@@ -234,6 +236,8 @@ export default function Pond({ pondId, onTab }) {
             <Card className="p-3.5">
               {lots.length ? (
                 <>
+                  <div className="rounded-xl border border-dashed border-line-2 bg-paper-2/50 px-2.5 pb-2.5 pt-2">
+                  <p className="mb-1.5 text-[10.5px] font-extrabold text-ink-3">إجمالي التسكين</p>
                   <div className="grid grid-cols-3 gap-2">
                     {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), lotAvg === null ? '' : 'جم'], ['تكلفة التسكين', money(lotCost), 'جنيه']].map(([l, v, u], i) => (
                       <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
@@ -255,17 +259,18 @@ export default function Pond({ pondId, onTab }) {
                       </div>
                     ))}
                   </div>
-                  <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
+                  </div>
+                  <div className="mt-2 grid gap-1">
                     {lots.map((l) => (
                       <div key={l.id} className="rounded-xl border border-line-2 px-2.5 py-2">
                         <div className="flex items-center justify-between gap-2">
                           <p className="min-w-0 text-[12px] font-extrabold">
                             {l.species} · <Num>{l.count.toLocaleString('en-US')}</Num> سمكة
                           </p>
-                          {l.species === 'غير محدد' ? (
-                            <button type="button" onClick={() => nameLot(l)}
-                              className="shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold text-clay">حدّد النوع</button>
-                          ) : null}
+                          <button type="button" onClick={() => nameLot(l)}
+                            className={`shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold ${l.species === 'غير محدد' ? 'text-clay' : 'text-ink-3'}`}>
+                            {l.species === 'غير محدد' ? 'حدّد النوع' : 'غيّر النوع'}
+                          </button>
                         </div>
                         <p className="mt-0.5 text-[10.5px] font-semibold leading-5 text-ink-3">
                           <DateText>{arDate(l.date)}</DateText>

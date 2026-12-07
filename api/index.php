@@ -711,11 +711,11 @@ if ($r === 'lots' && $id && ($method === 'PUT' || $method === 'DELETE')) {
         // ونوعها "غير محدد" لحد ما هو يقول.
         $b = ff_body();
         $species = trim((string)($b['species'] ?? ''));
-        if ($species === '') ff_fail('اكتب نوع السمك');
-        $pdo->prepare('UPDATE stocking_lots SET species = ? WHERE id = ?')->execute([$species, $id]);
+        // فاضي = رجّعها غير محدد. التسمية مش اتجاه واحد: لو اختار غلط لازم يرجع من الموبايل
+        $pdo->prepare('UPDATE stocking_lots SET species = ? WHERE id = ?')->execute([$species !== '' ? $species : null, $id]);
         if (!empty($lot['entry_id'])) {
             $pdo->prepare('UPDATE entries SET species = ?, category = ?, title = ? WHERE id = ?')
-                ->execute([$species, 'إصبعية', 'إصبعية ' . $species, (int)$lot['entry_id']]);
+                ->execute([$species !== '' ? $species : null, 'إصبعية', $species !== '' ? 'إصبعية ' . $species : 'إصبعية', (int)$lot['entry_id']]);
         }
         ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)]);
     }
