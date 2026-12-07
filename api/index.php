@@ -356,16 +356,6 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
     $entry = $st->fetch(PDO::FETCH_ASSOC);
     if (!$entry) ff_fail('الحركة مش موجودة', 404);
     if ($method === 'DELETE') {
-        // صور الحركة تمسح معاها من الديسك كمان، عشان المساحة ما تتاكلش
-        $ph = $pdo->prepare('SELECT filename, thumb FROM entry_photos WHERE entry_id = ?');
-        $ph->execute([$id]);
-        foreach ($ph->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            @unlink(dirname(__DIR__) . '/uploads/' . $row['filename']);
-            if (!empty($row['thumb'])) @unlink(dirname(__DIR__) . '/uploads/' . $row['thumb']);
-        }
-        $pdo->prepare('DELETE FROM entry_photos WHERE entry_id = ?')->execute([$id]);
-        $pdo->prepare('DELETE FROM sale_boxes WHERE entry_id = ?')->execute([$id]);
-        $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([$id]);
         // الحركة اللي عملت دين: الدين بيتشال معاها. بس لو عليه دفعات، ما ينفعش،
         // وإلا الفلوس اللي اتدفعت بتضيع من الحساب.
         foreach ([['receivable_id', 'receivables'], ['payable_id', 'payables']] as $pair) {
@@ -379,6 +369,17 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
             }
             $pdo->prepare('DELETE FROM ' . $pair[1] . ' WHERE id = ?')->execute([$debtId]);
         }
+        // صور الحركة تمسح معاها من الديسك كمان، عشان المساحة ما تتاكلش
+        $ph = $pdo->prepare('SELECT filename, thumb FROM entry_photos WHERE entry_id = ?');
+        $ph->execute([$id]);
+        foreach ($ph->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            @unlink(dirname(__DIR__) . '/uploads/' . $row['filename']);
+            if (!empty($row['thumb'])) @unlink(dirname(__DIR__) . '/uploads/' . $row['thumb']);
+        }
+        $pdo->prepare('DELETE FROM entry_photos WHERE entry_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM sale_boxes WHERE entry_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([$id]);
+        // (الحساب المفتوح بيتشال فوق، قبل ما الحركة تتشال)
         if ($entry['kind'] === 'stock') {
             // تسكينة اتسجلت في لوط: الحركة واللوط يمسحوا مع بعض
             $pdo->prepare('DELETE FROM stocking_lots WHERE entry_id = ?')->execute([$id]);
