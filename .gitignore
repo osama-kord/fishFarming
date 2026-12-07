@@ -7,3 +7,4 @@ data/*.sqlite
 deploy/root/index.html
 deploy/root/assets/
 deploy/root/api/
+rollback/

@@ -188,7 +188,9 @@ def main():
     print(f"{len(changed)} change(s)")
     if KEPT:
         print(f"نسخة من اللي اتكتب فوقه: {os.path.join(ROLLBACK, STAMP)}")
-        print("للرجوع: python3 deploy_site.py --restore /htdocs/api/index.php")
+        for rp, old, new in changed:
+            if isinstance(old, int):
+                print(f"للرجوع عن {rp}: python3 deploy_site.py --restore {rp}")
 
 
 if __name__ == "__main__":
