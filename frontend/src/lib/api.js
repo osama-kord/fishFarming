@@ -262,6 +262,21 @@ export async function settleDue(side, id, paid) {
   return call(`${side}/${id}`, { method: 'POST', body: { paid_amount: paid } })
 }
 
+export async function addPartnerMove(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('partner-ledger', { method: 'POST', body: payload })
+}
+
+export async function deletePartnerMove(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`partner-ledger/${id}`, { method: 'DELETE' })
+}
+
+export async function closePartnerPeriod(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('partner-periods', { method: 'POST', body: payload })
+}
+
 export async function addSettlement(advances, note) {
   if (MOCK) { await wait(); return null }
   return call('partner', { method: 'POST', body: { advances, note } })

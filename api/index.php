@@ -878,6 +878,77 @@ if ($r === 'partner') {
     ff_json(['partner' => ff_partner($pdo, $farmId, $closed)]);
 }
 
+// ---- دفتر الشريك: فلوس حطّها، بضاعة عينية، ومسحوبات، وإقفال فترة بتوقيع ------
+if ($r === 'partner-ledger' && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $st = $pdo->prepare('SELECT * FROM partners WHERE farm_id = ? ORDER BY id LIMIT 1');
+    $st->execute([$farmId]);
+    $p = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$p) ff_fail('مفيش شريك مسجّل', 404);
+    $kind = (string)($b['kind'] ?? '');
+    if (!in_array($kind, ['cash', 'inkind', 'withdraw'], true)) ff_fail('نوع الحركة غلط');
+    $amount = round((float)($b['amount'] ?? 0), 2);
+    if ($amount <= 0) ff_fail('المبلغ لازم يكون أكبر من صفر');
+    $item = trim((string)($b['item'] ?? ''));
+    if ($kind === 'inkind' && $item === '') ff_fail('اكتب الشريك حطّ إيه');
+    $date = (string)($b['entry_date'] ?? date('Y-m-d'));
+    $pdo->prepare('INSERT INTO partner_ledger (farm_id, partner_id, cycle_id, kind, amount, item, entry_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, (int)$p['id'], !empty($b['cycle_id']) ? (int)$b['cycle_id'] : null, $kind, $amount, $item !== '' ? $item : null, $date, $b['note'] ?? null, ff_uid(), ff_now()]);
+    ff_json(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+}
+
+if ($r === 'partner-ledger' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $pdo->prepare('DELETE FROM partner_ledger WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(['ok' => true]);
+}
+
+// إقفال فترة: بياخد أرقام الحركات اللي جوّاها ونصيبه من الدورات اللي قفلت فيها،
+// ويحفظهم بتوقيع. الحركات بتتعلّم بالفترة عشان تبان مقفولة.
+if ($r === 'partner-periods' && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $st = $pdo->prepare('SELECT * FROM partners WHERE farm_id = ? ORDER BY id LIMIT 1');
+    $st->execute([$farmId]);
+    $p = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$p) ff_fail('مفيش شريك مسجّل', 404);
+    $from = (string)($b['from'] ?? '');
+    $to = (string)($b['to'] ?? '');
+    if ($from === '' || $to === '') ff_fail('حدّد الفترة');
+    if ($from > $to) ff_fail('بداية الفترة بعد نهايتها');
+    $signedBy = trim((string)($b['signed_by'] ?? ''));
+    if ($signedBy === '') ff_fail('اكتب اسم اللي وقّع');
+    $sum = $pdo->prepare('SELECT kind, COALESCE(SUM(amount),0) AS s FROM partner_ledger WHERE farm_id = ? AND entry_date >= ? AND entry_date <= ? GROUP BY kind');
+    $sum->execute([$farmId, $from, $to]);
+    $cash = 0.0; $inkind = 0.0; $withdraw = 0.0;
+    foreach ($sum->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        if ($row['kind'] === 'cash') $cash = (float)$row['s'];
+        elseif ($row['kind'] === 'inkind') $inkind = (float)$row['s'];
+        elseif ($row['kind'] === 'withdraw') $withdraw = (float)$row['s'];
+    }
+    $share = 0.0;
+    $setting = ff_partner_setting($pdo, $farmId);
+    $cs = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? AND status = ? AND end_date >= ? AND end_date <= ?');
+    $cs->execute([$farmId, 'closed', $from, $to]);
+    foreach ($cs->fetchAll(PDO::FETCH_ASSOC) as $cc) {
+        $pct = $cc['partner_pct'] !== null ? (float)$cc['partner_pct'] : (float)$setting['share'];
+        if ($pct <= 0) continue;
+        $cp = ff_cycle_payload($cc);
+        $share += (float)$cp['totals']['profit'] * $pct / 100;
+    }
+    $balance = round($share + $cash + $inkind - $withdraw, 2);
+    $pdo->prepare('INSERT INTO partner_periods (farm_id, partner_id, from_date, to_date, cash, inkind, withdraw, share, balance, note, signed_by, signed_at, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, (int)$p['id'], $from, $to, $cash, $inkind, $withdraw, $share, $balance, $b['note'] ?? null, $signedBy, ff_now(), ff_now()]);
+    $periodId = (int)$pdo->lastInsertId();
+    $pdo->prepare('UPDATE partner_ledger SET period_id = ? WHERE farm_id = ? AND entry_date >= ? AND entry_date <= ? AND period_id IS NULL')
+        ->execute([$periodId, $farmId, $from, $to]);
+    ff_json(['ok' => true, 'id' => $periodId, 'balance' => $balance], 201);
+}
+
 // ---- reports: CSV for Excel ---------------------------------------------------
 if ($r === 'reports') {
     ff_require_user();

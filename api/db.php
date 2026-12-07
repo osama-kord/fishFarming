@@ -287,6 +287,36 @@ function ff_migrate(PDO $pdo, string $driver): void {
             name VARCHAR(60) NOT NULL,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS partner_ledger (
+            id $id,
+            farm_id INT NOT NULL,
+            partner_id INT NOT NULL,
+            cycle_id INT,
+            kind VARCHAR(12) NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            item VARCHAR(160),
+            entry_date VARCHAR(10) NOT NULL,
+            note TEXT,
+            user_id INT,
+            period_id INT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS partner_periods (
+            id $id,
+            farm_id INT NOT NULL,
+            partner_id INT NOT NULL,
+            from_date VARCHAR(10) NOT NULL,
+            to_date VARCHAR(10) NOT NULL,
+            cash REAL NOT NULL DEFAULT 0,
+            inkind REAL NOT NULL DEFAULT 0,
+            withdraw REAL NOT NULL DEFAULT 0,
+            share REAL NOT NULL DEFAULT 0,
+            balance REAL NOT NULL DEFAULT 0,
+            note TEXT,
+            signed_by VARCHAR(120),
+            signed_at VARCHAR(32),
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS settlements (
             id $id,
             cycle_id INT NOT NULL,

@@ -151,8 +151,62 @@ function ff_partner(PDO $pdo, int $farmId, ?array $closed): ?array {
         $advances = (float)($st->fetch(PDO::FETCH_ASSOC)['a'] ?? 0);
     }
     $his = round($profit * $share / 100, 2);
+    // دفتر الشريك: نصيبه من كل دورة قفلت (بنسبة الدورة وقتها)، وزايد اللي حطّه،
+    // ناقص اللي خده. الرصيد الموجب يعني المزرعة مدينة له.
+    $partnerId = $p ? (int)$p['id'] : 0;
+    $shareAll = 0.0;
+    $cs = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? AND status = ? ORDER BY id');
+    $cs->execute([$farmId, 'closed']);
+    foreach ($cs->fetchAll(PDO::FETCH_ASSOC) as $cc) {
+        $pct = $cc['partner_pct'] !== null ? (float)$cc['partner_pct'] : ($setting['hasPartner'] ? (float)$setting['share'] : 0.0);
+        if ($pct <= 0) continue;
+        $cp = ff_cycle_payload($cc);
+        $shareAll += (float)$cp['totals']['profit'] * $pct / 100;
+    }
+    $ledger = [];
+    $cash = 0.0; $inkind = 0.0; $withdrawn = 0.0;
+    if ($partnerId) {
+        $ls = $pdo->prepare('SELECT * FROM partner_ledger WHERE farm_id = ? ORDER BY entry_date ASC, id ASC');
+        $ls->execute([$farmId]);
+        foreach ($ls->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $amt = (float)$row['amount'];
+            if ($row['kind'] === 'cash') $cash += $amt;
+            elseif ($row['kind'] === 'inkind') $inkind += $amt;
+            elseif ($row['kind'] === 'withdraw') $withdrawn += $amt;
+            $ledger[] = [
+                'id' => (int)$row['id'],
+                'kind' => $row['kind'],
+                'amount' => round($amt, 2),
+                'item' => $row['item'],
+                'date' => $row['entry_date'],
+                'note' => $row['note'],
+                'periodId' => $row['period_id'] !== null ? (int)$row['period_id'] : null,
+            ];
+        }
+    }
+    $periods = [];
+    if ($partnerId) {
+        $ps = $pdo->prepare('SELECT * FROM partner_periods WHERE farm_id = ? ORDER BY to_date ASC, id ASC');
+        $ps->execute([$farmId]);
+        foreach ($ps->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $periods[] = [
+                'id' => (int)$row['id'],
+                'from' => $row['from_date'],
+                'to' => $row['to_date'],
+                'cash' => round((float)$row['cash'], 2),
+                'inkind' => round((float)$row['inkind'], 2),
+                'withdraw' => round((float)$row['withdraw'], 2),
+                'share' => round((float)$row['share'], 2),
+                'balance' => round((float)$row['balance'], 2),
+                'signedBy' => $row['signed_by'],
+                'signedAt' => $row['signed_at'],
+                'note' => $row['note'],
+            ];
+        }
+    }
+    $balance = round($shareAll + $cash + $inkind - $withdrawn - $advances, 2);
     return [
-        'id' => $p ? (int)$p['id'] : 0,
+        'id' => $partnerId,
         'name' => $p['name'] ?? ($setting['name'] ?? 'الشريك'),
         'share' => $share,
         'profit' => round($profit, 2),
@@ -160,6 +214,13 @@ function ff_partner(PDO $pdo, int $farmId, ?array $closed): ?array {
         'mine' => round($profit - $his, 2),
         'advances' => round($advances, 2),
         'settle' => round($his - $advances, 2),
+        'shareAll' => round($shareAll, 2),
+        'cash' => round($cash, 2),
+        'inkind' => round($inkind, 2),
+        'withdrawn' => round($withdrawn, 2),
+        'balance' => $balance,
+        'ledger' => $ledger,
+        'periods' => $periods,
     ];
 }
 
