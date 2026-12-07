@@ -30,9 +30,11 @@ def assemble():
     shutil.rmtree(os.path.join(DEPLOY, "assets"), ignore_errors=True)
     shutil.copytree(os.path.join(DIST, "assets"), os.path.join(DEPLOY, "assets"))
     # api: everything the repo has except the host-owned config
+    # السكربتات اللي بتتشغّل من السيرفر (seed) ما تطلعش على النت: أي حد يفتحها من غير حساب
+    CLI_ONLY = {"config.php", "seed.php"}
     for name in os.listdir(os.path.join(ROOT, "api")):
         src = os.path.join(ROOT, "api", name)
-        if name == "config.php":
+        if name in CLI_ONLY:
             continue
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(DEPLOY, "api", name))
@@ -130,7 +132,7 @@ def main():
     # assets/ is a single flat dir: drop anything the new build does not use
     changed += sync(ftp, os.path.join(DEPLOY, "assets"), "htdocs/assets", delete_extras=True)
     # نسخة قديمة اترفعت قبل كده: تتشال من السيرفر
-    for gone in ("/htdocs/api/test/totals.php",):
+    for gone in ("/htdocs/api/test/totals.php", "/htdocs/api/seed.php"):
         try:
             ftp.delete(gone)
             changed.append((gone, "deleted", 0))
