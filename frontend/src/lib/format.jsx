@@ -15,22 +15,25 @@ export function Money({ value, currency = 'جنيه', className = '', unitClass 
 
 // 46620 -> "46,620"   |   57.142 -> "57.14"   |   57.1 -> "57.1"
 export function money(value) {
-  const n = Number(value ?? 0)
-  if (!Number.isFinite(n)) return '0'
+  if (value === null || value === undefined || value === '') return '—'
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '—'
   const rounded = Math.round(n * 100) / 100
   return rounded.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
 // one decimal, for cost per kilo and averages
 export function one(value) {
-  const n = Number(value ?? 0)
-  if (!Number.isFinite(n)) return '0'
+  if (value === null || value === undefined || value === '') return '—'
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '—'
   return (Math.round(n * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 })
 }
 
 // two decimals, for invoice-style documents
 export function money2(value) {
-  const n = Number(value ?? 0)
+  if (value === null || value === undefined || value === '') return '—'
+  const n = Number(value)
   return (Number.isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 

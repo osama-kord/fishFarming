@@ -46,7 +46,7 @@ function ff_machines(PDO $pdo, int $farmId): array {
             'hours' => round($hours, 1),
             'liters' => round($liters, 1),
             'cost' => round((float)$fuel['cost'], 2),
-            'perHour' => $hours > 0 ? round($liters / $hours, 1) : 0,
+            'perHour' => $hours > 0 ? round($liters / $hours, 1) : null,
             'lastService' => $last['entry_date'] ?? null,
             'nextService' => $next,
             'daysLeft' => $days,
@@ -68,27 +68,30 @@ function ff_break_even(array $totals): array {
         if (in_array($c['category'], $fixedCats, true)) $fixed += (float)$c['amount'];
         else $variable += (float)$c['amount'];
     }
-    $price = $kg > 0 ? $revenue / $kg : 0.0;
-    $costPerKg = $kg > 0 ? $cost / $kg : 0.0;
-    $varPerKg = $kg > 0 ? $variable / $kg : 0.0;
-    $margin = $price - $varPerKg;
-    $beKg = $margin > 0 ? $fixed / $margin : 0.0;
+    // No sales means no per-kilo story yet: every ratio below stays null, not zero.
+    $price = $kg > 0 ? $revenue / $kg : null;
+    $costPerKg = $kg > 0 ? $cost / $kg : null;
+    $varPerKg = $kg > 0 ? $variable / $kg : null;
+    $margin = ($price !== null && $varPerKg !== null) ? $price - $varPerKg : null;
+    $beKg = ($margin !== null && $margin > 0) ? $fixed / $margin : null;
     $scenarios = [];
-    foreach ([$price - 5, $price, $price + 5] as $p) {
-        $scenarios[] = ['price' => round($p, 1), 'profit' => round(($p - $costPerKg) * $kg, 0)];
+    if ($price !== null && $costPerKg !== null) {
+        foreach ([$price - 5, $price, $price + 5] as $p) {
+            $scenarios[] = ['price' => round($p, 1), 'profit' => round(($p - $costPerKg) * $kg, 0)];
+        }
     }
     $target = 20000;
     return [
-        'costPerKg' => round($costPerKg, 2),
-        'price' => round($price, 2),
+        'costPerKg' => $costPerKg !== null ? round($costPerKg, 2) : null,
+        'price' => $price !== null ? round($price, 2) : null,
         'kgSold' => round($kg, 0),
         'cost' => round($cost, 2),
         'fixed' => round($fixed, 2),
         'variable' => round($variable, 2),
-        'breakEvenKg' => round($beKg, 0),
-        'marginPerKg' => round($price - $costPerKg, 2),
+        'breakEvenKg' => $beKg !== null ? round($beKg, 0) : null,
+        'marginPerKg' => $margin !== null ? round($margin, 2) : null,
         'scenarios' => $scenarios,
-        'forTarget' => ['target' => $target, 'price' => $kg > 0 ? round($costPerKg + $target / $kg, 1) : 0],
+        'forTarget' => ['target' => $target, 'price' => $costPerKg !== null ? round($costPerKg + $target / $kg, 1) : null],
     ];
 }
 

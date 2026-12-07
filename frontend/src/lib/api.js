@@ -35,6 +35,7 @@ function adapt(raw) {
     profit: closed.totals.profit,
     kgSold: closed.totals.kgSold,
     costPerKg: closed.totals.costPerKg,
+    costPerKgBasis: closed.totals.costPerKgBasis || null,
     avgPrice: closed.totals.avgPrice,
     fcr: closed.totals.fcr,
     diedCount: closed.totals.diedCount,
@@ -47,6 +48,7 @@ function adapt(raw) {
     cost: running.totals.cost,
     inPondKg: running.totals.inPondKg,
     costPerKg: running.totals.costPerKg,
+    costPerKgBasis: running.totals.costPerKgBasis || null,
     avgWeightG: Number(running.cycle.last_sample_weight_g) || 0,
     day: dayCount(running.cycle.start_date),
   } : null

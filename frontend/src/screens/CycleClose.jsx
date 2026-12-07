@@ -9,7 +9,7 @@ export default function CycleClose() {
   const { d, error, reload, setD } = useData()
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const { closed, costBreakdown } = d
-  const costShare = Math.round((closed.costPerKg / closed.avgPrice) * 100)
+  const costShare = closed.avgPrice > 0 ? Math.round((closed.costPerKg / closed.avgPrice) * 100) : null
 
   return (
     <div className="pb-40">
@@ -61,15 +61,19 @@ export default function CycleClose() {
               <div className="text-[21px] font-extrabold leading-7"><Num>{one(closed.avgPrice)}</Num> <span className="text-[13px] font-semibold text-ink-3">جنيه</span></div>
             </div>
           </div>
-          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-gold-soft">
-            <i className="h-full rounded-s-full bg-green" style={{ width: `${costShare}%` }} />
-          </div>
-          <div className="mt-2 flex items-center justify-between text-[10.5px] font-bold text-ink-3">
-            <span>التكلفة <Num>{costShare}%</Num> من سعر البيع</span>
-            <span className="rounded-full bg-green-soft px-2 py-0.5 text-[10.5px] font-bold text-green">
-              ربح <Num>{one(closed.avgPrice - closed.costPerKg)}</Num> جنيه في الكيلو
-            </span>
-          </div>
+          {costShare !== null ? (
+            <>
+              <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-gold-soft">
+                <i className="h-full rounded-s-full bg-green" style={{ width: `${costShare}%` }} />
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[10.5px] font-bold text-ink-3">
+                <span>التكلفة <Num>{costShare}%</Num> من سعر البيع</span>
+                <span className="rounded-full bg-green-soft px-2 py-0.5 text-[10.5px] font-bold text-green">
+                  ربح <Num>{one(closed.avgPrice - closed.costPerKg)}</Num> جنيه في الكيلو
+                </span>
+              </div>
+            </>
+          ) : null}
         </Card>
       </div>
 

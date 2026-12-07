@@ -9,7 +9,22 @@ export default function BreakEven() {
   const { d, error, reload, setD } = useData()
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const b = d.breakEven
-  const price = Math.round(b.price * 100) / 100
+  if (!b || b.costPerKg === null) {
+    return (
+      <div>
+        <SectionHead title="نقطة التعادل" note="على الدورة اللي قفلت" />
+        <div className="px-5">
+          <Card className="p-4">
+            <p className="text-[13px] font-extrabold">مفيش مبيعات في الدورة اللي قفلت</p>
+            <p className="mt-1 text-[11.5px] font-semibold leading-6 text-ink-3">
+              نقطة التعادل بتحتاج كيلو مبيع. سجّل أول بيع وبعدها الرقم بيظهر هنا.
+            </p>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+  const fixedPct = b.cost > 0 ? Math.round((b.fixed / b.cost) * 100) : 0
 
   return (
     <div>
@@ -37,12 +52,12 @@ export default function BreakEven() {
         </Card>
       </div>
 
-      <SectionHead title="التكلفة ثابتة ومتغيرة" note="من 411,380" />
+      <SectionHead title="التكلفة ثابتة ومتغيرة" note={`من ${money(b.cost)}`} />
       <div className="px-5">
         <Card className="p-4">
           <div className="flex h-2.5 overflow-hidden rounded-full bg-line-2">
-            <i className="h-full bg-deep" style={{ width: `${Math.round((b.fixed / b.cost) * 100)}%` }} />
-            <i className="h-full bg-green" style={{ width: `${100 - Math.round((b.fixed / b.cost) * 100)}%` }} />
+            <i className="h-full bg-deep" style={{ width: `${fixedPct}%` }} />
+            <i className="h-full bg-green" style={{ width: `${100 - fixedPct}%` }} />
           </div>
           <div className="mt-2.5 flex justify-between">
             <div>
@@ -61,7 +76,7 @@ export default function BreakEven() {
         </Card>
       </div>
 
-      <SectionHead title="لو السعر اتحرك" note="نفس الـ 7,200 كجم" />
+      <SectionHead title="لو السعر اتحرك" note={`نفس ${money(b.kgSold)} كجم`} />
       <div className="px-5">
         <Card className="divide-y divide-line-2 px-4">
           {b.scenarios.map((s) => {
@@ -70,7 +85,7 @@ export default function BreakEven() {
               <div key={s.price} className="flex items-center justify-between py-2.5">
                 <div className="flex items-center gap-2">
                   <span className="text-[13px] font-bold">لو بعت بـ <Num>{s.price}</Num></span>
-                  {s.price === Math.round(b.price) ? <Pill tone="sky">النهاردة</Pill> : null}
+                  {b.price !== null && s.price === Math.round(b.price) ? <Pill tone="sky">النهاردة</Pill> : null}
                 </div>
                 <span className={`text-[14px] font-extrabold ${up ? 'text-green' : 'text-clay'}`}>
                   <Money value={Math.abs(s.profit)} currency="" /> {up ? 'ربح' : 'خسارة'}
@@ -85,7 +100,7 @@ export default function BreakEven() {
         <Card className="flex items-start gap-2.5 bg-green-soft/50 p-3.5">
           <Icon name="chart" size={17} className="mt-0.5 text-green" />
           <p className="text-[11.5px] font-semibold leading-6 text-ink-2">
-            لو عايز تكسب <Num>20,000</Num> جنيه على الدورة دي، لازم تبيع الكيلو بـ <Num>{b.forTarget.price}</Num> جنيه على الأقل.
+            لو عايز تكسب <Num>20,000</Num> جنيه على الدورة دي، لازم تبيع الكيلو بـ <Num>{money(b.forTarget.price)}</Num> جنيه على الأقل.
           </p>
         </Card>
       </div>

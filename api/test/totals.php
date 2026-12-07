@@ -40,6 +40,22 @@ foreach (['receivables', 'payables'] as $side) {
     }
 }
 
+// A ratio with nothing under it must be unknown, never zero.
+$st2 = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? AND status = ? ORDER BY id LIMIT 1');
+$st2->execute([$farmId, 'running']);
+$runCycle = $st2->fetch(PDO::FETCH_ASSOC);
+if ($runCycle) {
+    $rt = ff_cycle_payload($runCycle)['totals'];
+    if ($rt['kgSold'] <= 0) {
+        if ($rt['costPerKg'] === 0 || $rt['costPerKg'] === null) $fails[] = 'الدورة الشغالة: تكلفة الكيلو صفر أو ناقصة وفي الحوض سمك';
+        if (($rt['costPerKgBasis'] ?? '') !== 'pond') $fails[] = 'الدورة الشغالة: تكلفة الكيلو مش محسوبة على كيلو الحوض';
+        if ($rt['avgPrice'] !== null) $fails[] = 'الدورة الشغالة: متوسط سعر بيع من غير مبيعات';
+        if ($rt['fcr'] !== null) $fails[] = 'الدورة الشغالة: معامل تحويل من غير مبيعات';
+        $want = $rt['inPondKg'] > 0 ? round($rt['cost'] / $rt['inPondKg'], 2) : null;
+        if ($want !== null && abs((float)$rt['costPerKg'] - (float)$want) > 0.01) $fails[] = 'الدورة الشغالة: تكلفة الكيلو مش التكلفة ÷ كيلو الحوض';
+    }
+}
+
 $be = ff_break_even($t);
 if (abs($be['costPerKg'] - $t['costPerKg']) > 0.01) $fails[] = 'نقطة التعادل مش متسقة مع تكلفة الكيلو';
 if (abs(($be['fixed'] + $be['variable']) - $t['cost']) > 0.01) $fails[] = 'الثابت + المتغير مش مساوي للتكلفة';
