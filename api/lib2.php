@@ -669,16 +669,21 @@ function ff_feed(PDO $pdo, int $farmId): array {
     $tot = ['sacksIn' => 0.0, 'kgIn' => 0.0, 'cost' => 0.0, 'sacksOut' => 0.0, 'kgOut' => 0.0, 'eatenKg' => 0.0, 'eatenN' => 0];
     $rows = [];
     foreach ($types as $t) {
-        $t['leftKg'] = round($t['kgIn'] - $t['kgOut'] - $t['eatenKg'], 2);
+        // نوع ما دخلوش منه شوالات: الفاضل مش معروف، مش بالسالب. رقم بالسالب هنا بيقول
+        // للمزارع حاجة مش حقيقية، والمشكلة إن مفيش دخل مسجل، مش إن السمك أكل أكتر.
+        $t['known'] = $t['kgIn'] > 0;
+        $t['leftKg'] = $t['known'] ? round($t['kgIn'] - $t['kgOut'] - $t['eatenKg'], 2) : null;
         $t['avgSackPrice'] = $t['sacksIn'] > 0 ? round($t['cost'] / $t['sacksIn'], 2) : null;
         $rows[] = $t;
         foreach (['sacksIn','kgIn','cost','sacksOut','kgOut','eatenKg','eatenN'] as $f) $tot[$f] += $t[$f];
     }
     usort($rows, function ($a, $b) { return $b['kgIn'] <=> $a['kgIn']; });
-    $leftKg = round($tot['kgIn'] - $tot['kgOut'] - $tot['eatenKg'], 2);
+    $known = $tot['sacksIn'] > 0;
+    $leftKg = $known ? round($tot['kgIn'] - $tot['kgOut'] - $tot['eatenKg'], 2) : null;
+    $tot['known'] = $known;
     $tot['leftKg'] = $leftKg;
     $tot['sackKgRef'] = $sackRef;
-    $tot['leftSacks'] = $sackRef > 0 ? round($leftKg / $sackRef, 1) : null;
+    $tot['leftSacks'] = ($known && $sackRef > 0) ? round($leftKg / $sackRef, 1) : null;
     $tot['eatenSacks'] = $sackRef > 0 ? round($tot['eatenKg'] / $sackRef, 1) : null;
     $tot['avgSackPrice'] = $tot['sacksIn'] > 0 ? round($tot['cost'] / $tot['sacksIn'], 2) : null;
     $tot['since'] = $since;

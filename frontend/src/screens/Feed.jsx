@@ -23,7 +23,9 @@ export default function Feed() {
   const moves = state.data?.moves || []
   const types = state.data?.types || []
   const hasIn = Number(t.kgIn || 0) > 0
-  const leftKg = Number(t.leftKg || 0)
+  // الفاضل بيتقال بس لما في دخل متسجل يتقاس عليه. من غير دخل الرقم مش صفر ولا سالب، هو مش معروف.
+  const leftKnown = t.leftKg !== null && t.leftKg !== undefined && t.known !== false
+  const leftKg = leftKnown ? Number(t.leftKg) : 0
 
   const addMove = async () => {
     const r = await openSheet({
@@ -84,12 +86,16 @@ export default function Feed() {
         {hasIn ? (
           <Card className="p-4">
             <div className="text-[11.5px] font-semibold text-ink-3">فاضل في المخزن</div>
+            {leftKnown ? (
             <div className={`mt-1 flex items-end gap-2 ${leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
               <Num className="text-[30px] font-extrabold leading-none">{one(leftKg)}</Num>
               <span className="pb-0.5 text-[12px] font-semibold text-ink-3">كجم</span>
             </div>
+            ) : (
+            <div className="mt-1 text-[20px] font-extrabold leading-tight text-ink-3">مش معروف</div>
+            )}
             <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
-              يعني <Num>{one(t.leftSacks)}</Num> {count(t.leftSacks, NOUN.sack)} — الشوال <Num>{one(t.sackKgRef)}</Num> كجم
+              {leftKnown ? <><Num>{one(t.leftSacks)}</Num> {count(t.leftSacks, NOUN.sack)} — الشوال <Num>{one(t.sackKgRef)}</Num> كجم</> : `الشوال ${one(t.sackKgRef)} كجم`}
             </p>
             {leftKg < 0 ? (
               <p className="mt-2 rounded-xl bg-clay-soft px-3 py-2 text-[11.5px] font-bold text-clay">
@@ -138,8 +144,10 @@ export default function Feed() {
                       دخل <Num>{one(x.kgIn)}</Num> كجم · أكلوا <Num>{one(x.eatenKg)}</Num> كجم
                     </p>
                   </div>
-                  <div className={`shrink-0 text-[13px] font-extrabold ${x.leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
-                    <Num>{one(x.leftKg)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">كجم</span>
+                  <div className={`shrink-0 text-[13px] font-extrabold ${x.leftKg !== null && x.leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
+                    {x.leftKg === null || x.leftKg === undefined
+                      ? <span className="text-ink-3">مش معروف</span>
+                      : <><Num>{one(x.leftKg)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">كجم</span></>}
                   </div>
                 </div>
               ))}
