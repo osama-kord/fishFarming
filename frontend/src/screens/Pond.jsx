@@ -267,10 +267,16 @@ export default function Pond({ pondId, onTab }) {
                           <p className="min-w-0 text-[12px] font-extrabold">
                             {l.species} · <Num>{l.count.toLocaleString('en-US')}</Num> سمكة
                           </p>
-                          <button type="button" onClick={() => nameLot(l)}
-                            className={`shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold ${l.species === 'غير محدد' ? 'text-clay' : 'text-ink-3'}`}>
-                            {l.species === 'غير محدد' ? 'حدّد النوع' : 'غيّر النوع'}
-                          </button>
+                          {(() => {
+                            // التسكينة اللي اتشال نوعها بترجع null من السيرفر، مش نص "غير محدد"
+                            const unnamed = !l.species || l.species === 'غير محدد'
+                            return (
+                              <button type="button" onClick={() => nameLot(l)}
+                                className={`shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold ${unnamed ? 'text-clay' : 'text-ink-3'}`}>
+                                {unnamed ? 'حدّد النوع' : 'غيّر النوع'}
+                              </button>
+                            )
+                          })()}
                         </div>
                         <p className="mt-0.5 text-[10.5px] font-semibold leading-5 text-ink-3">
                           <DateText>{arDate(l.date)}</DateText>
