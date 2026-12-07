@@ -588,12 +588,14 @@ function ff_stocking_lots(PDO $pdo, int $farmId): array {
             $endDate = ($c['status'] === 'closed' && !empty($c['end_date'])) ? (string)$c['end_date'] : $today;
             $days = max(0, (int)round((strtotime($endDate) - strtotime((string)$l['date'])) / 86400));
             $runCost = max(0.0, round((float)$t['cost'] - $stockCost[$cid], 2));
-            $share = $countByCycle[$cid] > 0 ? round($runCost * ((int)$l['count'] / $countByCycle[$cid]), 2) : 0.0;
+            // An estimate split across lots is rounded to whole pounds: piasters on an estimate are
+            // false precision and read as a spreadsheet on a phone.
+            $share = $countByCycle[$cid] > 0 ? round($runCost * ((int)$l['count'] / $countByCycle[$cid]), 0) : 0.0;
             $out[$i]['days'] = $days;
             $out[$i]['nowAvgG'] = $nowAvg;
             $out[$i]['growthG'] = ($nowAvg !== null && $l['avgG'] !== null) ? round($nowAvg - (float)$l['avgG'], 1) : null;
             $out[$i]['runShare'] = $share;
-            $out[$i]['totalCost'] = round((float)$l['cost'] + $share, 2);
+            $out[$i]['totalCost'] = round((float)$l['cost'] + $share, 0);
             $out[$i]['costPer1000'] = (int)$l['count'] > 0 ? round((float)$l['cost'] / ((int)$l['count'] / 1000), 2) : null;
             $out[$i]['cycleStatus'] = $c['status'];
             $out[$i]['cycleLots'] = $lotsByCycle[$cid] ?? 1;
