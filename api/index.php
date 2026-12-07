@@ -191,6 +191,14 @@ if ($r === 'cycles' && $method === 'POST') {
     if (!$farm) ff_fail('مفيش مزرعة');
     $pondId = (int)($b['pond_id'] ?? 0);
     if (!$pondId) ff_fail('اختار الحوض');
+    // حوض واحد بيفتح موسم واحد. التسكين على مراحل (بوري في فبراير وبلطي في مارس)
+    // بيتسجل تسكينات جوّه نفس الدورة، عشان التقفيل يجمع كل الأنواع في تكلفة كيلو واحدة.
+    $openSt = $pdo->prepare("SELECT name FROM cycles WHERE pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+    $openSt->execute([$pondId]);
+    $openName = $openSt->fetchColumn();
+    if ($openName !== false && $openName !== null) {
+        ff_fail('الحوض ده فيه دورة شغالة (' . $openName . '). سجّل التسكينة الجديدة من صفحة الحوض، عشان التقفيل يجمع كل الأنواع مع بعض.', 409);
+    }
     $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, name, start_date, status, stocked_count, created_at) VALUES (?,?,?,?,?,?,?)');
     $st->execute([$farm['id'], $pondId, $b['name'] ?? 'دورة جديدة', $b['start_date'] ?? date('Y-m-d'), 'running', (int)($b['stocked_count'] ?? 0), ff_now()]);
     $newId = (int)$pdo->lastInsertId();

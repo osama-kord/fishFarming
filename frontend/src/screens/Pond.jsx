@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Num, Money, money, one, Counted, NOUN, arDate, today, DateText } from '../lib/format'
+import { Num, Money, money, one, count, Counted, NOUN, arDate, today, DateText } from '../lib/format'
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
@@ -96,8 +96,12 @@ export default function Pond({ pondId, onTab }) {
   const close = async () => {
     if (!live) return
     const t = live.totals
+    // التقفيل بيجمع كل تسكينات الحوض في تكلفة كيلو واحدة، حتى لو الأنواع دخلت في أوقات مختلفة
+    const lotsLine = lots.length > 1
+      ? `الدورة فيها ${count(lots.length, NOUN.lot)}، وكلهم هيتجمعوا في تكلفة كيلو واحدة. `
+      : ''
     const ok = await askConfirm(
-      `هتقفل ${live.cycle.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${one(t.costPerKg)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
+      `${lotsLine}هتقفل ${live.cycle.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${one(t.costPerKg)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
       { title: 'اقفل الدورة', danger: true, confirmLabel: 'اقفل' },
     )
     if (!ok) return
@@ -253,14 +257,29 @@ export default function Pond({ pondId, onTab }) {
                   </div>
                   <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
                     {lots.map((l) => (
-                      <div key={l.id} className="flex items-center justify-between gap-2">
-                        <p className="min-w-0 text-[10.5px] font-semibold text-ink-3">
-                          {l.species} · <Num>{l.count.toLocaleString('en-US')}</Num> سمكة · <DateText>{arDate(l.date)}</DateText>
+                      <div key={l.id} className="rounded-xl border border-line-2 px-2.5 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="min-w-0 text-[12px] font-extrabold">
+                            {l.species} · <Num>{l.count.toLocaleString('en-US')}</Num> سمكة
+                          </p>
+                          {l.species === 'غير محدد' ? (
+                            <button type="button" onClick={() => nameLot(l)}
+                              className="shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold text-clay">حدّد النوع</button>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 text-[10.5px] font-semibold leading-5 text-ink-3">
+                          <DateText>{arDate(l.date)}</DateText>
+                          {typeof l.days === 'number' ? <> · <Num>{l.days}</Num> يوم في الحوض</> : null}
+                          {l.avgG !== null && l.avgG !== undefined ? <> · دخل <Num>{l.avgG}</Num> جم</> : null}
+                          {l.nowAvgG !== null && l.nowAvgG !== undefined ? <> · دلوقتي <Num>{l.nowAvgG}</Num> جم</> : null}
+                          {l.growthG !== null && l.growthG !== undefined ? <> · نمو <Num>{l.growthG}</Num> جم</> : null}
                         </p>
-                        {l.species === 'غير محدد' ? (
-                          <button type="button" onClick={() => nameLot(l)}
-                            className="shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold text-clay">حدّد النوع</button>
-                        ) : null}
+                        <p className="mt-0.5 text-[10.5px] font-semibold leading-5 text-ink-3">
+                          إصبعية <Num>{money(l.cost)}</Num> جنيه
+                          {l.costPer1000 ? <> (<Num>{one(l.costPer1000)}</Num> للألف)</> : null}
+                          {l.runShare ? <> · نصيبه من تكاليف الحوض <Num>{money(l.runShare)}</Num> تقديري</> : null}
+                          {' '}· إجمالي <Num>{money(l.totalCost || l.cost)}</Num> جنيه
+                        </p>
                       </div>
                     ))}
                   </div>

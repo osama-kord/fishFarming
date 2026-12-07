@@ -554,6 +554,51 @@ function ff_stocking_lots(PDO $pdo, int $farmId): array {
             'entryId' => $r['entry_id'] !== null ? (int)$r['entry_id'] : null,
         ];
     }
+    // لكل تسكينة: أيامها في الحوض، النمو من وزن التسكين لآخر وزن عينة، ونصيبها من تكاليف
+    // الدورة. العينة بتتاخد من الحوض، فوزن اليوم واحد لكل تسكينات الحوض، وما ينفعش
+    // نخترع وزن لكل نوع لوحده. ونصيب التكلفة تقديري لأنه مقسوم بعدد الإصبعية: مفيش في
+    // البيانات اللي يقول مين أكل العلف.
+    if ($out) {
+        $ids = array_values(array_unique(array_map(function ($l) { return (int)$l['cycleId']; }, $out)));
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $cs = $pdo->prepare("SELECT * FROM cycles WHERE id IN ($in)");
+        $cs->execute($ids);
+        $cycles = [];
+        $totals = [];
+        foreach ($cs->fetchAll(PDO::FETCH_ASSOC) as $c) {
+            $cycles[(int)$c['id']] = $c;
+            $totals[(int)$c['id']] = ff_cycle_payload($c)['totals'];
+        }
+        $stockCost = [];
+        $countByCycle = [];
+        $lotsByCycle = [];
+        foreach ($out as $l) {
+            $cid = (int)$l['cycleId'];
+            $stockCost[$cid] = ($stockCost[$cid] ?? 0.0) + (float)$l['cost'];
+            $countByCycle[$cid] = ($countByCycle[$cid] ?? 0) + (int)$l['count'];
+            $lotsByCycle[$cid] = ($lotsByCycle[$cid] ?? 0) + 1;
+        }
+        $today = date('Y-m-d');
+        foreach ($out as $i => $l) {
+            $cid = (int)$l['cycleId'];
+            $c = $cycles[$cid] ?? null;
+            $t = $totals[$cid] ?? null;
+            if (!$c || !$t) continue;
+            $nowAvg = $c['last_sample_weight_g'] !== null ? (float)$c['last_sample_weight_g'] : null;
+            $endDate = ($c['status'] === 'closed' && !empty($c['end_date'])) ? (string)$c['end_date'] : $today;
+            $days = max(0, (int)round((strtotime($endDate) - strtotime((string)$l['date'])) / 86400));
+            $runCost = max(0.0, round((float)$t['cost'] - $stockCost[$cid], 2));
+            $share = $countByCycle[$cid] > 0 ? round($runCost * ((int)$l['count'] / $countByCycle[$cid]), 2) : 0.0;
+            $out[$i]['days'] = $days;
+            $out[$i]['nowAvgG'] = $nowAvg;
+            $out[$i]['growthG'] = ($nowAvg !== null && $l['avgG'] !== null) ? round($nowAvg - (float)$l['avgG'], 1) : null;
+            $out[$i]['runShare'] = $share;
+            $out[$i]['totalCost'] = round((float)$l['cost'] + $share, 2);
+            $out[$i]['costPer1000'] = (int)$l['count'] > 0 ? round((float)$l['cost'] / ((int)$l['count'] / 1000), 2) : null;
+            $out[$i]['cycleStatus'] = $c['status'];
+            $out[$i]['cycleLots'] = $lotsByCycle[$cid] ?? 1;
+        }
+    }
     return $out;
 }
 
