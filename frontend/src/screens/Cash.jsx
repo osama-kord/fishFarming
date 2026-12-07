@@ -29,7 +29,7 @@ export default function Cash() {
   }, [ownerName, hands, workerNames])
 
   const peopleOpts = people.map((n) => ({ value: n, label: n }))
-  const recvOpts = [...peopleOpts, { value: '', label: 'اكتب اسم تاني' }]
+  const recvOpts = [...peopleOpts, { value: '__other__', label: 'اسم مش في القائمة' }]
 
   const save = async (fresh) => { const f = fresh ? await bootstrap() : null; if (f) setD(f) }
 
@@ -40,6 +40,7 @@ export default function Cash() {
         { name: 'payer', label: 'مين اللي دفع', type: 'text', required: true, placeholder: 'اسم اللي دفع' },
         { name: 'amount', label: 'المبلغ (جنيه)', type: 'number', required: true },
         { name: 'received_by', label: 'مين اللي استلم', type: 'select', options: recvOpts, defaultValue: ownerName, required: true },
+        { name: 'received_by_other', label: 'لو مش في القائمة: اسم اللي استلم', type: 'text' },
         { name: 'method', label: 'طريقة الدفع', type: 'select', options: Object.entries(METHOD_LABEL).map(([value, label]) => ({ value, label })), defaultValue: 'cash' },
         { name: 'paid_on', label: 'التاريخ', type: 'date', defaultValue: today() },
         { name: 'receivable_id', label: 'على حساب مفتوح؟', type: 'select', options: [{ value: '', label: 'مفيش' }, ...(d.receivables || []).map((x) => ({ value: String(x.id), label: `${x.who} — باقي ${money(x.amount)}` }))], defaultValue: '' },
@@ -47,7 +48,8 @@ export default function Cash() {
       ],
       submitLabel: 'احفظ',
       onSubmit: async (v) => {
-        const receivedBy = (v.received_by === '__other__' ? v.received_by_other : v.received_by) || ''
+        const receivedBy = (v.received_by === '__other__' ? (v.received_by_other || '').trim() : v.received_by) || ''
+        if (!receivedBy) throw new Error('اكتب اسم اللي استلم')
         await addPayment({
           payer: v.payer, amount: +v.amount, received_by: receivedBy, method: v.method,
           paid_on: v.paid_on, receivable_id: v.receivable_id ? +v.receivable_id : null, note: v.note || '',
