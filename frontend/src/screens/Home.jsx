@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
-import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText } from '../lib/format'
+import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct } from '../lib/format'
 import { activeCycleId, bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
@@ -140,11 +140,11 @@ export default function Home({ onOpen }) {
               {top.map((c) => (
                 <span key={c.key} className="inline-flex items-center gap-1">
                   <i className="h-1.5 w-1.5 rounded-sm" style={{ background: c.color }} />
-                  {c.label} <Num>{closed.cost > 0 ? Math.round((c.amount / closed.cost) * 100) : 0}%</Num>
+                  {c.label} <Num>{pct(c.amount, closed.cost)}</Num>
                 </span>
               ))}
               <span className="inline-flex items-center gap-1">
-                <i className="h-1.5 w-1.5 rounded-sm bg-line" /> باقي <Num>{closed.cost > 0 ? Math.round((rest / closed.cost) * 100) : 0}%</Num>
+                <i className="h-1.5 w-1.5 rounded-sm bg-line" /> باقي <Num>{pct(rest, closed.cost)}</Num>
               </span>
             </div>
           </Card>

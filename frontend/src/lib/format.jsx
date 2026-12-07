@@ -14,6 +14,9 @@ export function Money({ value, currency = 'جنيه', className = '', unitClass 
 }
 
 // 46620 -> "46,620"   |   57.142 -> "57.14"   |   57.1 -> "57.1"
+// نسبة من إجمالي: لو الإجمالي صفر مفيش نسبة، بنكتب شرطة بدل ما نكتب 0%
+export const pct = (part, total) => (total > 0 ? `${Math.round((part / total) * 100)}%` : '—')
+
 export function money(value) {
   if (value === null || value === undefined || value === '') return '—'
   const n = Number(value)
