@@ -335,6 +335,16 @@ export async function deleteSample(id) {
   return call(`samples/${id}`, { method: 'DELETE' })
 }
 
+export async function addPower(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('power', { method: 'POST', body: payload })
+}
+
+export async function deletePower(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`power/${id}`, { method: 'DELETE' })
+}
+
 export async function setPartnerSetting(payload) {
   if (MOCK) { await wait(); return null }
   return call('partner-setting', { method: 'POST', body: payload })

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, showToast, openSheet, LoadState } from '../components/ui'
+import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, Counted, NOUN, today, DateText } from '../lib/format'
-import { bootstrap, addFuel } from '../lib/api'
+import { bootstrap, addFuel, addPower, deletePower } from '../lib/api'
 import { useData } from '../lib/useData'
 
 export default function Machines() {
@@ -12,6 +12,37 @@ export default function Machines() {
   const liters = ms.reduce((s, m) => s + m.liters, 0)
   const cost = ms.reduce((s, m) => s + m.cost, 0)
   const price = Math.round((cost / liters) * 10) / 10
+
+  const cuts = d.powerCuts || []
+  const cutMin = cuts.reduce((s, c) => s + c.minutes, 0)
+  const ponds = d.ponds || []
+  const pondOf = (pid) => (pid ? ponds.find((p) => p.id === pid)?.name || 'حوض' : 'الفرع كله')
+  const bare = ponds.filter((p) => !ms.some((m) => m.pond === p.name))
+
+  const removeCut = async (c) => {
+    if (!(await askConfirm(`هنشيل قطعة ${arDate(c.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deletePower(c.id); showToast('اتمسحت القطعة'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  const powerSheet = async () => {
+    const r = await openSheet({
+      title: 'سجّل قطعة كهربا',
+      description: 'المدة اللي الموتور وقف فيها، والحوض اللي وقف عليه.',
+      submitLabel: 'احفظ',
+      fields: [
+        { name: 'pond_id', label: 'وقف على مين', type: 'select', options: [{ value: '', label: 'الفرع كله' }, ...ponds.map((p) => ({ value: String(p.id), label: p.name }))], defaultValue: '' },
+        { name: 'duration_min', label: 'المدة بالدقايق', type: 'number', required: true },
+        { name: 'cut_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+        { name: 'start_time', label: 'وقت القطع (اختياري)', type: 'text', hint: 'زي 2:30 العصر' },
+        { name: 'note', label: 'ملاحظة (اختياري)', type: 'text' },
+      ],
+      onSubmit: async (v) => {
+        await addPower({ pond_id: v.pond_id ? +v.pond_id : null, duration_min: +v.duration_min, cut_date: v.cut_date || today(), start_time: v.start_time || '', note: v.note || null })
+        return v
+      },
+    })
+    if (r) { showToast('اتسجلت القطعة'); const fresh = await bootstrap(); setD(fresh) }
+  }
 
   const fuelSheet = async () => {
     const r = await openSheet({
@@ -45,6 +76,51 @@ export default function Machines() {
           <div className="text-[11.5px] font-semibold text-ink-3">تكلفة السولار</div>
           <div className="mt-0.5 text-[19px] font-extrabold"><Money value={cost} /></div>
           <div className="mt-0.5 text-[11px] font-semibold text-ink-3">متوسط <Num>{price}</Num> جنيه للتر</div>
+        </Card>
+      </div>
+
+      <SectionHead title="قطع الكهربا" note={cuts.length ? `${cuts.length} قطعة` : 'مفيش قطع مسجّل'} />
+      <div className="px-5">
+        <Card className="p-3.5">
+          {cuts.length ? (
+            <>
+              <div className="flex items-end justify-between">
+                <div>
+                  <div className="text-[11.5px] font-semibold text-ink-3">الوقت اللي الموتور وقف فيه</div>
+                  <div className="mt-0.5 text-[19px] font-extrabold"><Counted n={cutMin} forms={NOUN.minute} /></div>
+                </div>
+                <div className="text-end">
+                  <div className="text-[11px] font-semibold text-ink-3">آخر قطعة</div>
+                  <div className="mt-0.5 text-[12px] font-extrabold"><DateText>{arDate(cuts[0].date)}</DateText></div>
+                </div>
+              </div>
+              <div className="mt-2.5 grid gap-1.5 border-t border-line-2 pt-2.5">
+                {cuts.slice(0, 6).map((c) => (
+                  <div key={c.id} className="flex items-center gap-2 rounded-xl bg-paper-2 px-2.5 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12.5px] font-extrabold"><Counted n={c.minutes} forms={NOUN.minute} /><span className="text-[11px] font-semibold text-ink-3"> · {pondOf(c.pondId)}</span></p>
+                      <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3"><DateText>{arDate(c.date)}</DateText>{c.start ? <span dir="ltr"> · {c.start}</span> : null}{c.note ? ` · ${c.note}` : null}</p>
+                    </div>
+                    <button type="button" onClick={() => removeCut(c)}
+                      className="min-h-8 shrink-0 rounded-lg border border-line px-2 text-[11px] font-bold text-clay">امسح</button>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+              الكهربا لما تقطع، الموتور بيقف والأكسجين بيقل. سجّل كل قطعة بمدةها، وتشوف بعدها أثرها على النافق.
+            </p>
+          )}
+          {bare.length ? (
+            <p className="mt-2 rounded-xl bg-clay-soft px-2.5 py-2 text-[11px] font-bold leading-5 text-clay">
+              {bare.map((p) => p.name).join(' و ')} — مفيش موتور مسجّل عليهم، فمش عارفين لو الكهربا قطعت عليهم.
+            </p>
+          ) : null}
+          <button type="button" onClick={powerSheet}
+            className="mt-2.5 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[12px] font-extrabold text-white">
+            <Icon name="plus" size={15} className="text-gold" /> سجّل قطعة كهربا
+          </button>
         </Card>
       </div>
 
