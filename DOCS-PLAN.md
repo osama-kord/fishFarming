@@ -62,3 +62,44 @@ reopen its moves? an opposite entry with a reason? owner only?), and whether a f
 may ever be deleted. The signed-period test needs a scratch farm with rows in it, which cannot be
 removed until one of those two is answered.
 Also still open: buyer names on his three old sales, and a print test on paper.
+
+## Both decided by him, built and proven (7 Dec, deployed)
+1. A signed partner period is never deleted. Owner only, enforced in the API. The action is
+   "رجّع الفترة", it needs a reason (server rejects empty/whitespace), the period row stays marked
+   reversed with who, when and why, the moves inside it become open again, the balance recomputes as
+   if it had not been settled, and history shows signed then reversed with the reason. Nothing erased.
+2. A farm that holds data can be deleted: owner only in the API, the request must carry the farm's
+   name typed exactly (compared server-side), the API returns counts first and the screen shows those
+   numbers, the farm's photo files are removed from /uploads, and the last farm is still refused.
+Proof run, twice, on scratch farms: signed period locked both moves (DELETE -> 409), reversal with a
+reason reopened them (DELETE -> 200) with the pill and the reason in the history; empty reason -> 400;
+wrong farm name -> 400 "اسم المزرعة مش مطابق"; correct name -> deleted, three photo files gone from
+/uploads, his figures identical afterwards.
+
+## Purge sheet (7 Dec, deployed)
+The sheet now lists every table the delete removes, built from the API counts rather than a hand-made
+string: ponds, cycles, entries (+ how many are sales), photos, partner moves, partner periods, the
+partner account itself, workers, machines, feed moves, stocking lots, samples, treatments, water
+readings, fuel logs, machine services, power cuts, old settlements, obligations, open accounts,
+incidents. Zeros are left out. Fish species are not listed (every farm auto-seeds the same six
+defaults) and sale boxes are not listed (sub-rows inside a sale, already counted).
+
+## Feed store: unknown is not negative (7 Dec, deployed)
+/api/feed used to return leftKg = kgIn - kgOut - eatenKg even when nothing had ever been recorded in,
+which on his farm read -14,500 kg. The screen already showed the empty state, so the lie lived in the
+payload, where a reorder alert or a report would have read it. Now: known:false and leftKg:null until
+a stock-in exists, per type too, with eatenKg still reported as the fact it is. A negative is still
+possible once a load is recorded (the pond ate more than came in), and the screen then says what to do.
+
+## Reorder alert: not built, waiting
+Needs his two answers (days from ordering a load to arrival, days of reserve he wants) and main's pick
+between counting علف loads (the نقلة entries he already records) as stock in, or a store line when a
+load arrives. Do not build it on assumed days.
+
+## Polyculture research (delivered, nothing built)
+Egyptian practice: 12,000-15,000 بلطي + ~2,000 طوبار + 300-500 بوري per feddan (asmaknet
+https://www.asmaknet.com/practices/133). For his 8 feddans that is 3-4x what he stocked last March,
+which is why main sent it to him with a caution about water and aerators; do not plan against those
+ratios until he has looked at his own capacity. Cycle close stays untouched until he answers the
+species question on his two old stockings (15,000 بلطي in the closed cycle; 7,000 بلطي + 2,000 بوري
+in the running one).
