@@ -221,6 +221,22 @@ function ff_migrate(PDO $pdo, string $driver): void {
             entry_id INT,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS stocking_lots (
+            id $id,
+            farm_id INT NOT NULL,
+            pond_id INT NOT NULL,
+            cycle_id INT NOT NULL,
+            species VARCHAR(60) NOT NULL,
+            fish_count INT NOT NULL DEFAULT 0,
+            avg_g REAL,
+            unit_price REAL,
+            cost REAL NOT NULL DEFAULT 0,
+            supplier VARCHAR(120),
+            lot_date VARCHAR(10) NOT NULL,
+            note TEXT,
+            entry_id INT,
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS workers (
             id $id,
             farm_id INT NOT NULL,
@@ -247,7 +263,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
     ];
     foreach ($tables as $sql) $pdo->exec($sql . $tail);
     // حقول النقلة اتضافت بعد أول تركيب، فبنتأكد إنها موجودة على أي قاعدة قديمة
-    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)', 'qty REAL', 'sack_kg REAL', 'worker_id INT', 'worker_pct REAL', 'box_kg REAL', 'fish_per_box INT'] as $col) {
+    foreach (['transport REAL', 'unit VARCHAR(16)', 'party VARCHAR(80)', 'qty REAL', 'sack_kg REAL', 'worker_id INT', 'worker_pct REAL', 'box_kg REAL', 'fish_per_box INT', 'species VARCHAR(60)', 'stocked_avg_g REAL'] as $col) {
         try { $pdo->exec("ALTER TABLE entries ADD COLUMN $col"); } catch (Throwable $e) { /* موجود بالفعل */ }
     }
     // فيه شريك ولا لأ: إعداد على المزرعة، ولحظة التقفيل بتتحفظ على الدورة نفسها
@@ -258,6 +274,14 @@ function ff_migrate(PDO $pdo, string $driver): void {
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // متوسط وزن الإصبعية وقت التسكين، عشان معامل التحويل يحسب النمو مش البيع بس
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN stocked_avg_g REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // كل تسكينة قديمة بقت لوط: التسكينات اللي اتسجلت قبل اللوطات بتتحول مرة واحدة،
+    // ونوعها "غير محدد" لحد ما يتعدل، مش تخمين لنوع.
+    try {
+        $pdo->exec("INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at)
+            SELECT c.farm_id, c.pond_id, e.cycle_id, COALESCE(NULLIF(e.species, ''), 'غير محدد'), COALESCE(e.fish_count, 0), e.stocked_avg_g, NULL, e.amount, e.party, e.entry_date, e.note, e.id, e.created_at
+            FROM entries e JOIN cycles c ON c.id = e.cycle_id
+            WHERE e.kind = 'stock' AND NOT EXISTS (SELECT 1 FROM stocking_lots l WHERE l.entry_id = e.id)");
+    } catch (Throwable $e) { /* الجدول لسه بيتعمل */ }
     if ($driver === 'mysql') {
         // Existing tables made before the collation was pinned get converted once.
         $st = $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_COLLATION NOT LIKE 'utf8mb4%'");

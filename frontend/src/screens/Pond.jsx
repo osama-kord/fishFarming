@@ -4,8 +4,8 @@ import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, 
 import { Num, Money, money, one, Counted, NOUN, arDate, today, DateText } from '../lib/format'
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
 import { useData } from '../lib/useData'
-import { openEntrySheet } from '../lib/entries'
-import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment } from '../lib/api'
+import { openEntrySheet, openLotSheet } from '../lib/entries'
+import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment, deleteLot } from '../lib/api'
 
 export default function Pond({ pondId, onTab }) {
   const { d, error, reload, setD } = useData()
@@ -39,6 +39,30 @@ export default function Pond({ pondId, onTab }) {
   const removeTreat = async (t) => {
     if (!(await askConfirm(`هنشيل علاج ${t.product} بتاع ${arDate(t.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
     try { await deleteTreatment(t.id); showToast('اتمسح العلاج'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  const lots = (d.stockingLots || []).filter((l) => live && Number(l.cycleId) === Number(live.cycle.id))
+  const lotCount = lots.reduce((s, l) => s + l.count, 0)
+  const lotCost = lots.reduce((s, l) => s + (l.cost || 0), 0)
+  const lotWn = lots.reduce((s, l) => s + (l.avgG ? l.count : 0), 0)
+  const lotAvg = lotWn > 0 ? Math.round((lots.reduce((s, l) => s + (l.avgG ? l.avgG * l.count : 0), 0) / lotWn) * 10) / 10 : null
+  const speciesRows = Object.values(lots.reduce((acc, l) => {
+    const k = l.species || 'غير محدد'
+    acc[k] = acc[k] || { species: k, count: 0, cost: 0, wn: 0, w: 0, avgG: null }
+    acc[k].count += l.count
+    acc[k].cost += l.cost || 0
+    if (l.avgG) { acc[k].wn += l.count; acc[k].w += l.avgG * l.count }
+    return acc
+  }, {})).map((s) => ({ ...s, avgG: s.wn > 0 ? Math.round((s.w / s.wn) * 10) / 10 : null }))
+
+  const lotSheet = async () => {
+    const r = await openLotSheet({ pondId: pond?.id, cycleId: live?.cycle?.id, fishTypes: d.fishTypes })
+    if (r) { const fresh = await bootstrap(); setD(fresh) }
+  }
+
+  const removeLot = async (l) => {
+    if (!(await askConfirm(`هنشيل تسكينة ${l.species} بعدد ${l.count}.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deleteLot(l.id); showToast('اتمسحت التسكينة'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
   const past = cycles.filter((c) => c.cycle.status === 'closed')
 
@@ -186,6 +210,48 @@ export default function Pond({ pondId, onTab }) {
                   </>
                 )
               })()}
+            </Card>
+          </div>
+          <SectionHead title="التسكين" note={lots.length ? <Counted n={lots.length} forms={NOUN.lot} /> : 'مفيش تسكين مسجّل'} />
+          <div className="px-5">
+            <Card className="p-3.5">
+              {lots.length ? (
+                <>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), 'جم'], ['تكلفة التسكين', money(lotCost), 'جنيه']].map(([l, v, u], i) => (
+                      <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
+                        <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
+                        <div className="mt-0.5 text-[13px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-2.5 grid gap-1.5 border-t border-line-2 pt-2.5">
+                    {speciesRows.map((s) => (
+                      <div key={s.species} className="flex items-center justify-between rounded-xl bg-paper-2 px-2.5 py-2">
+                        <div>
+                          <p className="text-[12.5px] font-extrabold">{s.species}</p>
+                          <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                            <Num>{s.count.toLocaleString('en-US')}</Num> سمكة{s.avgG !== null ? <> · <Num>{s.avgG}</Num> جم</> : null}
+                          </p>
+                        </div>
+                        <span className="text-[11.5px] font-extrabold"><Num>{money(s.cost)}</Num> <span className="text-[0.8em] font-semibold opacity-70">جنيه</span></span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                  سجّل كل نوع لوحده: عدده ووزنه يوم التسكين وسعره. من هنا الحوض يعرف عدده وكتلته.
+                </p>
+              )}
+              <div className="mt-2 flex items-center gap-2">
+                <button type="button" onClick={lotSheet}
+                  className="min-h-10 flex-1 rounded-xl bg-deep text-[12px] font-extrabold text-white">سجّل تسكينة</button>
+                {lots.length ? (
+                  <button type="button" onClick={() => removeLot(lots[lots.length - 1])}
+                    className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">امسح الأخيرة</button>
+                ) : null}
+              </div>
             </Card>
           </div>
           <SectionHead title="العلاج" note={(d.treatments || []).filter((t) => t.pondId === pond?.id).length ? 'متسجّل' : 'مفيش علاج مسجّل'} />

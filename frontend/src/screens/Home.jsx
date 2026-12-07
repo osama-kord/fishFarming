@@ -4,7 +4,7 @@ import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadSta
 import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct, today } from '../lib/format'
 import { activeCycleId, bootstrap, addSample } from '../lib/api'
 import { useData } from '../lib/useData'
-import { openEntrySheet } from '../lib/entries'
+import { openEntrySheet, openLotSheet } from '../lib/entries'
 
 const QUICK = [
   { key: 'delivery', label: 'نقلة', icon: 'download' },
@@ -55,6 +55,14 @@ export default function Home({ onOpen }) {
 
   const quick = async (q) => {
     const cycleId = activeCycleId(d)
+    const runC = (d.cycles || []).find((c) => c?.cycle?.status === 'running')?.cycle
+    // التسكين بقى لوط: نوع وعدد ووزن ومفرخ، مش حركة بمبلغ
+    if (q.key === 'stock') {
+      if (!runC) { showToast('مفيش دورة شغالة تتسجل عليها التسكينة', 'error'); return null }
+      const lot = await openLotSheet({ pondId: runC.pond_id, cycleId: runC.id, fishTypes: d.fishTypes })
+      if (lot) { const fresh = await bootstrap(); setD(fresh) }
+      return lot
+    }
     if (q.key !== 'sample') {
       const r = await openEntrySheet({ kind: q.key, cycleId, workers: d.workers, fishTypes: d.fishTypes })
       if (r) { const fresh = await bootstrap(); setD(fresh) }

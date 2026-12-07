@@ -104,6 +104,7 @@ export const NOUN = {
   cycle: { one: 'دورة', two: 'دورتين', few: 'دورات', many: 'دورة' },
   incident: { one: 'حادثة', two: 'حادثتين', few: 'حوادث', many: 'حادثة' },
   worker: { one: 'عامل', two: 'عاملين', few: 'عمال', many: 'عامل' },
+  lot: { one: 'تسكينة', two: 'تسكينتين', few: 'تسكينات', many: 'تسكينة' },
   minute: { one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' },
 }
 

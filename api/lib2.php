@@ -348,6 +348,41 @@ function ff_treatments(PDO $pdo, int $farmId): array {
     return $out;
 }
 
+function ff_stocking_lots(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM stocking_lots WHERE farm_id = ? ORDER BY lot_date ASC, id ASC');
+    $st->execute([$farmId]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[] = [
+            'id' => (int)$r['id'],
+            'pondId' => (int)$r['pond_id'],
+            'cycleId' => (int)$r['cycle_id'],
+            'species' => $r['species'],
+            'count' => (int)$r['fish_count'],
+            'avgG' => $r['avg_g'] !== null ? (float)$r['avg_g'] : null,
+            'unitPrice' => $r['unit_price'] !== null ? (float)$r['unit_price'] : null,
+            'cost' => (float)$r['cost'],
+            'supplier' => $r['supplier'],
+            'date' => $r['lot_date'],
+            'note' => $r['note'],
+            'entryId' => $r['entry_id'] !== null ? (int)$r['entry_id'] : null,
+        ];
+    }
+    return $out;
+}
+
+// عدد الإصبعية ومتوسط وزنها على الدورة يتحسبوا من التسكينات كلها (متوسط مرجح),
+// مش من آخر تسكينة، وإلا النمو ومعامل التحويل يغلطوا لما يكون فيه أكتر من نوع.
+function ff_cycle_stock_sync(PDO $pdo, int $cycleId): void {
+    $st = $pdo->prepare("SELECT COALESCE(SUM(fish_count),0) AS n, COALESCE(SUM(fish_count * COALESCE(stocked_avg_g,0)),0) AS w, COALESCE(SUM(CASE WHEN stocked_avg_g IS NULL THEN 0 ELSE fish_count END),0) AS wn
+        FROM entries WHERE cycle_id = ? AND kind = 'stock'");
+    $st->execute([$cycleId]);
+    $r = $st->fetch(PDO::FETCH_ASSOC) ?: ['n' => 0, 'w' => 0, 'wn' => 0];
+    $avg = ((int)$r['wn']) > 0 ? round(((float)$r['w']) / ((int)$r['wn']), 2) : null;
+    $pdo->prepare('UPDATE cycles SET stocked_count = ?, stocked_avg_g = ? WHERE id = ?')
+        ->execute([(int)$r['n'], $avg, $cycleId]);
+}
+
 // Everything the app needs on top of farm/ponds/cycles/obligations.
 function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
     $machines = ff_machines($pdo, $farmId);
@@ -363,6 +398,7 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'water' => ff_water($pdo, $farmId),
         'powerCuts' => ff_power_cuts($pdo, $farmId),
         'treatments' => ff_treatments($pdo, $farmId),
+        'stockingLots' => ff_stocking_lots($pdo, $farmId),
         'waterRanges' => ff_water_ranges(),
         'fuelTotals' => [
             'liters' => round(array_sum(array_column($machines, 'liters')), 1),

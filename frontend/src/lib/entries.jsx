@@ -1,7 +1,7 @@
 // The one entry form. Every screen opens it with a kind and gets the same fields,
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
-import { addEntry, updateEntry, addFishType } from './api'
+import { addEntry, updateEntry, addFishType, addLot } from './api'
 import { today, arDate } from './format'
 
 const EXPENSE_CATS = ['سولار', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
@@ -110,6 +110,7 @@ const SPECS = {
       const type = (v.new_type || '').trim() || v.fish_type
       return {
         kind: 'sale', category: type, title: `بيع ${type}`,
+        species: type,
         amount: Math.round(kg * Number(v.unit_price) * 100) / 100,
         kg, unit_price: +v.unit_price,
         unit: v.unit, qty: Number(v.qty), box_kg: boxW, fish_per_box: perBox,
@@ -143,7 +144,8 @@ const SPECS = {
   death: {
     title: 'سجّل نافق',
     description: 'عدد بس، من غير فلوس. الخسارة الكبيرة تتسجل في الكوارث.',
-    fields: () => [
+    fields: (o = {}) => [
+      { name: 'species', label: 'نوع السمك', type: 'select', options: (o.fishTypes && o.fishTypes.length ? o.fishTypes : ['بلطي']).map((t) => ({ value: t, label: t })), defaultValue: (o.fishTypes && o.fishTypes[0]) || 'بلطي' },
       { name: 'unit', label: 'الوحدة', type: 'select', options: [{ value: 'سمكة', label: 'سمكة' }, { value: 'بوكسة', label: 'بوكسة' }], defaultValue: 'سمكة' },
       { name: 'qty', label: 'عدد النافق', type: 'number', required: true, hint: 'بالسمكة أو بالبوكسة، حسب الوحدة فوق' },
       { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12', label: '12 كجم' }, { value: '10', label: '10 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25', hint: 'بيتستخدم لما الوحدة بوكسة' },
@@ -166,6 +168,7 @@ const SPECS = {
       const count = v.unit === 'بوكسة' ? (perBox ? Math.round(Number(v.qty) * perBox) : null) : Number(v.qty)
       return {
         kind: 'death', category: 'نافق',
+        species: v.species || null,
         title: `نافق ${v.qty} ${v.unit}`,
         amount: 0, unit: v.unit, qty: Number(v.qty), box_kg: boxW, fish_per_box: perBox,
         fish_count: count, kg: boxW ? Math.round(Number(v.qty) * boxW * 100) / 100 : null,
@@ -244,6 +247,36 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
   return res
 }
 
+
+// لوط التسكين: نوع + عدد + وزن وقت التسكين + سعر الألف + المفرخ.
+// اللوط بيكتب حركة إصبعية في السجل، فالفلوس تفضل في مكان واحد والحسابات ما تفرقش.
+export async function openLotSheet({ pondId, cycleId, fishTypes, onSaved }) {
+  const types = (fishTypes || []).map((t) => (typeof t === 'string' ? t : t.name)).filter(Boolean)
+  const opts = (types.length ? types : ['بلطي', 'بوري', 'قراميط']).map((t) => ({ value: t, label: t }))
+  const res = await openSheet({
+    title: 'سجّل تسكينة',
+    description: 'كل نوع لوحده: عدده ووزنه وسعره. المجموع والوزن المتوسط بيتحسبوا لوحدهم.',
+    submitLabel: 'احفظ',
+    fields: [
+      { name: 'species', label: 'نوع السمك', type: 'select', options: opts, defaultValue: opts[0]?.value || 'بلطي' },
+      { name: 'fish_count', label: 'عدد الإصبعية', type: 'number', required: true },
+      { name: 'avg_g', label: 'وزن الإصبعية (جرام للسمكة)', type: 'number', hint: 'الوزن وقت التسكين، بيدخل في حساب النمو' },
+      { name: 'unit_price', label: 'السعر للألف (جنيه)', type: 'number', hint: 'التكلفة بتتحسب لوحدها' },
+      { name: 'supplier', label: 'المفرخ (اختياري)', type: 'text' },
+      { name: 'lot_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+    ],
+    onSubmit: async (v) => {
+      await addLot({
+        pond_id: pondId, cycle_id: cycleId, species: v.species, fish_count: +v.fish_count,
+        avg_g: v.avg_g ? +v.avg_g : null, unit_price: v.unit_price ? +v.unit_price : null,
+        supplier: v.supplier || null, lot_date: v.lot_date || today(),
+      })
+      return v
+    },
+  })
+  if (res) { showToast('اتسجلت التسكينة'); if (onSaved) onSaved(res) }
+  return res
+}
 
 // تعديل حركة مسجّلة: نفس فكرة الشيت، بس بيمشي على PUT بدل POST.
 export async function openEntryEdit(entry, onSaved) {

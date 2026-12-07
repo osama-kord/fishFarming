@@ -185,7 +185,9 @@ if ($r === 'entries' && $method === 'POST') {
     $workerPct = isset($b['worker_pct']) && (float)$b['worker_pct'] > 0 ? min(100, (float)$b['worker_pct']) : null;
     if ($workerPct !== null && $workerId === null) $workerPct = null;
     if ($kind !== 'sale' && $workerPct !== null) $workerPct = null;
-    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    $species = isset($b['species']) && trim((string)$b['species']) !== '' ? trim((string)$b['species']) : null;
+    $stockedAvgG = isset($b['stocked_avg_g']) && (float)$b['stocked_avg_g'] > 0 ? (float)$b['stocked_avg_g'] : null;
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
             $amount, $kg,
@@ -197,16 +199,11 @@ if ($r === 'entries' && $method === 'POST') {
             isset($b['party']) && $b['party'] !== '' ? (string)$b['party'] : null,
             $b['note'] ?? null,
             (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
-            $workerId, $workerPct, $boxKg, $perBox,
+            $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG,
         ]);
     $newId = (int)$pdo->lastInsertId();
-    if ($kind === 'stock' && !empty($fishCount)) {
-        $pdo->prepare('UPDATE cycles SET stocked_count = stocked_count + ? WHERE id = ?')->execute([$fishCount, $cycleId]);
-    }
-    // وزن الإصبعية وقت التسكين: بيمنع إن النمو يتحسب من الصفر
-    if ($kind === 'stock' && isset($b['stocked_avg_g']) && (float)$b['stocked_avg_g'] > 0) {
-        $pdo->prepare('UPDATE cycles SET stocked_avg_g = ? WHERE id = ?')->execute([(float)$b['stocked_avg_g'], $cycleId]);
-    }
+    // عدد الإصبعية ومتوسط وزنها بيتحسبوا من التسكينات كلها، عشان النمو ومعامل التحويل ما يغلطوش
+    if ($kind === 'stock') ff_cycle_stock_sync($pdo, $cycleId);
     $transport = isset($b['transport']) ? (float)$b['transport'] : 0.0;
     if ($kind === 'delivery' && !empty($b['credit']) && $transport > 0) {
         // النقلة اللي عليها فلوس: النقل يبقى دَين ظاهر في الفلوس
@@ -236,8 +233,10 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
         if ($entry['kind'] === 'delivery' && !empty($entry['credit']) && (float)($entry['transport'] ?? 0) > 0) {
             $pdo->prepare('DELETE FROM payables WHERE cycle_id = ? AND note = ?')->execute([$entry['cycle_id'], 'نقل نقلة: ' . (string)$entry['title']]);
         }
-        if ($entry['kind'] === 'stock' && $entry['fish_count']) {
-            $pdo->prepare('UPDATE cycles SET stocked_count = MAX(0, stocked_count - ?) WHERE id = ?')->execute([(int)$entry['fish_count'], $entry['cycle_id']]);
+        if ($entry['kind'] === 'stock') {
+            // تسكينة اتسجلت في لوط: الحركة واللوط يمسحوا مع بعض
+            $pdo->prepare('DELETE FROM stocking_lots WHERE entry_id = ?')->execute([$id]);
+            ff_cycle_stock_sync($pdo, (int)$entry['cycle_id']);
         }
     } else {
         $b = ff_body();
@@ -440,6 +439,56 @@ if ($r === 'treatments' && $id && $method === 'DELETE') {
     if (!empty($t['entry_id'])) $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([(int)$t['entry_id']]);
     $pdo->prepare('DELETE FROM treatments WHERE id = ?')->execute([$id]);
     ff_json(['treatments' => ff_treatments($pdo, $farmId)]);
+}
+
+// ---- لوطات التسكين: كل نوع بيتسجل لوحده بعدده ووزنه وسعره ومفرخه -------------
+if ($r === 'lots' && !$id && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $farmId = ff_farm_id($pdo);
+    $pondId = (int)($b['pond_id'] ?? 0);
+    $species = trim((string)($b['species'] ?? ''));
+    $count = (int)($b['fish_count'] ?? 0);
+    if (!$pondId) ff_fail('اختار الحوض');
+    if ($species === '') ff_fail('اكتب نوع السمك');
+    if ($count <= 0) ff_fail('عدد الإصبعية لازم يكون أكبر من صفر');
+    $st = $pdo->prepare('SELECT id FROM ponds WHERE id = ? AND farm_id = ?');
+    $st->execute([$pondId, $farmId]);
+    if (!$st->fetchColumn()) ff_fail('الحوض مش موجود', 404);
+    $cycleId = (int)($b['cycle_id'] ?? 0);
+    if (!$cycleId) {
+        $st = $pdo->prepare("SELECT id FROM cycles WHERE pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+        $st->execute([$pondId]);
+        $cycleId = (int)($st->fetchColumn() ?: 0);
+    }
+    if (!$cycleId) ff_fail('مفيش دورة شغالة على الحوض', 404);
+    $avgG = isset($b['avg_g']) && (float)$b['avg_g'] > 0 ? (float)$b['avg_g'] : null;
+    $perThousand = isset($b['unit_price']) && (float)$b['unit_price'] > 0 ? (float)$b['unit_price'] : null;
+    $cost = isset($b['cost']) && (float)$b['cost'] > 0 ? round((float)$b['cost'], 2)
+        : ($perThousand !== null ? round(($count / 1000) * $perThousand, 2) : 0.0);
+    $date = (string)($b['lot_date'] ?? date('Y-m-d'));
+    $supplier = isset($b['supplier']) && trim((string)$b['supplier']) !== '' ? trim((string)$b['supplier']) : null;
+    // الفلوس في مكان واحد: اللوط بيكتب حركة إصبعية في السجل، والاتنين مربوطين بـ entry_id
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, fish_count, party, note, entry_date, created_at, species, stocked_avg_g) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$cycleId, 'stock', 'إصبعية', 'إصبعية ' . $species, $cost, $count, $supplier, $b['note'] ?? null, $date, ff_now(), $species, $avgG]);
+    $entryId = (int)$pdo->lastInsertId();
+    $pdo->prepare('INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $pondId, $cycleId, $species, $count, $avgG, $perThousand, $cost, $supplier, $date, $b['note'] ?? null, $entryId, ff_now()]);
+    ff_cycle_stock_sync($pdo, $cycleId);
+    ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)], 201);
+}
+
+if ($r === 'lots' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM stocking_lots WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $lot = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$lot) ff_fail('التسكينة مش موجودة', 404);
+    if (!empty($lot['entry_id'])) $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([(int)$lot['entry_id']]);
+    $pdo->prepare('DELETE FROM stocking_lots WHERE id = ?')->execute([$id]);
+    ff_cycle_stock_sync($pdo, (int)$lot['cycle_id']);
+    ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)]);
 }
 
 // ---- فيه شريك ولا لأ: إعداد على المزرعة --------------------------------------

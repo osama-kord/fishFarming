@@ -84,6 +84,7 @@ function adapt(raw) {
       fish_count: e.fish_count === null ? null : Number(e.fish_count),
       credit: Number(e.credit) === 1, note: e.note, date: e.entry_date,
       unit: e.unit || null, qty: e.qty === null || e.qty === undefined ? null : Number(e.qty),
+      species: e.species || null,
       sackKg: e.sack_kg === null || e.sack_kg === undefined ? null : Number(e.sack_kg),
       transport: e.transport === null || e.transport === undefined ? 0 : Number(e.transport),
       workerId: e.worker_id ? Number(e.worker_id) : null,
@@ -108,6 +109,7 @@ function adapt(raw) {
     workers: (raw.workers || []).map((w) => ({ ...w, payments: w.payments || [] })),
     fishTypes: raw.fishTypes || raw.species || [],
     water: raw.water || [],
+    stockingLots: raw.stockingLots || [],
     waterRanges: raw.waterRanges || {},
   }
 }
@@ -333,6 +335,16 @@ export async function addTreatment(payload) {
 export async function deleteTreatment(id) {
   if (MOCK) { await wait(); return null }
   return call(`treatments/${id}`, { method: 'DELETE' })
+}
+
+export async function addLot(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('lots', { method: 'POST', body: payload })
+}
+
+export async function deleteLot(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`lots/${id}`, { method: 'DELETE' })
 }
 
 export async function addSample(payload) {
