@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Num, Money } from '../lib/format'
+import { Num, Money, arDateFull } from '../lib/format'
 import Icon from './Icon'
 
 /* ── surfaces ─────────────────────────────────────────────── */
@@ -132,6 +132,7 @@ export function SheetHost() {
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const panel = useRef(null)
+  const dateRefs = useRef({})
 
   useEffect(() => {
     showSheet = (next) => {
@@ -196,6 +197,19 @@ export function SheetHost() {
                       return <option key={val} value={val}>{lab}</option>
                     })}
                   </select>
+                ) : f.type === 'date' ? (
+                  <div className="relative">
+                    <input ref={(el) => { dateRefs.current[f.name] = el }} id={`s-${f.name}`} name={f.name} type="date"
+                      value={values[f.name] ?? ''} tabIndex={-1} aria-hidden="true"
+                      onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                      className="pointer-events-none absolute bottom-0 left-0 h-px w-px opacity-0" />
+                    <button type="button"
+                      onClick={() => { const el = dateRefs.current[f.name]; if (el && el.showPicker) el.showPicker(); else if (el) el.click() }}
+                      className={`${field} flex items-center justify-between text-start`}>
+                      <span className={values[f.name] ? '' : 'text-ink-3'}>{values[f.name] ? arDateFull(values[f.name]) : 'اختار التاريخ'}</span>
+                      <Icon name="cal" size={16} className="text-ink-3" />
+                    </button>
+                  </div>
                 ) : (
                   <input id={`s-${f.name}`} name={f.name} value={values[f.name] ?? ''} placeholder={f.placeholder}
                     type={f.type === 'date' ? 'date' : 'text'}
@@ -209,6 +223,11 @@ export function SheetHost() {
                 {errors[f.name] ? <p className="mt-1 text-[11.5px] font-bold text-clay">{errors[f.name]}</p> : null}
               </div>
             ))}
+          </div>
+        ) : null}
+        {spec.liveTotal && spec.liveTotal(values) ? (
+          <div className="mt-3 rounded-xl bg-green-soft px-3.5 py-2.5 text-[13px] font-extrabold text-green">
+            {spec.liveTotal(values)}
           </div>
         ) : null}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

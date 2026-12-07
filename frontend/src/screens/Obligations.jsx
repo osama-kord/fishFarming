@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet } from '../components/ui'
-import { Num, Money, money, arDateFull, daysUntil, Counted, NOUN } from '../lib/format'
+import { Num, Money, money, arDateFull, daysUntil, Counted, NOUN, DateText } from '../lib/format'
 import { bootstrap, addDue } from '../lib/api'
 
 const KIND = { machine: 'موتور', land: 'أرض', license: 'رخصة', loan: 'قسط' }
@@ -66,7 +66,7 @@ export default function Obligations() {
                     <Pill>{KIND[o.kind] || 'استحقاق'}</Pill>
                   </div>
                   <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
-                    <Num>{arDateFull(o.due)}</Num> · تنبيه قبلها <Num>{o.warn}</Num> يوم
+                    <DateText>{arDateFull(o.due)}</DateText> · تنبيه قبلها <Num>{o.warn}</Num> يوم
                   </p>
                 </div>
                 <div className="text-end">

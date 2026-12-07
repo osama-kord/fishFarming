@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet } from '../components/ui'
-import { Num, Money, money, one, arDate, Counted, NOUN, today } from '../lib/format'
+import { Num, Money, money, one, arDate, Counted, NOUN, today, DateText } from '../lib/format'
 import { bootstrap, addFuel } from '../lib/api'
 
 export default function Machines() {
@@ -72,8 +72,8 @@ export default function Machines() {
                 ))}
               </div>
               <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-ink-3">
-                <span>آخر صيانة <Num>{arDate(m.service)}</Num></span>
-                <span className={days < 30 ? 'font-bold text-clay' : ''}>الجاية <Num>{arDate(m.next)}</Num> · فاضل <Num>{days}</Num> يوم</span>
+                <span>آخر صيانة <DateText>{arDate(m.service)}</DateText></span>
+                <span className={days < 30 ? 'font-bold text-clay' : ''}>الجاية <DateText>{arDate(m.next)}</DateText> · فاضل <Num>{days}</Num> يوم</span>
               </div>
             </Card>
           )

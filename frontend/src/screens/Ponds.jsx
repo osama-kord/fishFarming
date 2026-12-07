@@ -4,7 +4,7 @@ import { Card, SectionHead, Pill, EmptyState, showToast, openSheet } from '../co
 import { Num, Money, money, one, Counted, NOUN } from '../lib/format'
 import { bootstrap, addPond } from '../lib/api'
 
-export default function Ponds() {
+export default function Ponds({ onTab }) {
   const [d, setD] = useState(null)
   useEffect(() => { bootstrap().then(setD) }, [])
   if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
@@ -27,7 +27,7 @@ export default function Ponds() {
       <SectionHead title="الأحواض" note={<><Counted n={d.ponds.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan} forms={NOUN.feddan} /></>} />
       <div className="grid gap-2.5 px-5">
         {d.ponds.map((p, i) => (
-          <Card key={p.id} className="p-4">
+          <Card key={p.id} className="p-4" as="button" type="button" onClick={() => onTab(`pond:${p.id}`)}>
             <div className="flex items-center gap-2">
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-green-soft text-green"><Icon name="pond" size={17} /></div>
               <div>

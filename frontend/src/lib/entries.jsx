@@ -43,6 +43,9 @@ const SPECS = {
       credit: v.paid === 'credit' ? 1 : 0, who: v.who, entry_date: v.entry_date,
     }),
     confirm: (v) => `البيع بـ ${Math.round(+v.kg * +v.unit_price).toLocaleString('en-US')} جنيه`,
+    liveTotal: (v) => (+v.kg > 0 && +v.unit_price > 0)
+      ? `${(+v.kg).toLocaleString('en-US')} كجم × ${(+v.unit_price).toLocaleString('en-US')} = ${Math.round(+v.kg * +v.unit_price).toLocaleString('en-US')} جنيه`
+      : '',
   },
   loss: {
     title: 'سجّل كارثة',
@@ -70,14 +73,15 @@ const SPECS = {
   },
 }
 
-export async function openEntrySheet({ kind, cycleId, onSaved }) {
+export async function openEntrySheet({ kind, cycleId, onSaved, initial }) {
   const spec = SPECS[kind]
   if (!spec || !cycleId) { showToast('اختار الدورة الأول', 'error'); return null }
   const res = await openSheet({
     title: spec.title,
     description: 'الأرقام تقديرية مقبولة، تقدر تعدّلها بعدين.',
-    fields: spec.fields(),
+    fields: spec.fields().map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
     submitLabel: 'احفظ',
+    liveTotal: spec.liveTotal,
     onSubmit: async (values) => {
       const payload = { ...spec.build(values), cycle_id: cycleId }
       if (!(payload.amount > 0)) throw Object.assign(new Error('المبلغ لازم يكون أكبر من صفر'), { fieldErrors: { amount: 'اكتب مبلغ أكبر من صفر' } })

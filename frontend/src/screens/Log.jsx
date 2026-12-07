@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState } from '../components/ui'
-import { Num, Money, money, arDate, Counted, NOUN } from '../lib/format'
+import { Num, Money, money, arDate, Counted, NOUN, DateText } from '../lib/format'
 import { bootstrap } from '../lib/api'
 
 const KINDS = [
@@ -48,7 +48,7 @@ export default function Log() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13.5px] font-extrabold">{e.title}</p>
                   <p className="text-[11px] font-semibold text-ink-3">
-                    <Num>{arDate(e.date)}</Num>
+                    <DateText>{arDate(e.date)}</DateText>
                     {e.kg ? <> · <Num>{money(e.kg)}</Num> {unitFor(e)}</> : null}
                     {e.unit_price ? <> × <Num>{money(e.unit_price)}</Num></> : null}
                     {e.credit ? ' · آجل' : ''}

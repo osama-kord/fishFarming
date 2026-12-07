@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, Bar, showToast, openSheet } from '../components/ui'
-import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN } from '../lib/format'
+import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText } from '../lib/format'
 import { bootstrap, activeCycleId } from '../lib/api'
 import { openEntrySheet } from '../lib/entries'
 
@@ -16,7 +16,7 @@ const QUICK = [
 
 export default function Home({ onOpen }) {
   const [d, setD] = useState(null)
-  useEffect(() => { bootstrap().then((x) => { setD(x); const k = new URLSearchParams(location.search).get('sheet'); if (k) openEntrySheet({ kind: k, cycleId: activeCycleId(x) }) }).catch(() => showToast('تعذر تحميل البيانات', 'error')) }, [])
+  useEffect(() => { bootstrap().then((x) => { setD(x); const k = new URLSearchParams(location.search).get('sheet'); if (k) openEntrySheet({ kind: k, cycleId: activeCycleId(x), initial: { kg: new URLSearchParams(location.search).get('kg') || undefined, unit_price: new URLSearchParams(location.search).get('price') || undefined } }) }).catch(() => showToast('تعذر تحميل البيانات', 'error')) }, [])
   if (!d) return <div className="px-5 py-10 text-[13px] font-semibold text-ink-3">بيتحمّل…</div>
 
   const { closed, running, obligations, costBreakdown } = d
@@ -137,7 +137,7 @@ export default function Home({ onOpen }) {
             <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="cal" size={17} /></div>
             <div className="min-w-0">
               <p className="truncate text-[13.5px] font-extrabold">{o.title}</p>
-              <p className="text-[11px] font-semibold text-ink-3">مستحق <Num>{arDate(o.due)}</Num></p>
+              <p className="text-[11px] font-semibold text-ink-3">مستحق <DateText>{arDate(o.due)}</DateText></p>
             </div>
             <div className="ms-auto text-end">
               <div className="text-[14px] font-extrabold"><Money value={o.amount} /></div>

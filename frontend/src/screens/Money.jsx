@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet } from '../components/ui'
-import { Num, Money as MoneyText, money, arDate, DUE_LABEL } from '../lib/format'
+import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText } from '../lib/format'
 import { bootstrap, settleDue } from '../lib/api'
 
 export default function Money() {
@@ -73,7 +73,7 @@ export default function Money() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13.5px] font-extrabold">{r.who}</p>
-                  <p className="text-[11px] font-semibold text-ink-3">مستحق <Num>{arDate(r.due)}</Num> · فاضل <Num>{r.days}</Num> يوم</p>
+                  <p className="text-[11px] font-semibold text-ink-3">مستحق <DateText>{arDate(r.due)}</DateText> · فاضل <Num>{r.days}</Num> يوم</p>
                 </div>
                 <div className="text-end">
                   <div className="text-[14.5px] font-extrabold"><MoneyText value={r.amount} currency="" /></div>

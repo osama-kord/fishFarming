@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast } from '../components/ui'
-import { Num, Money, money, arDate } from '../lib/format'
+import { Num, Money, money, arDate, DateText } from '../lib/format'
 import { bootstrap, activeCycleId } from '../lib/api'
 import { openEntrySheet } from '../lib/entries'
 
@@ -47,7 +47,7 @@ export default function Incidents() {
                   <p className="truncate text-[13.5px] font-extrabold">{i.title}</p>
                   <Pill tone="clay">{i.cause}</Pill>
                 </div>
-                <p className="mt-0.5 text-[11px] font-semibold text-ink-3"><Num>{arDate(i.date)}</Num> · {i.detail}</p>
+                <p className="mt-0.5 text-[11px] font-semibold text-ink-3"><DateText>{arDate(i.date)}</DateText> · {i.detail}</p>
               </div>
               <div className="text-end text-[14px] font-extrabold text-clay"><Money value={i.value} currency="" /></div>
             </Card>

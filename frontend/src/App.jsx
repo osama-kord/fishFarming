@@ -11,6 +11,7 @@ import Obligations from './screens/Obligations'
 import BreakEven from './screens/BreakEven'
 import Reports from './screens/Reports'
 import Partner from './screens/Partner'
+import Pond from './screens/Pond'
 
 const SCREENS = {
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
@@ -20,10 +21,14 @@ const SCREENS = {
 
 export default function App() {
   const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'home')
-  const Screen = SCREENS[tab] || Home
+  const pondMatch = /^pond:(\d+)$/.exec(tab)
+  const Screen = pondMatch ? Pond : (SCREENS[tab] || Home)
+  const baseTab = pondMatch ? 'ponds' : tab
   return (
-    <AppShell tab={tab} onTab={setTab}>
-      <Screen onOpen={() => setTab('close')} />
+    <AppShell tab={baseTab} onTab={setTab}>
+      {pondMatch
+        ? <Pond pondId={Number(pondMatch[1])} onTab={setTab} />
+        : <Screen onOpen={() => setTab('close')} onTab={setTab} />}
     </AppShell>
   )
 }

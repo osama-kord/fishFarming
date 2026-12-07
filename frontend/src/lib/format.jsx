@@ -36,6 +36,11 @@ export function money2(value) {
 
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 
+// A date in Arabic reads day first, so it must not sit inside the LTR number run.
+export function DateText({ children, className = '' }) {
+  return <bdi dir="rtl" className={className}>{children}</bdi>
+}
+
 export function arDate(iso) {
   if (!iso) return ''
   const d = new Date(iso)
