@@ -46,7 +46,7 @@ export default function Suppliers() {
                     </p>
                   </div>
                   <div className="shrink-0 text-end">
-                    <p className="text-[15px] font-extrabold"><MoneyText value={sup.balance} /></p>
+                    <p className="text-[17px] font-extrabold leading-none"><MoneyText value={sup.balance} /></p>
                     <p className="text-[10px] font-bold text-ink-3">{isOpen ? 'اقفل' : 'التفاصيل'}</p>
                   </div>
                 </button>

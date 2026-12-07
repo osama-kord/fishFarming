@@ -81,7 +81,7 @@ export default function Money() {
                   </p>
                 </div>
                 <div className="text-end">
-                  <div className="text-[14.5px] font-extrabold"><MoneyText value={r.amount} currency="" /></div>
+                  <div className="text-[17px] font-extrabold leading-none"><MoneyText value={r.amount} currency="" /></div>
                   {r.due ? <Pill tone={tone[r.status]}>{DUE_LABEL[r.status]}</Pill> : <Pill>من غير ميعاد</Pill>}
                 </div>
               </div>

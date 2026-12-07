@@ -23,15 +23,25 @@ const P = {
   x: 'M6 6l12 12M18 6 6 18',
   check: 'M4 12.5 9 18 20 6',
   truck: 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.6 1.6 0 1 0 0-3.2A1.6 1.6 0 0 0 7 19ZM17 19a1.6 1.6 0 1 0 0-3.2A1.6 1.6 0 0 0 17 19Z',
+  drop: ['M12 3.6s5.4 6.1 5.4 9.9a5.4 5.4 0 1 1-10.8 0c0-3.8 5.4-9.9 5.4-9.9Z', 'M9.7 13.9a2.6 2.6 0 0 0 1.8 2.5'],
+  sun: ['M12 7.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8Z', 'M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4'],
+  motor: ['M4.5 9.5h9.5v6H4.5z', 'M14 11.5h3l2.5-1.8v6.6L17 14.5h-3', 'M8 9.5V6.5h3.5v3', 'M7 15.5v2.5M12 15.5v2.5'],
+  wallet: ['M4 8.5h13.5a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5Z', 'M4 8.5V7a2 2 0 0 1 2-2h8.5', 'M16.5 13.6h1.4'],
+  paper: ['M6.5 3.5h8l3 3v14h-11z', 'M14.5 3.5v3h3', 'M9.5 11.5h5M9.5 15h3.5'],
+  bolt: ['M13 2.5 5.5 13.5h5.2l-.7 8 7.5-11h-5.2l.7-8Z'],
+  drum: ['M8 3.5h6l2 3v14H6v-14l2-3Z', 'M10 3.5v3h3v-3', 'M9 12h5'],
+  pill: ['M8.3 15.7 15.7 8.3a3.4 3.4 0 0 1 4.8 4.8l-7.4 7.4a3.4 3.4 0 0 1-4.8-4.8Z', 'M11 11l4.8 4.8'],
+  clock: ['M12 4.2a7.8 7.8 0 1 0 0 15.6 7.8 7.8 0 0 0 0-15.6Z', 'M12 8.2v4.3l2.9 1.7'],
   handshake: 'M8 12l2.5 2.5a2 2 0 0 0 2.8 0L17 11M4 10l4-4 4 3 4-3 4 4-3 3M4 10l3 3M20 10l-3 3',
 }
 
 export default function Icon({ name, size = 20, className = '', stroke = 1.7 }) {
-  const d = P[name] || P.dot
+  const raw = P[name] || P.dot
+  const paths = Array.isArray(raw) ? raw : [raw]
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <path d={d} />
+      {paths.map((d, i) => <path key={i} d={d} />)}
     </svg>
   )
 }

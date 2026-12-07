@@ -66,9 +66,11 @@ export function Bar({ parts, height = 6 }) {
 
 export function EmptyState({ icon = 'pond', title, line, action, onAction }) {
   return (
-    <div className="mx-5 rounded-2xl border border-dashed border-line bg-surface px-6 py-9 text-center">
-      <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-green-soft text-green">
-        <Icon name={icon} size={22} />
+    <div className="mx-5 rounded-2xl border border-dashed border-line bg-surface px-6 pb-8 pt-7 text-center">
+      <div className="relative mx-auto grid h-[68px] w-[68px] place-items-center">
+        <span className="absolute inset-0 rounded-[22px] bg-green-soft" aria-hidden="true" />
+        <span className="absolute inset-[7px] rounded-[16px] border border-green/20" aria-hidden="true" />
+        <span className="relative text-green"><Icon name={icon} size={32} stroke={1.5} /></span>
       </div>
       <p className="mt-3 text-[15px] font-extrabold">{title}</p>
       {line ? <p className="mt-1 text-[12.5px] font-semibold leading-6 text-ink-3">{line}</p> : null}

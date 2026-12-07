@@ -15,21 +15,21 @@ const TABS = [
 ]
 
 const MORE = [
-  { key: 'water', label: 'مناوبة المية', icon: 'pond' },
+  { key: 'water', label: 'مناوبة المية', icon: 'drop' },
   { key: 'workers', label: 'العمال والغفير', icon: 'user' },
-  { key: 'machines', label: 'الموتيرات والسولار', icon: 'gear' },
+  { key: 'machines', label: 'الموتيرات والسولار', icon: 'motor' },
   { key: 'feed', label: 'مخزن العلف', icon: 'sack' },
   { key: 'incidents', label: 'الكوارث والخساير', icon: 'alert' },
   { key: 'money', label: 'الفلوس — ليه وعليه', icon: 'receipt' },
-  { key: 'cash', label: 'الفلوس في الإيد', icon: 'sack' },
+  { key: 'cash', label: 'الفلوس في الإيد', icon: 'wallet' },
   { key: 'suppliers', label: 'الموردين', icon: 'handshake' },
   { key: 'dues', label: 'اللي عليك', icon: 'cal' },
   { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
   { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
   { key: 'harvest', label: 'الطلعة', icon: 'truck' },
   { key: 'prices', label: 'الحلقة والسعر', icon: 'scale' },
-  { key: 'dryings', label: 'التجفيف والجير', icon: 'pond' },
-  { key: 'papers', label: 'أوراق البيع', icon: 'truck' },
+  { key: 'dryings', label: 'التجفيف والجير', icon: 'sun' },
+  { key: 'papers', label: 'أوراق البيع', icon: 'paper' },
   { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
   { key: 'users', label: 'المستخدمين والحسابات', icon: 'user' },
 ]
