@@ -287,6 +287,49 @@ function ff_migrate(PDO $pdo, string $driver): void {
             name VARCHAR(60) NOT NULL,
             created_at VARCHAR(32) NOT NULL
         )",
+        "CREATE TABLE IF NOT EXISTS grades (
+            id $id,
+            farm_id INT NOT NULL,
+            name VARCHAR(40) NOT NULL,
+            min_g REAL,
+            max_g REAL,
+            sort INT NOT NULL DEFAULT 0,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS harvests (
+            id $id,
+            farm_id INT NOT NULL,
+            pond_id INT NOT NULL,
+            cycle_id INT,
+            harvest_date VARCHAR(10) NOT NULL,
+            note TEXT,
+            user_id INT,
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS harvest_trucks (
+            id $id,
+            harvest_id INT NOT NULL,
+            owner_name VARCHAR(120) NOT NULL,
+            owner_phone VARCHAR(40),
+            kind VARCHAR(12) NOT NULL DEFAULT 'truck',
+            ice INT NOT NULL DEFAULT 0,
+            ice_kg REAL,
+            barrels REAL,
+            boxes_per_barrel REAL,
+            note VARCHAR(200),
+            created_at VARCHAR(32) NOT NULL
+        )",
+        "CREATE TABLE IF NOT EXISTS harvest_lines (
+            id $id,
+            truck_id INT NOT NULL,
+            species VARCHAR(40),
+            grade VARCHAR(40),
+            boxes REAL NOT NULL DEFAULT 0,
+            box_kg REAL,
+            kg REAL,
+            note VARCHAR(160),
+            created_at VARCHAR(32) NOT NULL
+        )",
         "CREATE TABLE IF NOT EXISTS partner_ledger (
             id $id,
             farm_id INT NOT NULL,

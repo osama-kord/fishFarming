@@ -16,6 +16,7 @@ import Users from './screens/Users'
 import Feed from './screens/Feed'
 import Papers from './screens/Papers'
 import Pond from './screens/Pond'
+import Harvest from './screens/Harvest'
 import Login from './screens/Login'
 import { MOCK, onUnauthorized } from './lib/api'
 import { showToast, ToastHost } from './components/ui'
@@ -25,6 +26,7 @@ const SCREENS = {
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
   machines: Machines, workers: Workers, incidents: Incidents, money: Money,
   dues: Obligations, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, feed: Feed, papers: Papers,
+  harvest: Harvest,
 }
 
 export default function App() {

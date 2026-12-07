@@ -490,3 +490,14 @@ export async function deletePhoto(id) {
   if (MOCK) { await wait(); return null }
   return call(`photos/${id}`, { method: 'DELETE' })
 }
+
+// ---- الطلعة: الدرجات اللي بيكتبها هو، واليوم، والعربيات، والسطور ------------------
+export async function addGrade(payload) { return call('grades', { method: 'POST', body: payload }) }
+export async function updateGrade(id, payload) { return call(`grades/${id}`, { method: 'PUT', body: payload }) }
+export async function deleteGrade(id) { return call(`grades/${id}`, { method: 'DELETE' }) }
+export async function addHarvest(payload) { return call('harvests', { method: 'POST', body: payload }) }
+export async function deleteHarvest(id) { return call(`harvests/${id}`, { method: 'DELETE' }) }
+export async function addTruck(payload) { return call('harvest-trucks', { method: 'POST', body: payload }) }
+export async function deleteTruck(id) { return call(`harvest-trucks/${id}`, { method: 'DELETE' }) }
+export async function addHarvestLine(payload) { return call('harvest-lines', { method: 'POST', body: payload }) }
+export async function deleteHarvestLine(id) { return call(`harvest-lines/${id}`, { method: 'DELETE' }) }

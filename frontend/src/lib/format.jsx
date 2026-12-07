@@ -122,6 +122,11 @@ export const NOUN = {
   powerCut: { one: 'قطعة كهربا', two: 'قطعتين كهربا', few: 'قطع كهربا', many: 'قطعة كهربا' },
   settlement: { one: 'تسوية قديمة', two: 'تسويتين قديمة', few: 'تسويات قديمة', many: 'تسوية قديمة' },
   duesAccount: { one: 'حساب مفتوح', two: 'حسابين مفتوحين', few: 'حسابات مفتوحة', many: 'حساب مفتوح' },
+  harvest: { one: 'طلعة', two: 'طلعتين', few: 'طلعات', many: 'طلعة' },
+  truck: { one: 'عربية', two: 'عربيتين', few: 'عربيات', many: 'عربية' },
+  box: { one: 'بوكسة', two: 'بوكستين', few: 'بوكسات', many: 'بوكسة' },
+  barrel: { one: 'برميل', two: 'برميلين', few: 'براميل', many: 'برميل' },
+  grade: { one: 'درجة', two: 'درجتين', few: 'درجات', many: 'درجة' },
 }
 
 // One rule for every due date in the app. Negative days = late, 0-14 = soon, else on time.

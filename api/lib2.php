@@ -49,6 +49,7 @@ function ff_farm_counts(PDO $pdo, int $farmId): array {
         'samples' => $q('SELECT COUNT(*) FROM samples WHERE cycle_id IN (' . $cy . ')', [$farmId]),
         'treatments' => $q('SELECT COUNT(*) FROM treatments WHERE farm_id = ?', [$farmId]),
         'lots' => $q('SELECT COUNT(*) FROM stocking_lots WHERE farm_id = ?', [$farmId]),
+        'harvests' => $q('SELECT COUNT(*) FROM harvests WHERE farm_id = ?', [$farmId]),
         'incidents' => $q('SELECT COUNT(*) FROM incidents WHERE farm_id = ?', [$farmId]),
         'obligations' => $q('SELECT COUNT(*) FROM obligations WHERE farm_id = ?', [$farmId]),
         'waterReadings' => $q('SELECT COUNT(*) FROM water_readings WHERE farm_id = ?', [$farmId]),
@@ -84,6 +85,10 @@ function ff_farm_purge(PDO $pdo, int $farmId): int {
         ['DELETE FROM settlements WHERE cycle_id ' . $cy . ' OR partner_id IN (SELECT id FROM partners WHERE farm_id = ?)', [$farmId, $farmId]],
         ['DELETE FROM machines WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM treatments WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM harvest_lines WHERE truck_id IN (SELECT id FROM harvest_trucks WHERE harvest_id IN (SELECT id FROM harvests WHERE farm_id = ?))', [$farmId]],
+        ['DELETE FROM harvest_trucks WHERE harvest_id IN (SELECT id FROM harvests WHERE farm_id = ?)', [$farmId]],
+        ['DELETE FROM harvests WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM grades WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM stocking_lots WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM incidents WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM receivables WHERE farm_id = ?', [$farmId]],
@@ -632,6 +637,8 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'powerCuts' => ff_power_cuts($pdo, $farmId),
         'treatments' => ff_treatments($pdo, $farmId),
         'stockingLots' => ff_stocking_lots($pdo, $farmId),
+        'grades' => ff_grades($pdo, $farmId),
+        'harvests' => ff_harvests($pdo, $farmId),
         'waterRanges' => ff_water_ranges(),
         'fuelTotals' => [
             'liters' => round(array_sum(array_column($machines, 'liters')), 1),
@@ -738,4 +745,138 @@ function ff_feed(PDO $pdo, int $farmId): array {
     $tot['avgSackPrice'] = $tot['sacksIn'] > 0 ? round($tot['cost'] / $tot['sacksIn'], 2) : null;
     $tot['since'] = $since;
     return ['moves' => $moves, 'types' => $rows, 'totals' => $tot];
+}
+
+// ---- الطلعة: الدرجات، واليوم، والعربيات، وسطور الأنواع والدرجات ---------------------
+// الدرجة مش قايمة ثابتة عندنا: هو اللي بيكتبها، والوزن اختياري، عشان درجة من غير وزن تفضل شغالة
+// وتتعدّ عادي. أول مرة بنحط الأسماء اللي هو قالها بنفسه بالترتيب من الأكبر للأصغر.
+function ff_grade_seed(): array {
+    return ['سوبر', 'نمرة واحد', 'نمرة اتنين', 'شعبي', 'نمرة تلاتة', 'شر'];
+}
+
+function ff_grade_band(?float $min, ?float $max): ?string {
+    if ($min === null || $max === null) return null;
+    $f = function (float $v): string { return number_format($v, 0, '.', ','); };
+    return $f($min) . '–' . $f($max) . ' جم';
+}
+
+function ff_grades(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM grades WHERE farm_id = ? ORDER BY sort ASC, id ASC');
+    $st->execute([$farmId]);
+    $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+    if (!$rows) {
+        foreach (ff_grade_seed() as $i => $name) {
+            $pdo->prepare('INSERT INTO grades (farm_id, name, sort, created_at) VALUES (?,?,?,?)')
+                ->execute([$farmId, $name, $i, ff_now()]);
+        }
+        $st->execute([$farmId]);
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+    }
+    $out = [];
+    foreach ($rows as $g) {
+        $min = $g['min_g'] !== null ? (float)$g['min_g'] : null;
+        $max = $g['max_g'] !== null ? (float)$g['max_g'] : null;
+        $out[] = [
+            'id' => (int)$g['id'],
+            'name' => (string)$g['name'],
+            'minG' => $min,
+            'maxG' => $max,
+            'band' => ff_grade_band($min, $max),
+            'sort' => (int)$g['sort'],
+        ];
+    }
+    return $out;
+}
+
+// يوم الطلعة: العربيات تحته، وكل عربية سطورها بالأنواع والدرجات. كل الأرقام بوكسات وكيلو،
+// والدرجة بتتجمع على اليوم عشان هو يشوف الطلعة كلها من نظرة واحدة.
+function ff_harvests(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT h.*, p.name AS pond_name FROM harvests h LEFT JOIN ponds p ON p.id = h.pond_id WHERE h.farm_id = ? ORDER BY h.harvest_date DESC, h.id DESC');
+    $st->execute([$farmId]);
+    $days = $st->fetchAll(PDO::FETCH_ASSOC);
+    if (!$days) return [];
+    $ids = array_map('intval', array_column($days, 'id'));
+    $ph = implode(',', array_fill(0, count($ids), '?'));
+    $tr = $pdo->prepare("SELECT * FROM harvest_trucks WHERE harvest_id IN ($ph) ORDER BY id ASC");
+    $tr->execute($ids);
+    $trucks = $tr->fetchAll(PDO::FETCH_ASSOC);
+    $linesByTruck = [];
+    if ($trucks) {
+        $tids = array_map('intval', array_column($trucks, 'id'));
+        $ph2 = implode(',', array_fill(0, count($tids), '?'));
+        $li = $pdo->prepare("SELECT * FROM harvest_lines WHERE truck_id IN ($ph2) ORDER BY id ASC");
+        $li->execute($tids);
+        foreach ($li->fetchAll(PDO::FETCH_ASSOC) as $l) {
+            $linesByTruck[(int)$l['truck_id']][] = $l;
+        }
+    }
+    $trucksByDay = [];
+    foreach ($trucks as $t) $trucksByDay[(int)$t['harvest_id']][] = $t;
+    $out = [];
+    foreach ($days as $d) {
+        $hid = (int)$d['id'];
+        $trucksOut = [];
+        $dayBoxes = 0.0;
+        $dayKg = 0.0;
+        $byGrade = [];
+        foreach ($trucksByDay[$hid] ?? [] as $t) {
+            $tid = (int)$t['id'];
+            $tBoxes = 0.0;
+            $tKg = 0.0;
+            $linesOut = [];
+            foreach ($linesByTruck[$tid] ?? [] as $l) {
+                $boxes = (float)$l['boxes'];
+                $kg = $l['kg'] !== null ? (float)$l['kg'] : ($l['box_kg'] !== null ? round($boxes * (float)$l['box_kg'], 1) : 0.0);
+                $g = (string)($l['grade'] ?? '');
+                $tBoxes += $boxes;
+                $tKg += $kg;
+                if ($g !== '') {
+                    if (!isset($byGrade[$g])) $byGrade[$g] = ['boxes' => 0.0, 'kg' => 0.0];
+                    $byGrade[$g]['boxes'] += $boxes;
+                    $byGrade[$g]['kg'] += $kg;
+                }
+                $linesOut[] = [
+                    'id' => (int)$l['id'],
+                    'species' => (string)($l['species'] ?? ''),
+                    'grade' => $g,
+                    'boxes' => $boxes,
+                    'boxKg' => $l['box_kg'] !== null ? (float)$l['box_kg'] : null,
+                    'kg' => round($kg, 1),
+                    'note' => (string)($l['note'] ?? ''),
+                ];
+            }
+            $trucksOut[] = [
+                'id' => $tid,
+                'owner' => (string)$t['owner_name'],
+                'phone' => (string)($t['owner_phone'] ?? ''),
+                'kind' => (string)$t['kind'],
+                'ice' => (int)$t['ice'] === 1,
+                'iceKg' => $t['ice_kg'] !== null ? (float)$t['ice_kg'] : null,
+                'barrels' => $t['barrels'] !== null ? (float)$t['barrels'] : null,
+                'boxesPerBarrel' => $t['boxes_per_barrel'] !== null ? (float)$t['boxes_per_barrel'] : null,
+                'boxes' => $tBoxes,
+                'kg' => round($tKg, 1),
+                'note' => (string)($t['note'] ?? ''),
+                'lines' => $linesOut,
+            ];
+            $dayBoxes += $tBoxes;
+            $dayKg += $tKg;
+        }
+        $gradesOut = [];
+        foreach ($byGrade as $name => $v) {
+            $gradesOut[] = ['grade' => $name, 'boxes' => $v['boxes'], 'kg' => round($v['kg'], 1)];
+        }
+        $out[] = [
+            'id' => $hid,
+            'date' => (string)$d['harvest_date'],
+            'pondId' => (int)$d['pond_id'],
+            'pond' => (string)($d['pond_name'] ?? ''),
+            'note' => (string)($d['note'] ?? ''),
+            'boxes' => $dayBoxes,
+            'kg' => round($dayKg, 1),
+            'byGrade' => $gradesOut,
+            'trucks' => $trucksOut,
+        ];
+    }
+    return $out;
 }

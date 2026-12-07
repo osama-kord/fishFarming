@@ -1,0 +1,405 @@
+import { useState } from 'react'
+import Icon from '../components/Icon'
+import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState, EmptyState } from '../components/ui'
+import { Num, Counted, NOUN, arDate, arDateFull, today } from '../lib/format'
+import {
+  bootstrap, addGrade, updateGrade, deleteGrade,
+  addHarvest, deleteHarvest, addTruck, deleteTruck, addHarvestLine, deleteHarvestLine,
+} from '../lib/api'
+import { useData } from '../lib/useData'
+
+const num = (n) => Number(n || 0).toLocaleString('en-US')
+const plain = (n) => {
+  const v = Number(n || 0)
+  return Number.isInteger(v) ? num(v) : v.toLocaleString('en-US', { maximumFractionDigits: 1 })
+}
+const kgText = (n) => `${plain(n)} كجم`
+
+// الواتس والرسايل: التطبيق بيفتح رسالة جاهزة وهو بيبعتها بنفسه. مفيش بعت من عندنا.
+function phoneDigits(phone) {
+  return String(phone || '').replace(/[^\d]/g, '')
+}
+function waLink(phone, text) {
+  const d = phoneDigits(phone)
+  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`
+}
+function smsLink(phone, text) {
+  return `sms:${String(phone || '').replace(/\s/g, '')}&body=${encodeURIComponent(text)}`
+}
+
+function truckMessage(t, day) {
+  const what = t.kind === 'barrel'
+    ? `${plain(t.barrels)} برميل (${plain(t.boxes)} بوكسة)`
+    : 'تلاجة'
+  const lines = (t.lines || []).map((l) => `${l.grade}${l.species ? ` ${l.species}` : ''}: ${plain(l.boxes)} بوكسة`)
+  return `أهلاً ${t.owner}، طلعة ${arDate(day.date)} في ${day.pond} — ${what}، ${plain(t.boxes)} بوكسة${lines.length ? ` (${lines.join('، ')})` : ''}.`
+}
+
+// الطلعة: يوم الحصاد. العربيات اللي جت، وكل عربية شالت إيه بالدرجة والبوكسة.
+// الفلوس مش هنا عن قصد: لحد ما يقول صاحب العربية بيدفع إمتى، الطلعة بتتسجل بوكسات وكيلو بس.
+export default function Harvest() {
+  const { d, error, reload, setD } = useData()
+  const [open, setOpen] = useState(null)
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
+
+  const days = d.harvests || []
+  const grades = d.grades || []
+  const ponds = d.ponds || []
+  const types = (d.fishTypes || []).map((t) => (typeof t === 'string' ? t : t.name)).filter(Boolean)
+  const refresh = async () => { const fresh = await bootstrap(); setD(fresh) }
+
+  // أسبوعه: آخر 7 يوم، والدرجات متجمعة زي ما هي في اليوم
+  const weekFrom = (() => {
+    const x = new Date(`${today()}T00:00:00`)
+    x.setDate(x.getDate() - 6)
+    return x.toISOString().slice(0, 10)
+  })()
+  const week = days.filter((h) => h.date >= weekFrom)
+  const weekByGrade = {}
+  for (const h of week) for (const g of h.byGrade || []) {
+    weekByGrade[g.grade] = (weekByGrade[g.grade] || 0) + Number(g.boxes || 0)
+  }
+  const weekBoxes = week.reduce((s, h) => s + Number(h.boxes || 0), 0)
+  const weekKg = week.reduce((s, h) => s + Number(h.kg || 0), 0)
+
+  // سجل كل صاحب عربية: جت إمتى، وشالت إيه، ورجعت ولا لأ
+  const owners = {}
+  for (const h of days) for (const t of h.trucks || []) {
+    const key = `${t.owner}·${phoneDigits(t.phone)}`
+    if (!owners[key]) owners[key] = { owner: t.owner, phone: t.phone, visits: 0, boxes: 0, kg: 0, last: '', kinds: {} }
+    const o = owners[key]
+    o.visits += 1
+    o.boxes += Number(t.boxes || 0)
+    o.kg += Number(t.kg || 0)
+    if (h.date > o.last) o.last = h.date
+    o.kinds[t.kind] = (o.kinds[t.kind] || 0) + 1
+  }
+  const ownerList = Object.values(owners).sort((a, b) => (a.last < b.last ? 1 : -1))
+
+  const newDay = async () => {
+    if (!ponds.length) { showToast('مفيش حوض مسجّل', 'error'); return }
+    const r = await openSheet({
+      title: 'طلعة جديدة',
+      description: 'يوم الحصاد. بعد كده بتضيف العربيات اللي جت، وكل عربية شالت إيه.',
+      fields: [
+        { name: 'pond_id', label: 'الحوض', type: 'select', options: ponds.map((p) => ({ value: String(p.id), label: p.name })), defaultValue: String(ponds[0].id) },
+        { name: 'harvest_date', label: 'تاريخ الطلعة', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+        { name: 'note', label: 'ملاحظة (اختياري)', placeholder: 'طلعة أولى من الحوض' },
+      ],
+      submitLabel: 'ابدأ الطلعة',
+      onSubmit: async (v) => { await addHarvest({ pond_id: +v.pond_id, harvest_date: v.harvest_date, note: v.note || null }); return v },
+    })
+    if (r) { showToast('الطلعة اتفتحت'); await refresh() }
+  }
+
+  const removeDay = async (h) => {
+    const trucks = (h.trucks || []).length
+    if (!(await askConfirm(`هتمسح طلعة ${arDate(h.date)}${trucks ? ` و${trucks} عربية تحتها` : ''}.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deleteHarvest(h.id); showToast('الطلعة اتمسحت'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  const newTruck = async (h) => {
+    const r = await openSheet({
+      title: `عربية في طلعة ${arDate(h.date)}`,
+      fields: [
+        { name: 'owner_name', label: 'اسم صاحب العربية', required: true, placeholder: 'مثال: عم رجب' },
+        { name: 'owner_phone', label: 'رقمه (اختياري)', ltr: true, placeholder: '01xxxxxxxxx' },
+        { name: 'kind', label: 'نوع العربية', type: 'select', options: [{ value: 'truck', label: 'تلاجة' }, { value: 'barrel', label: 'براميل' }], defaultValue: 'truck' },
+        { name: 'ice', label: 'فيها تلج؟', type: 'select', options: [{ value: '1', label: 'فيه تلج' }, { value: '0', label: 'مفيش تلج' }], defaultValue: '1' },
+        { name: 'ice_kg', label: 'التلج (كجم، اختياري)', type: 'number', showIf: (v) => String(v.ice) === '1' },
+        { name: 'barrels', label: 'عدد البراميل', type: 'number', showIf: (v) => v.kind === 'barrel', hint: 'البرميل بياخد حوالي 3 بوكسات' },
+        { name: 'boxes_per_barrel', label: 'بوكسات البرميل', type: 'number', defaultValue: '3', showIf: (v) => v.kind === 'barrel', hint: 'غيّرها لو البرميل عندك غير كده' },
+        { name: 'note', label: 'ملاحظة (اختياري)' },
+      ],
+      submitLabel: 'ضيف العربية',
+      onSubmit: async (v) => {
+        await addTruck({
+          harvest_id: h.id,
+          owner_name: v.owner_name,
+          owner_phone: v.owner_phone || null,
+          kind: v.kind,
+          ice: String(v.ice) === '1',
+          ice_kg: v.ice_kg || null,
+          barrels: v.kind === 'barrel' ? v.barrels : null,
+          boxes_per_barrel: v.kind === 'barrel' ? v.boxes_per_barrel : null,
+          note: v.note || null,
+        })
+        return v
+      },
+    })
+    if (r) { showToast('العربية اتضافت'); await refresh() }
+  }
+
+  const removeTruck = async (t) => {
+    if (!(await askConfirm(`هتمسح عربية ${t.owner} وكل سطورها.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deleteTruck(t.id); showToast('العربية اتمسحت'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  const newLine = async (t) => {
+    if (!grades.length) { showToast('ضيف درجة الأول', 'error'); return }
+    const r = await openSheet({
+      title: `سطر في عربية ${t.owner}`,
+      description: 'كل نوع ودرجة لوحده: عدد البوكسات، ووزن البوكسة.',
+      fields: [
+        { name: 'grade', label: 'الدرجة', type: 'select', options: grades.map((g) => ({ value: g.name, label: g.band ? `${g.name} · ${g.band}` : g.name })), defaultValue: grades[0].name },
+        { name: 'species', label: 'النوع', type: 'select', options: [{ value: '', label: 'من غير نوع' }, ...types.map((t2) => ({ value: t2, label: t2 }))], defaultValue: '' },
+        { name: 'boxes', label: 'عدد البوكسات', type: 'number', required: true },
+        { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'number', defaultValue: '25', hint: '25 كجم هي البوكسة اللي بتتوزن على العربية' },
+        { name: 'kg', label: 'الوزن لو اتوزن لوحده (كجم)', type: 'number', hint: 'سيبها فاضية والوزن هيطلع من البوكسات × وزن البوكسة' },
+      ],
+      liveTotal: (v) => {
+        if (v.kg) return `الوزن: ${kgText(v.kg)}`
+        const b = Number(v.boxes || 0) * Number(v.box_kg || 0)
+        return b > 0 ? `الوزن: ${kgText(b)}` : null
+      },
+      submitLabel: 'احفظ السطر',
+      onSubmit: async (v) => {
+        await addHarvestLine({ truck_id: t.id, grade: v.grade, species: v.species || null, boxes: v.boxes, box_kg: v.box_kg || null, kg: v.kg || null })
+        return v
+      },
+    })
+    if (r) { showToast('السطر اتضاف'); await refresh() }
+  }
+
+  const removeLine = async (l) => {
+    if (!(await askConfirm(`هتمسح سطر ${l.grade} بعدد ${plain(l.boxes)} بوكسة.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deleteHarvestLine(l.id); showToast('السطر اتمسح'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  const newGrade = async () => {
+    const r = await openSheet({
+      title: 'ضيف درجة',
+      description: 'الدرجات بتاعتك انت: سمّيها زي ما بتسميها في السوق، والوزن اختياري.',
+      fields: [
+        { name: 'name', label: 'اسم الدرجة', required: true, placeholder: 'مثال: سوبر' },
+        { name: 'min_g', label: 'أصغر وزن (جم)', type: 'number' },
+        { name: 'max_g', label: 'أكبر وزن (جم)', type: 'number' },
+      ],
+      submitLabel: 'ضيف',
+      onSubmit: async (v) => { await addGrade({ name: v.name, min_g: v.min_g || null, max_g: v.max_g || null }); return v },
+    })
+    if (r) { showToast('الدرجة اتضافت'); await refresh() }
+  }
+
+  const editGrade = async (g) => {
+    const r = await openSheet({
+      title: `عدّل ${g.name}`,
+      fields: [
+        { name: 'name', label: 'اسم الدرجة', required: true, defaultValue: g.name },
+        { name: 'min_g', label: 'أصغر وزن (جم)', type: 'number', defaultValue: g.minG === null ? '' : String(g.minG) },
+        { name: 'max_g', label: 'أكبر وزن (جم)', type: 'number', defaultValue: g.maxG === null ? '' : String(g.maxG) },
+      ],
+      submitLabel: 'احفظ',
+      onSubmit: async (v) => { await updateGrade(g.id, { name: v.name, min_g: v.min_g || null, max_g: v.max_g || null }); return v },
+    })
+    if (r) { showToast('اتحفظت الدرجة'); await refresh() }
+  }
+
+  const removeGrade = async (g) => {
+    if (!(await askConfirm(`هتمسح درجة ${g.name} من القايمة. السطور اللي اتسجلت بيها مش هتتمسح.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deleteGrade(g.id); showToast('الدرجة اتمسحت'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  return (
+    <div className="pb-6">
+      <SectionHead title="الطلعة" note={<Counted n={days.length} forms={NOUN.harvest} />} action="طلعة جديدة" onAction={newDay} />
+
+      {!days.length ? (
+        <div className="px-5">
+          <EmptyState
+            icon="truck"
+            title="مفيش طلعة مسجّلة"
+            line="الطلعة هي يوم الحصاد: العربيات اللي جت، وكل عربية شالت إيه بالدرجة والبوكسة."
+            action="سجّل طلعة"
+            onAction={newDay}
+          />
+        </div>
+      ) : null}
+
+      {days.length ? (
+        <div className="px-5">
+          <Card className="p-3.5">
+            <div className="flex items-baseline justify-between">
+              <p className="text-[12px] font-extrabold text-ink-2">الأسبوع ده</p>
+              <p className="text-[11px] font-semibold text-ink-3">آخر 7 يوم</p>
+            </div>
+            {weekBoxes > 0 ? (
+              <>
+                <p className="mt-1 text-[15px] font-extrabold">
+                  <Num>{plain(weekBoxes)}</Num> <span className="text-[0.75em] font-semibold opacity-70">بوكسة</span>
+                  <span className="mx-1.5 text-ink-3">·</span>
+                  <Num>{plain(weekKg)}</Num> <span className="text-[0.75em] font-semibold opacity-70">كجم</span>
+                </p>
+                <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
+                  {Object.entries(weekByGrade).map(([g, b]) => (
+                    <div key={g} className="flex items-center justify-between text-[12px] font-semibold">
+                      <span>{g}</span>
+                      <span><Num>{plain(b)}</Num> بوكسة</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="mt-1 text-[12px] font-semibold text-ink-3">مفيش بوكسات في آخر 7 يوم</p>
+            )}
+          </Card>
+        </div>
+      ) : null}
+
+      <div className="mt-3 grid gap-2.5 px-5">
+        {days.map((h) => {
+          const isOpen = open === h.id
+          return (
+            <Card key={h.id} className="p-3.5">
+              <button type="button" onClick={() => setOpen(isOpen ? null : h.id)} className="flex w-full items-start justify-between gap-2 text-start">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-extrabold">
+                    <Num>{arDate(h.date)}</Num> · {h.pond}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                    {h.trucks.length ? <Counted n={h.trucks.length} forms={NOUN.truck} /> : 'مفيش عربيات'}
+                    {' · '}
+                    <Num>{plain(h.boxes)}</Num> بوكسة
+                    {' · '}
+                    <Num>{plain(h.kg)}</Num> كجم
+                  </p>
+                </div>
+                <span className="shrink-0 text-[11px] font-bold text-clay">{isOpen ? 'اقفل' : 'افتح'}</span>
+              </button>
+
+              {h.byGrade.length ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {h.byGrade.map((g) => (
+                    <Pill key={g.grade}>{g.grade} · {plain(g.boxes)} بوكسة</Pill>
+                  ))}
+                </div>
+              ) : null}
+
+              {isOpen ? (
+                <div className="mt-2.5 grid gap-2 border-t border-line-2 pt-2.5">
+                  {h.trucks.map((t) => (
+                    <div key={t.id} className="rounded-xl border border-line-2 px-2.5 py-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[12.5px] font-extrabold">
+                            {t.owner}
+                            {t.kind === 'barrel' ? ' · براميل' : ' · تلاجة'}
+                          </p>
+                          <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                            {t.kind === 'barrel'
+                              ? `${plain(t.barrels)} برميل × ${plain(t.boxesPerBarrel)} بوكسة = ${plain(t.boxes)} بوكسة`
+                              : t.ice ? 'فيه تلج' : 'مفيش تلج'}
+                            {t.ice && t.iceKg ? ` · ${plain(t.iceKg)} كجم تلج` : ''}
+                            {' · '}
+                            <Num>{plain(t.kg)}</Num> كجم
+                          </p>
+                        </div>
+                        {t.phone ? (
+                          <a href={`tel:${t.phone}`} className="shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold text-ink-2">
+                            اتصل
+                          </a>
+                        ) : null}
+                      </div>
+
+                      {t.lines.length ? (
+                        <div className="mt-1.5 grid gap-1">
+                          {t.lines.map((l) => (
+                            <div key={l.id} className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                              <span className="min-w-0">
+                                {l.grade}{l.species ? ` · ${l.species}` : ''}
+                              </span>
+                              <span className="shrink-0">
+                                <Num>{plain(l.boxes)}</Num> بوكسة · <Num>{plain(l.kg)}</Num> كجم
+                                <button type="button" onClick={() => removeLine(l)} className="ms-2 text-clay" aria-label="امسح السطر">×</button>
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-1.5 text-[10.5px] font-semibold text-ink-3">مفيش سطور لسه</p>
+                      )}
+
+                      <div className="mt-2 flex items-center gap-2">
+                        <button type="button" onClick={() => newLine(t)} className="min-h-9 flex-1 rounded-xl bg-deep text-[11.5px] font-extrabold text-white">
+                          ضيف سطر
+                        </button>
+                        {t.phone ? (
+                          <a
+                            href={waLink(t.phone, truckMessage(t, h))}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-2 leading-9"
+                          >
+                            كلّمه
+                          </a>
+                        ) : null}
+                        <button type="button" onClick={() => removeTruck(t)} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-clay">
+                          امسح
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => newTruck(h)} className="min-h-10 flex-1 rounded-xl bg-deep text-[12px] font-extrabold text-white">
+                      ضيف عربية
+                    </button>
+                    <button type="button" onClick={() => removeDay(h)} className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">
+                      امسح الطلعة
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </Card>
+          )
+        })}
+      </div>
+
+      {ownerList.length ? (
+        <>
+          <SectionHead title="اللي بيجيبوا" note={<Counted n={ownerList.length} forms={NOUN.truck} />} />
+          <div className="grid gap-2 px-5">
+            {ownerList.map((o) => (
+              <Card key={`${o.owner}·${o.phone}`} className="p-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-[12.5px] font-extrabold">{o.owner}</p>
+                  <p className="text-[11px] font-semibold text-ink-3">آخر مرة {arDate(o.last)}</p>
+                </div>
+                <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                  <Counted n={o.visits} forms={NOUN.truck} />
+                  {' · '}
+                  <Num>{plain(o.boxes)}</Num> بوكسة · <Num>{plain(o.kg)}</Num> كجم
+                </p>
+              </Card>
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      <SectionHead title="الدرجات" note={grades.length ? <Counted n={grades.length} forms={NOUN.grade} /> : 'مفيش درجات'} action="ضيف درجة" onAction={newGrade} />
+      <div className="px-5">
+        <Card className="p-3">
+          {grades.length ? (
+            <div className="grid gap-1.5">
+              {grades.map((g) => (
+                <div key={g.id} className="flex items-center justify-between gap-2 rounded-xl bg-paper-2 px-2.5 py-2">
+                  <button type="button" onClick={() => editGrade(g)} className="min-w-0 text-start">
+                    <p className="text-[12px] font-extrabold">{g.name}</p>
+                    <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">{g.band || 'من غير وزن محدد'}</p>
+                  </button>
+                  <button type="button" onClick={() => removeGrade(g)} className="shrink-0 text-[11px] font-bold text-clay">
+                    امسح
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+              الدرجات اللي بتتعبى بيها من الأكبر للأصغر، والوزن لو عارفه.
+            </p>
+          )}
+        </Card>
+      </div>
+    </div>
+  )
+}

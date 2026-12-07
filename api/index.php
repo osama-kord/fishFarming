@@ -1131,6 +1131,165 @@ if ($r === 'reports') {
     ff_fail('تقرير غير معروف', 404);
 }
 
+// ---- الطلعة: الدرجات اللي بيكتبها هو -----------------------------------------
+// الدرجة مش قايمة عندنا: هو بيضيفها ويغيّر وزنها ويمسحها، زي أنواع السمك بالظبط.
+if ($r === 'grades' && !$id && $method === 'GET') {
+    ff_require_user();
+    ff_json(['grades' => ff_grades($pdo, ff_farm_id($pdo))]);
+}
+
+if ($r === 'grades' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $name = trim((string)($b['name'] ?? ''));
+    if ($name === '') ff_fail('اسم الدرجة مطلوب');
+    $min = (isset($b['min_g']) && $b['min_g'] !== '' && $b['min_g'] !== null) ? (float)$b['min_g'] : null;
+    $max = (isset($b['max_g']) && $b['max_g'] !== '' && $b['max_g'] !== null) ? (float)$b['max_g'] : null;
+    if ($min !== null && $max !== null && $max <= $min) ff_fail('أكبر وزن لازم يكون أكبر من أصغر وزن');
+    $chk = $pdo->prepare('SELECT COUNT(*) FROM grades WHERE farm_id = ? AND name = ?');
+    $chk->execute([$farmId, $name]);
+    if ((int)$chk->fetchColumn() > 0) ff_fail('الدرجة دي موجودة بالفعل');
+    $nx = $pdo->prepare('SELECT COALESCE(MAX(sort), -1) + 1 FROM grades WHERE farm_id = ?');
+    $nx->execute([$farmId]);
+    $pdo->prepare('INSERT INTO grades (farm_id, name, min_g, max_g, sort, created_at) VALUES (?,?,?,?,?,?)')
+        ->execute([$farmId, $name, $min, $max, (int)$nx->fetchColumn(), ff_now()]);
+    ff_json(['grades' => ff_grades($pdo, $farmId)], 201);
+}
+
+if ($r === 'grades' && $id && ($method === 'PUT' || $method === 'DELETE')) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM grades WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $g = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$g) ff_fail('الدرجة مش موجودة', 404);
+    if ($method === 'DELETE') {
+        $pdo->prepare('DELETE FROM grades WHERE id = ?')->execute([$id]);
+        ff_json(['grades' => ff_grades($pdo, $farmId)]);
+    }
+    $b = ff_body();
+    $name = array_key_exists('name', $b) ? trim((string)$b['name']) : (string)$g['name'];
+    if ($name === '') ff_fail('اسم الدرجة مطلوب');
+    $min = array_key_exists('min_g', $b)
+        ? (($b['min_g'] === '' || $b['min_g'] === null) ? null : (float)$b['min_g'])
+        : ($g['min_g'] !== null ? (float)$g['min_g'] : null);
+    $max = array_key_exists('max_g', $b)
+        ? (($b['max_g'] === '' || $b['max_g'] === null) ? null : (float)$b['max_g'])
+        : ($g['max_g'] !== null ? (float)$g['max_g'] : null);
+    if ($min !== null && $max !== null && $max <= $min) ff_fail('أكبر وزن لازم يكون أكبر من أصغر وزن');
+    $pdo->prepare('UPDATE grades SET name = ?, min_g = ?, max_g = ? WHERE id = ?')->execute([$name, $min, $max, $id]);
+    ff_json(['grades' => ff_grades($pdo, $farmId)]);
+}
+
+// ---- الطلعة: اليوم والعربيات والسطور -------------------------------------------
+// الفلوس مش هنا: الطلعة بتتسجل بوكسات وكيلو بس لحد ما يقول صاحب العربية بيدفع إمتى.
+if ($r === 'harvests' && !$id && $method === 'GET') {
+    ff_require_user();
+    ff_json(['harvests' => ff_harvests($pdo, ff_farm_id($pdo))]);
+}
+
+if ($r === 'harvests' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $pondId = (int)($b['pond_id'] ?? 0);
+    $st = $pdo->prepare('SELECT * FROM ponds WHERE id = ? AND farm_id = ?');
+    $st->execute([$pondId, $farmId]);
+    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('الحوض مش موجود', 404);
+    $date = trim((string)($b['harvest_date'] ?? ''));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = substr(ff_now(), 0, 10);
+    $cy = $pdo->prepare('SELECT * FROM cycles WHERE pond_id = ? ORDER BY id DESC LIMIT 1');
+    $cy->execute([$pondId]);
+    $cycle = $cy->fetch(PDO::FETCH_ASSOC);
+    $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
+    $pdo->prepare('INSERT INTO harvests (farm_id, pond_id, cycle_id, harvest_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?)')
+        ->execute([$farmId, $pondId, $cycle ? (int)$cycle['id'] : null, $date, $note, ff_uid(), ff_now()]);
+    ff_json(['harvests' => ff_harvests($pdo, $farmId)], 201);
+}
+
+if ($r === 'harvests' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id FROM harvests WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('الطلعة مش موجودة', 404);
+    $pdo->prepare('DELETE FROM harvest_lines WHERE truck_id IN (SELECT id FROM harvest_trucks WHERE harvest_id = ?)')->execute([$id]);
+    $pdo->prepare('DELETE FROM harvest_trucks WHERE harvest_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE FROM harvests WHERE id = ?')->execute([$id]);
+    ff_json(['harvests' => ff_harvests($pdo, $farmId)]);
+}
+
+if ($r === 'harvest-trucks' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $hid = (int)($b['harvest_id'] ?? 0);
+    $st = $pdo->prepare('SELECT id FROM harvests WHERE id = ? AND farm_id = ?');
+    $st->execute([$hid, $farmId]);
+    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('الطلعة مش موجودة', 404);
+    $owner = trim((string)($b['owner_name'] ?? ''));
+    if ($owner === '') ff_fail('اسم صاحب العربية مطلوب');
+    $phone = isset($b['owner_phone']) ? trim((string)$b['owner_phone']) : '';
+    $kind = (($b['kind'] ?? 'truck') === 'barrel') ? 'barrel' : 'truck';
+    $ice = !empty($b['ice']) ? 1 : 0;
+    $iceKg = (isset($b['ice_kg']) && $b['ice_kg'] !== '' && $b['ice_kg'] !== null) ? (float)$b['ice_kg'] : null;
+    $barrels = null;
+    $perBarrel = null;
+    if ($kind === 'barrel') {
+        $barrels = (isset($b['barrels']) && $b['barrels'] !== '' && $b['barrels'] !== null) ? (float)$b['barrels'] : null;
+        $perBarrel = (isset($b['boxes_per_barrel']) && $b['boxes_per_barrel'] !== '' && $b['boxes_per_barrel'] !== null) ? (float)$b['boxes_per_barrel'] : 3.0;
+        if ($perBarrel !== null && $perBarrel <= 0) $perBarrel = 3.0;
+    }
+    $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
+    $pdo->prepare('INSERT INTO harvest_trucks (harvest_id, owner_name, owner_phone, kind, ice, ice_kg, barrels, boxes_per_barrel, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$hid, $owner, $phone !== '' ? $phone : null, $kind, $ice, $iceKg, $barrels, $perBarrel, $note, ff_now()]);
+    ff_json(['harvests' => ff_harvests($pdo, $farmId)], 201);
+}
+
+if ($r === 'harvest-trucks' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT t.id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('العربية مش موجودة', 404);
+    $pdo->prepare('DELETE FROM harvest_lines WHERE truck_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE FROM harvest_trucks WHERE id = ?')->execute([$id]);
+    ff_json(['harvests' => ff_harvests($pdo, $farmId)]);
+}
+
+if ($r === 'harvest-lines' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $tid = (int)($b['truck_id'] ?? 0);
+    $st = $pdo->prepare('SELECT t.id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
+    $st->execute([$tid, $farmId]);
+    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('العربية مش موجودة', 404);
+    $species = isset($b['species']) ? trim((string)$b['species']) : '';
+    $grade = isset($b['grade']) ? trim((string)$b['grade']) : '';
+    if ($grade === '') ff_fail('الدرجة مطلوبة');
+    $boxes = (isset($b['boxes']) && $b['boxes'] !== '' && $b['boxes'] !== null) ? (float)$b['boxes'] : 0.0;
+    $boxKg = (isset($b['box_kg']) && $b['box_kg'] !== '' && $b['box_kg'] !== null) ? (float)$b['box_kg'] : null;
+    $kgIn = (isset($b['kg']) && $b['kg'] !== '' && $b['kg'] !== null) ? (float)$b['kg'] : null;
+    if ($boxes <= 0 && ($kgIn === null || $kgIn <= 0)) ff_fail('عدد البوكسات أو الوزن مطلوب');
+    $kg = $kgIn !== null ? round($kgIn, 1) : ($boxKg !== null ? round($boxes * $boxKg, 1) : null);
+    $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
+    $pdo->prepare('INSERT INTO harvest_lines (truck_id, species, grade, boxes, box_kg, kg, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$tid, $species !== '' ? $species : null, $grade, $boxes, $boxKg, $kg, $note, ff_now()]);
+    ff_json(['harvests' => ff_harvests($pdo, $farmId)], 201);
+}
+
+if ($r === 'harvest-lines' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT l.id FROM harvest_lines l JOIN harvest_trucks t ON t.id = l.truck_id JOIN harvests h ON h.id = t.harvest_id WHERE l.id = ? AND h.farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('السطر مش موجود', 404);
+    $pdo->prepare('DELETE FROM harvest_lines WHERE id = ?')->execute([$id]);
+    ff_json(['harvests' => ff_harvests($pdo, $farmId)]);
+}
+
 // مسار مش موجود، أو مسار موجود بنوع تاني: اللي مش داخل بياخد 401 مش 404.
 // 404 على مسار حقيقي بيدّي اللي معندوش حساب خريطة التطبيق، وده تسريب صغير بس تسريب.
 if (!ff_current_user()) ff_fail('unauthorized', 401);
