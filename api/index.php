@@ -991,7 +991,8 @@ if ($r === 'services' && $method === 'POST') {
 }
 
 // ---- incidents ----------------------------------------------------------------
-if ($r === 'incidents') {
+// !$id مهم: مسار التعيين تحت، ولو الشرط ده خد الـ id الأول بيبلع POST /api/incidents/{id}
+if ($r === 'incidents' && !$id) {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
     if ($method === 'POST') {
