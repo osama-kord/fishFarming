@@ -944,6 +944,12 @@ if ($r === 'receivables' || $r === 'payables') {
         $pdo->prepare("INSERT INTO $table (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at) VALUES (?,?,?,?,?,?,?,?)")
             ->execute([$farmId, $b['who'], $amount, 0, $b['due_date'] ?? null,
                 !empty($b['cycle_id']) ? (int)$b['cycle_id'] : null, $b['note'] ?? null, ff_now()]);
+    } elseif ($method === 'DELETE' && $id !== null) {
+        // حساب اتسجل بالغلط لازم يتشال، وإلا بيفضل في قايمة الفلوس بصفّر ويكدب على اللي بيقراها
+        $st = $pdo->prepare("SELECT id FROM $table WHERE id = ? AND farm_id = ?");
+        $st->execute([$id, $farmId]);
+        if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('الحساب مش موجود', 404);
+        $pdo->prepare("DELETE FROM $table WHERE id = ?")->execute([$id]);
     } elseif ($method === 'POST' && $id !== null) {
         $b = ff_body();
         $st = $pdo->prepare("SELECT * FROM $table WHERE id = ?");
