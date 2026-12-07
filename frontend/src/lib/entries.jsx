@@ -232,7 +232,9 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
     onSubmit: async (values) => {
       const payload = { ...spec.build(values), cycle_id: cycleId }
       // السجل الحر ممكن يكون حكاية من غير فلوس، وغيره لازم يكون فيه مبلغ
+      // يوم العلف كمية بس: فلوسه بتتسجل على النقلة، فما ينفعش نطلب مبلغ في شيت العلف
       const moneyFree = payload.kind === 'custom' || payload.kind === 'death'
+        || (payload.kind === 'feed' && Number(payload.kg) > 0)
       if (!moneyFree && !(payload.amount > 0)) throw Object.assign(new Error('المبلغ لازم يكون أكبر من صفر'), { fieldErrors: { amount: 'اكتب مبلغ أكبر من صفر' } })
       if (payload.kind === 'sale' && values.new_type && values.new_type.trim()) {
         try { await addFishType(values.new_type.trim()) } catch { /* النوع هيتسجل مع البيعة على أي حال */ }

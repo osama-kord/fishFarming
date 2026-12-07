@@ -197,7 +197,9 @@ export function SheetHost() {
       }
       setSpec(null); spec.resolve(out ?? true)
     } catch (err) {
-      if (err && err.fieldErrors) setErrors(err.fieldErrors)
+      const known = new Set((spec.fields || []).map((f) => f.name))
+      const onScreen = err && err.fieldErrors && Object.keys(err.fieldErrors).some((k) => known.has(k))
+      if (onScreen) setErrors(err.fieldErrors)
       else showToast(err?.message || 'حصلت مشكلة', 'error')
     }
     setBusy(false)
