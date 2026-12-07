@@ -262,6 +262,52 @@ function ff_fish_types(PDO $pdo, int $farmId): array {
     return $st->fetchAll(PDO::FETCH_COLUMN) ?: $defaults;
 }
 
+// قراءات المية: الأكسجين والحرارة والقلوية والأمونيا، وتغيير المية وساعات الهوا.
+// الحدود اللي براها بتترفع عليها علامة: دي اللي بتسبق النافق.
+function ff_water_ranges(): array {
+    return [
+        'do_mg' => ['label' => 'الأكسجين', 'unit' => 'ملجم/لتر', 'min' => 4.0, 'max' => 12.0],
+        'temp_c' => ['label' => 'الحرارة', 'unit' => '°م', 'min' => 20.0, 'max' => 32.0],
+        'ph' => ['label' => 'القلوية', 'unit' => 'pH', 'min' => 6.5, 'max' => 9.0],
+        'ammonia' => ['label' => 'الأمونيا', 'unit' => 'ملجم/لتر', 'min' => 0.0, 'max' => 0.5],
+    ];
+}
+
+function ff_water_flags(array $r): array {
+    $out = [];
+    foreach (ff_water_ranges() as $k => $range) {
+        $v = $r[$k];
+        if ($v === null || $v === '') continue;
+        $v = (float)$v;
+        if ($v < $range['min']) $out[] = ['key' => $k, 'label' => $range['label'], 'value' => $v, 'side' => 'low', 'limit' => $range['min']];
+        elseif ($v > $range['max']) $out[] = ['key' => $k, 'label' => $range['label'], 'value' => $v, 'side' => 'high', 'limit' => $range['max']];
+    }
+    return $out;
+}
+
+function ff_water(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT * FROM water_readings WHERE farm_id = ? ORDER BY reading_date DESC, id DESC LIMIT 120');
+    $st->execute([$farmId]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[] = [
+            'id' => (int)$r['id'],
+            'pondId' => (int)$r['pond_id'],
+            'cycleId' => $r['cycle_id'] !== null ? (int)$r['cycle_id'] : null,
+            'date' => $r['reading_date'],
+            'do' => $r['do_mg'] !== null ? (float)$r['do_mg'] : null,
+            'temp' => $r['temp_c'] !== null ? (float)$r['temp_c'] : null,
+            'ph' => $r['ph'] !== null ? (float)$r['ph'] : null,
+            'ammonia' => $r['ammonia'] !== null ? (float)$r['ammonia'] : null,
+            'changePct' => $r['water_change_pct'] !== null ? (float)$r['water_change_pct'] : null,
+            'aeratorHours' => $r['aerator_hours'] !== null ? (float)$r['aerator_hours'] : null,
+            'note' => $r['note'],
+            'flags' => ff_water_flags($r),
+        ];
+    }
+    return $out;
+}
+
 // Everything the app needs on top of farm/ponds/cycles/obligations.
 function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
     $machines = ff_machines($pdo, $farmId);
@@ -274,6 +320,8 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'partner' => ff_partner($pdo, $farmId, $closed),
         'partnerSetting' => ff_partner_setting($pdo, $farmId),
         'workers' => ff_workers($pdo, $farmId),
+        'water' => ff_water($pdo, $farmId),
+        'waterRanges' => ff_water_ranges(),
         'fuelTotals' => [
             'liters' => round(array_sum(array_column($machines, 'liters')), 1),
             'cost' => round(array_sum(array_column($machines, 'cost')), 2),

@@ -308,6 +308,39 @@ if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
 }
 
 
+// ---- قراءات المية اليومية لكل حوض ----------------------------------------------
+if ($r === 'water') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if ($method === 'POST') {
+        $b = ff_body();
+        $pondId = (int)($b['pond_id'] ?? 0);
+        if (!$pondId) ff_fail('اختار الحوض');
+        $num = function ($v) { return ($v === null || $v === '') ? null : (float)$v; };
+        $do = $num($b['do_mg'] ?? null); $temp = $num($b['temp_c'] ?? null);
+        $ph = $num($b['ph'] ?? null); $am = $num($b['ammonia'] ?? null);
+        if ($do === null && $temp === null && $ph === null && $am === null
+            && $num($b['water_change_pct'] ?? null) === null && $num($b['aerator_hours'] ?? null) === null) {
+            ff_fail('اكتب قراية واحدة على الأقل');
+        }
+        $cs = $pdo->prepare("SELECT id FROM cycles WHERE farm_id = ? AND pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+        $cs->execute([$farmId, $pondId]);
+        $cycleId = (int)($cs->fetchColumn() ?: 0) ?: null;
+        $pdo->prepare('INSERT INTO water_readings (farm_id, pond_id, cycle_id, reading_date, do_mg, temp_c, ph, ammonia, water_change_pct, aerator_hours, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $pondId, $cycleId, (string)($b['reading_date'] ?? date('Y-m-d')), $do, $temp, $ph, $am,
+                $num($b['water_change_pct'] ?? null), $num($b['aerator_hours'] ?? null), $b['note'] ?? null, ff_now()]);
+        ff_json(['water' => ff_water($pdo, $farmId)], 201);
+    }
+    ff_json(['water' => ff_water($pdo, $farmId)]);
+}
+
+if ($r === 'water' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $pdo->prepare('DELETE FROM water_readings WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(['water' => ff_water($pdo, $farmId)]);
+}
+
 // ---- عينات الوزن: سجل، ومتوسط الوزن الأخير هو اللي الحسابات بتمشي عليه --------
 if ($r === 'samples' && $method === 'POST') {
     ff_require_user();
