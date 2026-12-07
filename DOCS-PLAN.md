@@ -103,3 +103,35 @@ which is why main sent it to him with a caution about water and aerators; do not
 ratios until he has looked at his own capacity. Cycle close stays untouched until he answers the
 species question on his two old stockings (15,000 بلطي in the closed cycle; 7,000 بلطي + 2,000 بوري
 in the running one).
+
+## Polyculture: several lots in one pond (7 Dec, built and deployed)
+A pond's cycle can now hold more than one stocking lot. Each lot carries its own species, stocking
+date, count, entry weight and fingerling price. The pond screen shows a three-figure summary (total
+fingerlings, weighted entry weight, total stocking cost), then one row per species, then each lot as
+its own block: species · count, date · days in pond · entry g · now g · growth g, fingerling cost
+(+per 1000), its share of the pond's running cost (marked تقديري), and its total.
+
+Decisions made where the design was open, and why:
+
+- **The lot is the unit of stocking, not the cycle.** A species added later is a new lot with its own
+  date and price, so a pond can be stocked in stages without rewriting the earlier numbers. His two
+  existing stockings are already two lots of the running cycle, untouched and still "غير محدد".
+- **Running cost is split by fish, not by lot.** Each lot's share of the cycle's non-stocking cost is
+  `(cycle cost − stocking cost) × lot count / fish stocked in the cycle`. Feed and everything else are
+  recorded per day and per pond, not per species, so the only honest split is the one the data holds:
+  how many fish each lot put in. Equal shares per lot would have given a 2,000-fish lot the same claim
+  on the feed as a 7,000-fish one. The figure is labelled تقديري on screen because it is a split of a
+  pond number, not a measured lot number.
+- **A lot can only join a running cycle, never open a second one.** `POST /api/lots` returns 409 when
+  the pond already has a running cycle, and the message sends him to the pond screen. That keeps every
+  lot inside the cycle that will pool them, so a close cannot leave a lot stranded.
+- **Close pools every lot into one cost per kilo.** The close already used the cycle's own totals, so
+  the pooling needed no new arithmetic; what changed is that the confirm dialog now says how many lots
+  are being pooled (`الدورة فيها N تسكينات، وكلهم هيتجمعوا في تكلفة كيلو واحدة`) instead of leaving him
+  to guess. Lots that entered or left at different times are still inside one cycle total, and the
+  close never re-splits it afterwards.
+- **Single-lot cycles keep the old shape.** `cycleLots` is 1 and the screen renders exactly what it did
+  before, so his closed March cycle reads the same as yesterday.
+- **Growth per lot comes from the cycle's latest weight sample.** Entry grams are the lot's own; "now"
+  grams are the pond's newest sample, because a sample is taken from the pond, not from one species.
+  A lot with no entry weight shows growth as unknown rather than as a gain from zero.
