@@ -12,7 +12,7 @@ import { NeedRow, NeedsSheet } from '../components/NeedsList'
 const QUICK = [
   { key: 'feed', label: 'علف', icon: 'sack' },
   { key: 'expense', label: 'مصروف', icon: 'receipt' },
-  { key: 'sale', label: 'بيع سمك', icon: 'fish', primary: true },
+  { key: 'sale', label: 'بيع سمك', icon: 'fish' },
   { key: 'sample', label: 'عينة وزن', icon: 'scale' },
 ]
 
@@ -136,10 +136,19 @@ export default function Home({ onOpen, onTab }) {
           const perKg = price ? price.perKg : null
           const diff = cost !== null && perKg !== null ? perKg - cost : null
           const verdict = diff === null
-            ? { text: 'لسه ما فيش سعر', tone: 'text-ink-3' }
+            ? (grade === 'مخلوط'
+              ? { text: 'مخلوط — مفيش سعر واحد للمقارنة', tone: 'text-ink-3' }
+              : { text: 'لسه ما فيش سعر', tone: 'text-ink-3' })
             : diff >= 0
               ? { text: `رابح ${one(Math.abs(diff))} جنيه في الكيلو`, tone: 'text-green' }
               : { text: `خسران ${one(Math.abs(diff))} في الكيلو`, tone: 'text-clay' }
+          // العمود التالت ما بيتكتبش «مفيش» والتحت كمان «لسه ما فيش سعر»: الحقيقة تقال مرة واحدة
+          const stats = [
+            ['صرفت', <Money key="c" value={c.cost} />],
+            [c.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', cost === null ? 'مش معروف' : <Num key="k">{one(cost)}</Num>],
+          ]
+          if (price) stats.push(['آخر بيعة', <Num key="p">{one(price.perKg)}</Num>])
+          else if (grade === 'مخلوط') stats.push(['آخر بيعة', 'مخلوط'])
           return (
             <Card key={c.id} as="button" className="w-full p-3 text-start" onClick={() => go(`pond:${c.pond_id}`)}>
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -151,12 +160,8 @@ export default function Home({ onOpen, onTab }) {
                   في الحوض <b className="text-ink">{c.totals && c.totals.inPondKg !== null && c.totals.inPondKg !== undefined ? <><Num>{money(c.totals.inPondKg)}</Num> كجم</> : 'مش معروف'}</b>
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-3 ff-grid3 gap-2 border-t border-line-2 pt-2">
-                {[
-                  ['صرفت', <Money key="c" value={c.cost} />],
-                  [c.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', cost === null ? 'مش معروف' : <Num key="k">{one(cost)}</Num>],
-                  ['آخر بيعة', price ? <Num key="p">{one(price.perKg)}</Num> : grade === 'مخلوط' ? 'مخلوط' : 'مفيش'],
-                ].map(([l, v], i) => (
+              <div className={`mt-2 grid gap-2 border-t border-line-2 pt-2 ${stats.length > 2 ? 'grid-cols-3 ff-grid3' : 'grid-cols-2 ff-grid2'}`}>
+                {stats.map(([l, v], i) => (
                   <div key={i} className={i ? 'border-s border-line-2 ps-2' : ''}>
                     <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
                     <div className="mt-0.5 text-[1rem] font-extrabold">{v}</div>
@@ -181,9 +186,8 @@ export default function Home({ onOpen, onTab }) {
         <div className="grid grid-cols-4 gap-2">
           {QUICK.map((q) => (
             <button key={q.key} type="button" onClick={() => quick(q)}
-              className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border text-[0.8333rem] font-bold ${
-                q.primary ? 'border-deep bg-deep text-white' : 'border-line bg-surface text-ink'}`}>
-              <Icon name={q.icon} size={19} className={q.primary ? 'text-gold' : 'text-green'} />
+              className="flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-surface text-[0.8333rem] font-bold text-ink">
+              <Icon name={q.icon} size={19} className="text-green" />
               {q.label}
             </button>
           ))}
