@@ -93,10 +93,11 @@ export default function Harvest() {
       fields: [
         { name: 'pond_id', label: 'الحوض', type: 'select', options: ponds.map((p) => ({ value: String(p.id), label: p.name })), defaultValue: String(ponds[0].id) },
         { name: 'harvest_date', label: 'تاريخ الطلعة', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+        { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'number', defaultValue: '25', hint: 'غالبًا 25 كجم. البوكس اللي في آخر العربية بوزن مختلف بتغيّره على السطر بتاعه.' },
         { name: 'note', label: 'ملاحظة (اختياري)', placeholder: 'طلعة أولى من الحوض' },
       ],
       submitLabel: 'ابدأ الطلعة',
-      onSubmit: async (v) => { await addHarvest({ pond_id: +v.pond_id, harvest_date: v.harvest_date, note: v.note || null }); return v },
+      onSubmit: async (v) => { await addHarvest({ pond_id: +v.pond_id, harvest_date: v.harvest_date, box_kg: v.box_kg ? +v.box_kg : 25, note: v.note || null }); return v },
     })
     if (r) { showToast('الطلعة اتفتحت'); await refresh() }
   }
@@ -144,7 +145,7 @@ export default function Harvest() {
     try { await deleteTruck(t.id); showToast('العربية اتمسحت'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
-  const newLine = async (t) => {
+  const newLine = async (t, day) => {
     if (!grades.length) { showToast('ضيف درجة الأول', 'error'); return }
     const r = await openSheet({
       title: `سطر في عربية ${t.owner}`,
@@ -153,7 +154,7 @@ export default function Harvest() {
         { name: 'grade', label: 'الدرجة', type: 'select', options: grades.map((g) => ({ value: g.name, label: g.band ? `${g.name} · ${g.band}` : g.name })), defaultValue: grades[0].name },
         { name: 'species', label: 'النوع', type: 'select', options: [{ value: '', label: 'من غير نوع' }, ...types.map((t2) => ({ value: t2, label: t2 }))], defaultValue: '' },
         { name: 'boxes', label: 'عدد البوكسات', type: 'number', required: true },
-        { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'number', defaultValue: '25', hint: '25 كجم هي البوكسة اللي بتتوزن على العربية' },
+        { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'number', defaultValue: day && day.boxKg ? String(day.boxKg) : '25', hint: day && day.boxKg ? `الافتراضي من الطلعة ${plain(day.boxKg)} كجم — غيّرها للسطر ده بس لو البوكس وزنه مختلف` : '25 كجم هي البوكسة اللي بتتوزن على العربية' },
         { name: 'kg', label: 'الوزن لو اتوزن لوحده (كجم)', type: 'number', hint: 'سيبها فاضية والوزن هيطلع من البوكسات × وزن البوكسة' },
         { name: 'price', label: 'السعر', type: 'number', hint: 'سيبها فاضية لو لسه ما اتفقناش على سعر' },
         { name: 'price_basis', label: 'السعر على إيه؟', type: 'select', options: [{ value: 'kg', label: 'الكيلو' }, { value: 'box', label: 'البوكسة' }], defaultValue: 'kg' },
@@ -407,6 +408,9 @@ export default function Harvest() {
                               </span>
                               <span className="shrink-0">
                                 <Num>{plain(l.boxes)}</Num> بوكسة · <Num>{plain(l.kg)}</Num> كجم
+                                {l.boxKg && h.boxKg && Number(l.boxKg) !== Number(h.boxKg) ? (
+                                  <span className="ms-1 font-extrabold text-clay">(بوكسة {plain(l.boxKg)} كجم)</span>
+                                ) : null}
                                 <button type="button" onClick={() => removeLine(l)} className="ms-2 text-clay" aria-label="امسح السطر">×</button>
                               </span>
                             </div>
@@ -422,7 +426,7 @@ export default function Harvest() {
                             رجّعها
                           </button>
                         ) : (
-                        <button type="button" onClick={() => newLine(t)} className="min-h-9 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">
+                        <button type="button" onClick={() => newLine(t, h)} className="min-h-9 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">
                           ضيف سطر
                         </button>
                         )}

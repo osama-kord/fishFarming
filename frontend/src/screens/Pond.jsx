@@ -3,7 +3,7 @@ import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import { Num, Money, money, one, count, Counted, NOUN, countedText, arDate, today, DateText } from '../lib/format'
 import { turnWindow } from '../lib/water'
-import { bootstrap, closeCycle, startCycle } from '../lib/api'
+import { bootstrap, closeCycle, startCycle, updateCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
 import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment, deleteLot, updateLot } from '../lib/api'
@@ -15,6 +15,23 @@ export default function Pond({ pondId, onTab }) {
   const pond = d.ponds.find((p) => Number(p.id) === Number(pondId)) || d.ponds[0]
   const cycles = (d.cycles || []).filter((c) => Number(c.pond_id) === Number(pond?.id))
   const live = cycles.find((c) => c.status === 'running') || null
+
+  // درجة الحوض: اختيارية. «مخلوط» معناها أكتر من درجة، وساعتها ما ينفعش نقارن بسعر واحد
+  const gradeSheet = async () => {
+    const names = (d.grades || []).map((g) => g.name)
+    const r = await openSheet({
+      title: 'درجة الحوض',
+      description: 'لو الحوض كله درجة واحدة اختارها. لو فيه أكتر من درجة اختار «مخلوط»، وساعتها المقارنة بسعر واحد ما بتنفعش.',
+      fields: [{
+        name: 'grade', label: 'الدرجة', type: 'select',
+        options: [{ value: '', label: 'مش محددة' }, { value: 'مخلوط', label: 'مخلوط' }, ...names.map((n) => ({ value: n, label: n }))],
+        defaultValue: (live && live.grade) || '',
+      }],
+      submitLabel: 'احفظ',
+      onSubmit: async (v) => { await updateCycle(live.id, { grade: v.grade || '' }); return v },
+    })
+    if (r) { showToast('اتحفظت درجة الحوض'); const fresh = await bootstrap(); setD(fresh) }
+  }
 
   const treatSheet = async () => {
     const r = await openSheet({
@@ -176,6 +193,11 @@ export default function Pond({ pondId, onTab }) {
                 <Pill tone="sky">يوم <Num>{Math.max(0, Math.round((new Date(`${today()}T00:00:00`) - new Date(`${live.start_date}T00:00:00`)) / 86400000))}</Num></Pill>
                 <span className="text-[0.7778rem] font-semibold text-ink-3">اتسكنت <DateText>{arDate(live.start_date)}</DateText></span>
               </div>
+              <button type="button" onClick={gradeSheet} className="mt-2 flex w-full items-center gap-2 rounded-xl border border-line-2 px-2.5 py-1.5 text-start">
+                <span className="text-[0.7778rem] font-semibold text-ink-3">درجة الحوض</span>
+                <span className="ms-auto text-[0.8333rem] font-extrabold">{live.grade || 'مش محددة'}</span>
+                <span className="text-[0.7778rem] font-bold text-green">غيّر</span>
+              </button>
               <div className="mt-3 grid grid-cols-3 ff-grid3 gap-2">
                 <div>
                   <div className="text-[0.7778rem] font-semibold text-ink-3">التكلفة لحد دلوقتي</div>

@@ -231,8 +231,9 @@ if ($r === 'cycles' && $method === 'POST') {
     if ($openName !== false && $openName !== null) {
         ff_fail('الحوض ده فيه دورة شغالة (' . $openName . '). سجّل التسكينة الجديدة من صفحة الحوض، عشان التقفيل يجمع كل الأنواع مع بعض.', 409);
     }
-    $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, name, start_date, status, stocked_count, created_at) VALUES (?,?,?,?,?,?,?)');
-    $st->execute([$farm['id'], $pondId, $b['name'] ?? 'دورة جديدة', $b['start_date'] ?? date('Y-m-d'), 'running', (int)($b['stocked_count'] ?? 0), ff_now()]);
+    $grade = isset($b['grade']) ? trim((string)$b['grade']) : '';
+    $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, name, start_date, status, stocked_count, grade, created_at) VALUES (?,?,?,?,?,?,?,?)');
+    $st->execute([$farm['id'], $pondId, $b['name'] ?? 'دورة جديدة', $b['start_date'] ?? date('Y-m-d'), 'running', (int)($b['stocked_count'] ?? 0), $grade !== '' ? $grade : null, ff_now()]);
     $newId = (int)$pdo->lastInsertId();
     $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
     $st->execute([$newId]);
@@ -260,7 +261,10 @@ if ($r === 'cycles' && $id) {
         $pset = ff_partner_setting($pdo, (int)$cycle['farm_id']);
         $partnerPct = $pset['hasPartner'] ? (float)$pset['share'] : 0.0;
     }
-    $pdo->prepare('UPDATE cycles SET status = ?, end_date = ?, stocked_count = ?, last_sample_date = ?, last_sample_weight_g = ?, name = ?, partner_pct = ? WHERE id = ?')
+    // درجة الدورة بتتغيّر لوحدها من غير ما تلمس باقي الحقول
+    $grade = array_key_exists('grade', $b) ? trim((string)$b['grade']) : ($cycle['grade'] ?? null);
+    if ($grade === '') $grade = null;
+    $pdo->prepare('UPDATE cycles SET status = ?, end_date = ?, stocked_count = ?, last_sample_date = ?, last_sample_weight_g = ?, name = ?, partner_pct = ?, grade = ? WHERE id = ?')
         ->execute([
             $status, $end,
             (int)($b['stocked_count'] ?? $cycle['stocked_count']),
@@ -268,6 +272,7 @@ if ($r === 'cycles' && $id) {
             $b['last_sample_weight_g'] ?? $cycle['last_sample_weight_g'],
             $b['name'] ?? $cycle['name'],
             $partnerPct,
+            $grade,
             $id,
         ]);
     $st->execute([$id, $farmId]);
@@ -2113,8 +2118,10 @@ if ($r === 'harvests' && !$id && $method === 'POST') {
     $cy->execute([$pondId]);
     $cycle = $cy->fetch(PDO::FETCH_ASSOC);
     $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
-    $pdo->prepare('INSERT INTO harvests (farm_id, pond_id, cycle_id, harvest_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?)')
-        ->execute([$farmId, $pondId, $cycle ? (int)$cycle['id'] : null, $date, $note, ff_uid(), ff_now()]);
+    // وزن البوكسة الافتراضي للطلعة (25 كجم). السطر بياخده وبيقدر يغيّره لوحده.
+    $boxKg = (isset($b['box_kg']) && $b['box_kg'] !== '' && $b['box_kg'] !== null && (float)$b['box_kg'] > 0) ? round((float)$b['box_kg'], 2) : 25.0;
+    $pdo->prepare('INSERT INTO harvests (farm_id, pond_id, cycle_id, harvest_date, box_kg, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $pondId, $cycle ? (int)$cycle['id'] : null, $date, $boxKg, $note, ff_uid(), ff_now()]);
     ff_json(['harvests' => ff_harvests($pdo, $farmId)], 201);
 }
 
@@ -2228,7 +2235,7 @@ if ($r === 'harvest-trucks' && $id && $method === 'POST') {
 if ($r === 'harvest-trucks' && $id && $method === 'DELETE') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
-    $st = $pdo->prepare('SELECT t.id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
+    $st = $pdo->prepare('SELECT t.id, h.box_kg AS harvest_box_kg FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
     $st->execute([$id, $farmId]);
     if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('العربية مش موجودة', 404);
     ff_harvest_drop_receivables($pdo, 0, (int)$id);
@@ -2242,7 +2249,7 @@ if ($r === 'harvest-lines' && !$id && $method === 'POST') {
     $farmId = ff_farm_id($pdo);
     $b = ff_body();
     $tid = (int)($b['truck_id'] ?? 0);
-    $st = $pdo->prepare('SELECT t.id FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
+    $st = $pdo->prepare('SELECT t.id, h.box_kg AS harvest_box_kg FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
     $st->execute([$tid, $farmId]);
     $truckRow = $st->fetch(PDO::FETCH_ASSOC);
     if (!$truckRow) ff_fail('العربية مش موجودة', 404);
@@ -2253,6 +2260,11 @@ if ($r === 'harvest-lines' && !$id && $method === 'POST') {
     $boxes = (isset($b['boxes']) && $b['boxes'] !== '' && $b['boxes'] !== null) ? (float)$b['boxes'] : 0.0;
     $boxKg = (isset($b['box_kg']) && $b['box_kg'] !== '' && $b['box_kg'] !== null) ? (float)$b['box_kg'] : null;
     $kgIn = (isset($b['kg']) && $b['kg'] !== '' && $b['kg'] !== null) ? (float)$b['kg'] : null;
+    // السطر بيورّث وزن البوكسة من الطلعة، ولو كتب وزن مختلف (بوكس آخر العربية) بيمشي على وزنه هو
+    if ($boxKg === null || $boxKg <= 0) {
+        $hBox = isset($truckRow['harvest_box_kg']) ? (float)$truckRow['harvest_box_kg'] : 0;
+        $boxKg = $hBox > 0 ? $hBox : null;
+    }
     if ($boxes <= 0 && ($kgIn === null || $kgIn <= 0)) ff_fail('عدد البوكسات أو الوزن مطلوب');
     $kg = $kgIn !== null ? round($kgIn, 1) : ($boxKg !== null ? round($boxes * $boxKg, 1) : null);
     // السعر: بالكيلو أو بالبوكسة، والمبلغ بيتحسب على الأساس اللي اختاره

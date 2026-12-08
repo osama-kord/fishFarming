@@ -5,7 +5,7 @@ import { Num, Money, money, one, arDate, Counted, NOUN, DateText, today } from '
 import { activeCycleId, bootstrap, addSample } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
-import { buildNeeds, useFeedRunout, lastPriceFor, pondGrade } from '../lib/needs'
+import { buildNeeds, useFeedRunout, lastSaleForPondGrade, pondGrade } from '../lib/needs'
 import { NeedRow, NeedsSheet } from '../components/NeedsList'
 
 // تسجيل سريع: 4 أنواع فوق، والباقي في شيت تاني عشان السطح يفضل قصير
@@ -51,7 +51,8 @@ export default function Home({ onOpen, onTab }) {
   const runningCycles = (d.cycles || []).filter((c) => c.status === 'running')
     .map((c) => {
       const pond = (d.ponds || []).find((p) => Number(p.id) === Number(c.pond_id)) || null
-      return { c, pond, price: lastPriceFor(d, pond && pond.species) }
+      const grade = pondGrade(pond, c)
+      return { c, pond, grade, price: lastSaleForPondGrade(d, c.pond_id, grade) }
     })
     .sort((a, b) => (Number(b.c.day) || 0) - (Number(a.c.day) || 0) || (Number(b.c.cost) || 0) - (Number(a.c.cost) || 0))
     .slice(0, 3)
@@ -129,11 +130,10 @@ export default function Home({ onOpen, onTab }) {
       <div className="grid gap-2 px-5">
         {runningCycles.length === 0 ? (
           <EmptyState icon="pond" title="مفيش دورة شغالة" line="ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا." />
-        ) : runningCycles.map(({ c, pond, price }) => {
+        ) : runningCycles.map(({ c, pond, grade, price }) => {
           const cost = c.costPerKg === null || c.costPerKg === undefined ? null : Number(c.costPerKg)
           // المطابقة معروفة بس لما الدرجة اللي في الحوض معروفة وآخر بيعة مسجّلة بنفس الدرجة
-          const grade = pondGrade(pond, c)
-          const perKg = price && grade && price.grade && price.grade === grade ? price.perKg : null
+          const perKg = price ? price.perKg : null
           const diff = cost !== null && perKg !== null ? perKg - cost : null
           const verdict = diff === null
             ? { text: 'لسه ما فيش سعر', tone: 'text-ink-3' }
@@ -155,7 +155,7 @@ export default function Home({ onOpen, onTab }) {
                 {[
                   ['صرفت', <Money key="c" value={c.cost} />],
                   [c.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', cost === null ? 'مش معروف' : <Num key="k">{one(cost)}</Num>],
-                  ['آخر بيعة', price ? <Num key="p">{one(price.perKg)}</Num> : 'مفيش'],
+                  ['آخر بيعة', price ? <Num key="p">{one(price.perKg)}</Num> : grade === 'مخلوط' ? 'مخلوط' : 'مفيش'],
                 ].map(([l, v], i) => (
                   <div key={i} className={i ? 'border-s border-line-2 ps-2' : ''}>
                     <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>

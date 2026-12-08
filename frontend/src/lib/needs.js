@@ -30,6 +30,30 @@ export function lastPriceFor(d, species) {
   return null
 }
 
+// آخر بيعة لنفس الحوض ونفس الدرجة. الحكم على «رابح ولا خسران» بيقف على المطابقة دي.
+export function lastSaleForPondGrade(d, pondId, grade) {
+  const g = String(grade || '').trim()
+  if (!g || g === 'مخلوط') return null
+  const hs = (d.harvests || [])
+    .filter((h) => Number(h.pondId) === Number(pondId))
+    .slice()
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+  for (const h of hs) {
+    for (const t of h.trucks || []) {
+      for (const ln of t.lines || []) {
+        if (String(ln.grade || '').trim() !== g) continue
+        const price = Number(ln.price) || 0
+        if (!price) continue
+        const boxKg = Number(ln.boxKg) || 0
+        const perKg = ln.priceBasis === 'box' ? (boxKg > 0 ? price / boxKg : null) : price
+        if (!perKg) continue
+        return { perKg: Math.round(perKg * 10) / 10, grade: g, date: h.date || null }
+      }
+    }
+  }
+  return null
+}
+
 // مخزن العلف بيحسب كفاية العلف من متوسط آخر كام يوم. بنقراه من نفس المصدر اللي شاشة العلف بتقراه.
 let feedCache = { at: 0, ro: null }
 export function useFeedRunout() {
@@ -128,7 +152,7 @@ export function buildNeeds(d, ro) {
   // لأن مفيش وزن بيع مسجّل نقدر نقول عليه إن السمك وصل حجم البيع.
   ;(d.cycles || []).filter((c) => c.status === 'running').forEach((c) => {
     const pond = (d.ponds || []).find((p) => Number(p.id) === Number(c.pond_id)) || null
-    const lp = lastPriceFor(d, pond && pond.species)
+    const lp = lastSaleForPondGrade(d, c.pond_id, pondGrade(pond, c))
     const cost = c.costPerKg === null || c.costPerKg === undefined ? null : Number(c.costPerKg)
     if (!lp || cost === null || !(cost < lp.perKg)) return
     add({

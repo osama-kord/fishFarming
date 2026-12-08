@@ -1327,6 +1327,7 @@ function ff_harvests(PDO $pdo, int $farmId): array {
             'note' => (string)($d['note'] ?? ''),
             'boxes' => $dayBoxes,
             'kg' => round($dayKg, 1),
+            'boxKg' => (isset($d['box_kg']) && $d['box_kg'] !== null && (float)$d['box_kg'] > 0) ? (float)$d['box_kg'] : 25.0,
             'amount' => round($dayAmount, 2),
             'byGrade' => $gradesOut,
             'loadedTrucks' => $loadedCount,
