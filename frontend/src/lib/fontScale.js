@@ -1,9 +1,10 @@
 // مقياس الخط: متغير واحد على جذر الصفحة بيغيّر كل الشاشات، والاختيار محفوظ على جهاز المستخدم.
-// الأساس 18px، والثلاث مستويات بتضرب فيه. الافتراضي «كبير».
+// الأساس 20px: صغير 16px، عادي 18px (الافتراضي)، كبير 20px، كبير جدًا 23px.
 export const FONT_LEVELS = [
+  { key: 'small', label: 'صغير', scale: 0.8 },
   { key: 'normal', label: 'عادي', scale: 0.9 },
   { key: 'large', label: 'كبير', scale: 1 },
-  { key: 'xlarge', label: 'كبير جدًا', scale: 1.12 },
+  { key: 'xlarge', label: 'كبير جدًا', scale: 1.15 },
 ]
 
 const KEY = 'ff_scale'
@@ -11,8 +12,8 @@ const KEY = 'ff_scale'
 export function savedFontLevel() {
   try {
     const v = localStorage.getItem(KEY)
-    return FONT_LEVELS.some((l) => l.key === v) ? v : 'large'
-  } catch { return 'large' }
+    return FONT_LEVELS.some((l) => l.key === v) ? v : 'normal'
+  } catch { return 'normal' }
 }
 
 export function applyFontLevel(level) {

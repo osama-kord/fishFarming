@@ -14,12 +14,12 @@ export default function Settings({ onTab }) {
       <SectionHead title="حجم الخط" note="بيتحفظ على جهازك" />
       <div className="px-5">
         <Card className="p-3.5">
-          <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">بيغيّر كل الشاشات. «كبير» هو الافتراضي، و«كبير جدًا» لما تكون بعيد عن التليفون.</p>
-          <div className="mt-2.5 flex gap-1.5">
+          <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">بيغيّر كل الشاشات. «عادي» هو الافتراضي، و«كبير جدًا» لما تكون بعيد عن التليفون.</p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             {FONT_LEVELS.map((l) => (
               <button key={l.key} type="button"
                 onClick={() => { setFontLevel(applyFontLevel(l.key)); showToast('اتغيّر حجم الخط') }}
-                className={`flex h-11 flex-1 items-center justify-center rounded-lg border text-[0.8333rem] font-extrabold ${fontLevel === l.key ? 'border-green/40 bg-green-soft text-deep' : 'border-line text-ink-2'}`}>
+                className={`flex h-11 min-w-[72px] flex-1 items-center justify-center whitespace-nowrap rounded-lg border px-1 text-[0.7778rem] font-extrabold ${fontLevel === l.key ? 'border-green/40 bg-green-soft text-deep' : 'border-line text-ink-2'}`}>
                 {l.label}
               </button>
             ))}
