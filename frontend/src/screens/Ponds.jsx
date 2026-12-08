@@ -39,7 +39,7 @@ export default function Ponds({ onTab }) {
             <div className="mt-3 flex gap-4 border-t border-line-2 pt-3">
               {(i === 0
                 ? [['الربح', d.closed.profit, 'جنيه'], ['تكلفة الكيلو', one(d.closed.costPerKg), ''], ['خرج', d.closed.kgSold, 'كجم']]
-                : [['صرفت', d.running.cost, 'جنيه'], ['في الحوض', d.running.inPondKg, 'كجم'], ['اليوم', d.running.day, '']]
+                : [['صرفت', d.running.cost, 'جنيه'], ['في الحوض', d.running.inPondKg === null || d.running.inPondKg === undefined ? 'مش معروف' : d.running.inPondKg, d.running.inPondKg === null || d.running.inPondKg === undefined ? '' : 'كجم'], ['اليوم', d.running.day, '']]
               ).map(([l, v, u]) => (
                 <div key={l} className="min-w-0">
                   <div className="text-[11px] font-semibold text-ink-3">{l}</div>

@@ -119,10 +119,12 @@ function ff_totals(array $cycle, array $entries): array {
     // عدد اللي في الحوض أصلاً مستبعد منه المبيع، فما ينفعش نطرح وزن المبيع تاني.
     // الدورة المقفولة مفيش فيها سمك في الحوض خلاص.
     $closedCycle = ($cycle['status'] ?? 'running') === 'closed';
-    $inPondKg = $closedCycle ? 0 : max(0, (int)round($inPondCount * $avgW / 1000));
+    // لو مفيش تسكين ولا وزن عينة، الرقم ده مش معروف مش صفر
+    $inPondKnown = $closedCycle ? true : ((int)$cycle['stocked_count'] > 0 && $avgW > 0);
+    $inPondKg = $closedCycle ? 0 : ($inPondKnown ? max(0, (int)round($inPondCount * $avgW / 1000)) : null);
     // معامل التحويل: العلف على النمو (المبيع + اللي في الحوض - وزن الإصبعية وقت التسكين)
     $stockedKg = ((float)($cycle['stocked_avg_g'] ?? 0) * (int)$cycle['stocked_count']) / 1000;
-    $gainKg = round($kgSold + $inPondKg - $stockedKg, 2);
+    $gainKg = $inPondKg === null ? null : round($kgSold + $inPondKg - $stockedKg, 2);
     // عمولته هو دخل تاني: بيدخل الربح، ومش جزء من إيراد البيع (ما يتعدش مرتين)
     $otherIncome = $commSelf;
     $profit = $revenue + $otherIncome - $cost;
@@ -153,6 +155,7 @@ function ff_totals(array $cycle, array $entries): array {
         'disasterCost' => round($disaster, 2),
         'inPondCount' => $inPondCount,
         'inPondKg' => $inPondKg,
+        'inPondKgKnown' => $inPondKnown,
         'owedToYou' => round($owedToYou, 2),
         'owedByYou' => round($owedByYou, 2),
         'workerShare' => round($workerShare, 2),

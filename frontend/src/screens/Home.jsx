@@ -269,7 +269,7 @@ export default function Home({ onOpen, onTab }) {
               {cycleLine(running.cycle, running.pond, running.day ? `يوم ${running.day}` : null)}
             </p>
             <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line-2 pt-2.5">
-              {[['في الحوض', money(running.inPondKg), 'كجم'], [running.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', one(running.costPerKg), ''], ['متوسط الوزن', running.avgWeightG ? money(running.avgWeightG) : '—', running.avgWeightG ? 'جم' : '']].map(([l, v, u], i) => (
+              {[['في الحوض', running.inPondKg === null || running.inPondKg === undefined ? 'مش معروف' : money(running.inPondKg), running.inPondKg === null || running.inPondKg === undefined ? '' : 'كجم'], [running.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', one(running.costPerKg), ''], ['متوسط الوزن', running.avgWeightG ? money(running.avgWeightG) : '—', running.avgWeightG ? 'جم' : '']].map(([l, v, u], i) => (
                 <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
                   <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
                   <div className="mt-0.5 text-[13.5px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.66em] font-semibold opacity-70"> {u}</span> : null}</div>

@@ -183,7 +183,7 @@ export default function Pond({ pondId, onTab }) {
                 </div>
                 <div className="border-s border-line-2 ps-2">
                   <div className="text-[10.5px] font-semibold text-ink-3">في الحوض</div>
-                  <div className="text-[15px] font-extrabold"><Money value={live.totals.inPondKg} currency="كجم" /></div>
+                  <div className="text-[15px] font-extrabold">{live.totals.inPondKg === null || live.totals.inPondKg === undefined ? 'مش معروف' : <Money value={live.totals.inPondKg} currency="كجم" />}</div>
                 </div>
                 <div className="border-s border-line-2 ps-2">
                   <div className="text-[10.5px] font-semibold text-ink-3">تكلفة الكيلو</div>
