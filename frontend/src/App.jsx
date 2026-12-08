@@ -9,6 +9,7 @@ import Workers from './screens/Workers'
 import Incidents from './screens/Incidents'
 import Money from './screens/Money'
 import Obligations from './screens/Obligations'
+import FarmExpenses from './screens/FarmExpenses'
 import BreakEven from './screens/BreakEven'
 import Reports from './screens/Reports'
 import Partner from './screens/Partner'
@@ -48,7 +49,7 @@ const SCREENS = {
   lists: Lists,
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
   machines: Machines, workers: Workers, incidents: Incidents, money: Money,
-  dues: Obligations, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, feed: Feed, papers: Papers,
+  dues: Obligations, farmexp: FarmExpenses, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, feed: Feed, papers: Papers,
   harvest: Harvest, cash: Cash, suppliers: Suppliers, water: Water, prices: Prices, dryings: Drying,
 }
 

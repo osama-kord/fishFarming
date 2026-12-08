@@ -1697,6 +1697,72 @@ if ($r === 'partner-periods' && $method === 'POST') {
 }
 
 // ---- reports: نفس الأرقام بتطلع PDF من المتصفح أو CSV لـExcel ----------------
+// مصروفات المزرعة: كل فلوس خرجت على المزرعة في مكان واحد، مفصولة عن حساب الدورة.
+// المستحقات المدفوعة (إيجار، رخصة، تأمين، أقساط…) + دفعات الموردين + مصروفات الدورات،
+// عشان مفيش مبلغ يخرج من التطبيق من غير أثر.
+if ($r === 'farm-expenses' && !$id && $method === 'GET') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $kindLabel = ['land' => 'إيجار أرض', 'license' => 'رخصة', 'insurance' => 'تأمين', 'loan' => 'قسط', 'fry' => 'زريعة', 'machine' => 'موتور', 'other' => 'حاجة تانية'];
+
+    // 1) المستحقات اللي اتدفعت فعلًا (كل دفعة صف)
+    $op = $pdo->prepare('SELECT p.id, p.amount, p.paid_on, p.payer, p.note, o.title, o.kind FROM payments p JOIN obligations o ON o.id = p.obligation_id WHERE p.farm_id = ? ORDER BY p.paid_on DESC, p.id DESC');
+    $op->execute([$farmId]);
+    $paid = [];
+    $byKind = [];
+    $byYear = [];
+    foreach ($op->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $k = (string)($row['kind'] ?: 'other');
+        $y = substr((string)$row['paid_on'], 0, 4);
+        $paid[] = [
+            'id' => (int)$row['id'], 'date' => $row['paid_on'], 'amount' => round((float)$row['amount'], 2),
+            'who' => (string)$row['payer'], 'title' => (string)$row['title'], 'kind' => $k,
+            'kindLabel' => $kindLabel[$k] ?? 'حاجة تانية', 'note' => $row['note'], 'year' => $y,
+        ];
+        $byKind[$k] = ($byKind[$k] ?? 0) + (float)$row['amount'];
+        $byYear[$y] = ($byYear[$y] ?? 0) + (float)$row['amount'];
+    }
+
+    // 2) كل الفلوس اللي خرجت: مستحقات + موردين + مصروفات مسجلة على الدورات
+    $out = [];
+    foreach ($paid as $row) {
+        $out[] = ['date' => $row['date'], 'amount' => $row['amount'], 'who' => $row['who'], 'what' => $row['title'],
+            'source' => 'obligation', 'sourceLabel' => 'مستحق', 'kind' => $row['kind'], 'kindLabel' => $row['kindLabel']];
+    }
+    $pp = $pdo->prepare("SELECT p.amount, p.paid_on, p.payer, v.who FROM payments p JOIN payables v ON v.id = p.payable_id WHERE p.farm_id = ? ORDER BY p.paid_on DESC, p.id DESC");
+    $pp->execute([$farmId]);
+    foreach ($pp->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $out[] = ['date' => $row['paid_on'], 'amount' => round((float)$row['amount'], 2), 'who' => (string)$row['payer'],
+            'what' => (string)$row['who'], 'source' => 'supplier', 'sourceLabel' => 'مورد', 'kind' => 'supplier', 'kindLabel' => 'مورد'];
+    }
+    $ex = $pdo->prepare("SELECT e.amount, e.entry_date, e.category, e.title, e.party, e.note FROM entries e JOIN cycles c ON c.id = e.cycle_id WHERE c.farm_id = ? AND e.kind = 'expense' ORDER BY e.entry_date DESC, e.id DESC");
+    $ex->execute([$farmId]);
+    foreach ($ex->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $what = trim((string)$row['title']) !== '' ? (string)$row['title'] : (string)$row['category'];
+        $out[] = ['date' => $row['entry_date'], 'amount' => round((float)$row['amount'], 2), 'who' => (string)($row['party'] ?? ''),
+            'what' => $what, 'source' => 'cycle', 'sourceLabel' => 'مصروف دورة', 'kind' => (string)$row['category'], 'kindLabel' => (string)$row['category']];
+    }
+    usort($out, function ($a, $b) { return strcmp((string)$b['date'], (string)$a['date']); });
+
+    $bySource = [];
+    foreach ($out as $row) {
+        $bySource[$row['source']] = ($bySource[$row['source']] ?? 0) + (float)$row['amount'];
+    }
+
+    ff_json([
+        'obligationsPaid' => $paid,
+        'outflows' => $out,
+        'totals' => [
+            'obligationsPaid' => round(array_sum(array_map(function ($r) { return $r['amount']; }, $paid)), 2),
+            'obligationsPaidCount' => count($paid),
+            'byKind' => array_map(function ($k, $v) use ($kindLabel) { return ['kind' => $k, 'kindLabel' => $kindLabel[$k] ?? 'حاجة تانية', 'amount' => round($v, 2)]; }, array_keys($byKind), array_values($byKind)),
+            'byYear' => array_map(function ($y, $v) { return ['year' => $y, 'amount' => round($v, 2)]; }, array_keys($byYear), array_values($byYear)),
+            'outflows' => round(array_sum(array_map(function ($r) { return $r['amount']; }, $out)), 2),
+            'bySource' => $bySource,
+        ],
+    ]);
+}
+
 if ($r === 'reports') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);

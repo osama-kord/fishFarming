@@ -25,6 +25,7 @@ const MORE = [
   { key: 'suppliers', label: 'الموردين', icon: 'handshake' },
   { key: 'lists', label: 'القوايم', icon: 'receipt' },
   { key: 'dues', label: 'اللي عليك', icon: 'cal' },
+  { key: 'farmexp', label: 'مصروفات المزرعة', icon: 'receipt' },
   { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
   { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
   { key: 'harvest', label: 'الطلعة', icon: 'truck' },

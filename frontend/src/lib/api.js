@@ -403,6 +403,9 @@ export async function payObligation({ id, amount, on, hand, title, note }) {
 // تراجع: الدفعات المربوطة بالمستحق بتتشال، ويرجع غير مدفوع
 export async function undoObligationPay(id) { return call(`obligations/${id}/unpay`, { method: 'POST', body: {} }) }
 
+// مصروفات المزرعة: المستحقات المدفوعة + كل الفلوس اللي خرجت
+export async function getFarmExpenses() { return call('farm-expenses') }
+
 export async function saveObligation(id, payload) {
   if (MOCK) { await wait(); return null }
   return call(`obligations/${id}`, { method: 'PUT', body: payload })
