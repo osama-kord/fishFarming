@@ -53,7 +53,7 @@ export default function Settings({ onTab }) {
             {FONT_FAMILIES.map((f) => (
               <Choice key={f.key} selected={fontFamily === f.key}
                 onClick={() => { setFontFamily(applyFontFamily(f.key)); showToast('اتغيّر الخط') }}
-                className="h-12 text-[0.8333rem]" style={{ fontFamily: `${f.family}, sans-serif` }}>
+                size="lg" style={{ fontFamily: `${f.family}, sans-serif` }}>
                 {f.label}
               </Choice>
             ))}
