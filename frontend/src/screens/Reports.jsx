@@ -83,6 +83,26 @@ export default function Reports() {
     <div>
       <SectionHead title="التقارير" note="ملف يفتح على Excel، والطباعة PDF" />
 
+      <div className="px-5">
+        <Card className="p-4">
+          <div className="flex items-start gap-3">
+            <div className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-paper-2 text-deep">
+              <Icon name="download" size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[14px] font-extrabold">نزّل كل بياناتي</p>
+              <p className="mt-0.5 text-[11px] font-semibold leading-snug text-ink-3">
+                نسخة كاملة من كل حاجة في المزرعة في ملف واحد: الأحواض، الدورات، الحركات، العلف، الدفعات، التسليمات، العمال، الالتزامات، الشريك، وكل الباقي. احتفظ بيها عندك.
+              </p>
+            </div>
+          </div>
+          <button type="button" onClick={() => grab('backup', false)} disabled={busy === 'backup'}
+            className="mt-3 h-10 w-full rounded-xl bg-deep text-[12.5px] font-extrabold text-white disabled:opacity-60">
+            {busy === 'backup' ? 'بينزل…' : 'نزّل النسخة الكاملة'}
+          </button>
+        </Card>
+      </div>
+
       <SectionHead title="تقارير الدورة" note={cycles.length ? 'اختار الدورة' : 'مفيش دورات لسه'} />
       <div className="px-5">
         <Card className="p-3.5">

@@ -1612,6 +1612,57 @@ if ($r === 'reports') {
     $format = $_GET['format'] ?? 'csv';
     $cycleId = (int)($_GET['cycle_id'] ?? 0);
 
+    // نسخة كاملة من كل بيانات المزرعة في ملف واحد: لو الاستضافة وقعت يبقى عنده كل حاجة
+    if ($key === 'backup') {
+        $out = [
+            'app' => 'Aquapilot',
+            'farm_id' => $farmId,
+            'exported_at' => date('c'),
+            'note' => 'نسخة كاملة من بيانات المزرعة، الأرقام زي ما هي في قاعدة البيانات.',
+        ];
+        $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
+        $st->execute([$farmId]);
+        $out['farm'] = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        // الجداول اللي مش مربوطة بالمزرعة على طول، بنوصلها من اللي فوقها
+        $extra = [
+            'entries' => 'cycle_id IN (SELECT id FROM cycles WHERE farm_id = ?)',
+            'samples' => 'cycle_id IN (SELECT id FROM cycles WHERE farm_id = ?)',
+            'settlements' => 'cycle_id IN (SELECT id FROM cycles WHERE farm_id = ?)',
+            'entry_photos' => 'entry_id IN (SELECT id FROM entries WHERE cycle_id IN (SELECT id FROM cycles WHERE farm_id = ?))',
+            'fuel_logs' => 'machine_id IN (SELECT id FROM machines WHERE farm_id = ?)',
+            'services' => 'machine_id IN (SELECT id FROM machines WHERE farm_id = ?)',
+            'harvest_trucks' => 'harvest_id IN (SELECT id FROM harvests WHERE farm_id = ?)',
+            'harvest_lines' => 'truck_id IN (SELECT id FROM harvest_trucks WHERE harvest_id IN (SELECT id FROM harvests WHERE farm_id = ?))',
+        ];
+        $out['tables'] = [];
+        $counts = [];
+        foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t) {
+            if (in_array($t, ['sessions', 'users'], true)) continue; // كلمات السر مش بتطلع في نسخة
+            $cols = array_column($pdo->query("SHOW COLUMNS FROM `$t`")->fetchAll(PDO::FETCH_ASSOC), 'Field');
+            if (in_array('farm_id', $cols, true)) {
+                $q = "SELECT * FROM `$t` WHERE farm_id = ? ORDER BY id";
+            } elseif (isset($extra[$t])) {
+                $q = "SELECT * FROM `$t` WHERE " . $extra[$t] . ' ORDER BY id';
+            } else {
+                continue;
+            }
+            $st = $pdo->prepare($q);
+            $st->execute([$farmId]);
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+            if (!$rows) continue;
+            $out['tables'][$t] = $rows;
+            $counts[$t] = count($rows);
+        }
+        $out['counts'] = $counts;
+        $out['total_rows'] = array_sum($counts);
+        $name = 'aquapilot-farm' . $farmId . '-' . date('Ymd-His') . '.json';
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        exit;
+    }
+
     // تقارير المزرعة كلها: مش مربوطة بدورة، فبتنزل حتى لو مفيش دورة مقفولة
     $kindAr = ['land' => 'أرض', 'license' => 'رخصة', 'insurance' => 'تأمين', 'loan' => 'قسط', 'fry' => 'زريعة', 'machine' => 'موتور', 'other' => 'استحقاق'];
     if ($key === 'cycles') {
