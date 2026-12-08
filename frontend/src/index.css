@@ -131,8 +131,9 @@ html { font-size: calc(20px * var(--ff-scale, 1)); }
 [data-fs="large"] .ff-stats > div > div:first-child,
 [data-fs="large"] .ff-flex3 > div > div:first-child { white-space: nowrap; }
 /* شرايح قراءات المية: الوحدة تحت الرقم والشرايح تاخد ارتفاعها بدل ما النص يتقطع */
-[data-fs="large"] .ff-chip > div { overflow-wrap: anywhere; }
-[data-fs="large"] .ff-chip > div:last-child > span { display: block; font-size: .7rem; line-height: 1.1; }
+[data-fs="large"] .ff-chip > div:first-child { font-size: .7rem; line-height: 1.15; white-space: nowrap; }
+[data-fs="large"] .ff-chip > div:last-child { font-size: .9rem; }
+[data-fs="large"] .ff-chip > div:last-child > span { display: block; font-size: .66rem; line-height: 1.1; white-space: nowrap; }
 /* سطر صاحب المزرعة في الهيدر: يبان كامل ولو احتاج سطرين */
 [data-fs="large"] .ff-farm-sub { font-size: .65rem; line-height: 1.2; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 body { font-size: 1rem; line-height: 1.5; }
