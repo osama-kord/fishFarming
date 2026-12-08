@@ -1,15 +1,55 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, Choice, SectionHead, showToast } from '../components/ui'
+import { Card, Choice, SectionHead, openSheet, showToast } from '../components/ui'
+import { bootstrap, setPartnerSetting } from '../lib/api'
+import { useData } from '../lib/useData'
 import { FONT_LEVELS, applyFontLevel, savedFontLevel } from '../lib/fontScale'
+import { Num } from '../lib/format'
 import { THEME_LEVELS, applyTheme, savedTheme } from '../lib/theme'
 import { FONT_FAMILIES, applyFontFamily, savedFontFamily } from '../lib/fontFamily'
 
 // الإعدادات: كل حاجة بتخصّ الشكل والحساب في مكان واحد بدل ما تكون مدفونة
 export default function Settings({ onTab }) {
+  const { d, setD } = useData()
+  const setting = (d && d.partnerSetting) || { hasPartner: true, share: 50, name: null }
+  const [busyPartner, setBusyPartner] = useState(false)
   const [fontLevel, setFontLevel] = useState(savedFontLevel())
   const [theme, setTheme] = useState(savedTheme())
   const [fontFamily, setFontFamily] = useState(savedFontFamily())
+
+  // فيه شريك؟ إعداد على المزرعة، مش على الجهاز. القفل مش بيمسح أي بيانات شريك قديمة،
+  // والفتح بيرجّعها زي ما كانت — عشان كده بقى له مفتاح في الإعدادات مش جوه الشاشة اللي بتختفي.
+  const savePartner = async (has, extra = {}) => {
+    if (busyPartner) return
+    setBusyPartner(true)
+    try {
+      await setPartnerSetting({
+        has_partner: has,
+        name: extra.name !== undefined ? extra.name : (setting.name || ''),
+        share: extra.share !== undefined ? extra.share : (setting.share || 50),
+      })
+      const fresh = await bootstrap()
+      setD(fresh)
+      showToast(has ? 'الشريك اتفعّل' : 'الشريك اتقفل، وبياناته محفوظة')
+    } catch (e) {
+      showToast(e?.message || 'ما قدرتش أحفظ إعداد الشريك', 'error')
+    }
+    setBusyPartner(false)
+  }
+
+  const askPartner = async () => {
+    const r = await openSheet({
+      title: 'بيانات الشريك',
+      description: 'نصيبه من الربح، والباقي ليك. بيتقفل على الدورة لحظة التقفيل.',
+      fields: [
+        { name: 'name', label: 'اسم الشريك', required: true, defaultValue: setting.name || '', placeholder: 'اسم الشريك' },
+        { name: 'share', label: 'نصيبه من الربح (%)', type: 'number', defaultValue: String(setting.share || 50), hint: 'الباقي ليك' },
+      ],
+      submitLabel: 'احفظ',
+      onSubmit: async (v) => { await savePartner(true, { name: v.name, share: +v.share || 0 }); return v },
+    })
+    return r
+  }
 
   return (
     <div>
@@ -57,6 +97,36 @@ export default function Settings({ onTab }) {
                 {f.label}
               </Choice>
             ))}
+          </div>
+        </Card>
+      </div>
+
+      <SectionHead title="في شريك؟" note="بيتحكم في حساب الشريك" />
+      <div className="px-5">
+        <Card className="p-3.5">
+          <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">لو فيه شريك، «حساب الشريك» يظهر في القايمة والربح يتقسم بنصيبه. لو مفيش، الحساب يختفي من القايمة وبياناته تفضل محفوظة زي ما هي.</p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <Choice selected={setting.hasPartner} onClick={() => { if (!setting.hasPartner) { if (setting.name) savePartner(true); else askPartner() } }}>
+              فيه شريك
+            </Choice>
+            <Choice selected={!setting.hasPartner} onClick={() => { if (setting.hasPartner) savePartner(false) }}>
+              مفيش شريك
+            </Choice>
+          </div>
+          <div className="mt-2.5 border-t border-line-2 pt-2.5">
+            {setting.hasPartner ? (
+              <button type="button" onClick={askPartner} disabled={busyPartner}
+                className="flex min-h-11 w-full items-center gap-2 text-start">
+                <span className="min-w-0 flex-1 text-[0.8333rem] font-bold">
+                  {setting.name
+                    ? <>الشريك: {setting.name} · <Num>{setting.share}</Num>%</>
+                    : 'لسه ما حددتش اسمه ونصيبه — اضغط تحددهم'}
+                </span>
+                <Icon name="back" size={15} className="text-ink-3" />
+              </button>
+            ) : (
+              <p className="text-[0.7778rem] font-semibold text-ink-3">مفيش شريك على المزرعة. أي بيانات شريك قديمة لسه محفوظة، وترجع زي ما هي لو رجّعت «فيه شريك».</p>
+            )}
           </div>
         </Card>
       </div>
