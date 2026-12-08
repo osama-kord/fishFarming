@@ -440,7 +440,7 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
     ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)));
 }
 
-if ($r === 'ponds' && $method === 'POST') {
+if ($r === 'ponds' && !$id && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
     $farm = ff_farm_row($pdo);
@@ -464,7 +464,8 @@ if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
     ff_json(['ok' => true]);
 }
 
-if ($r === 'obligations' && $method === 'POST') {
+// !$id مهم: مسار التعديل تحت بياخد POST كمان (زرار "اتدفع")، ولو الشرط ده خد الـ id الأول بيبلع الرد
+if ($r === 'obligations' && !$id && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
     $farm = ff_farm_row($pdo);
