@@ -371,6 +371,14 @@ export async function addSettlement(advances, note) {
   return call('partner', { method: 'POST', body: { advances, note } })
 }
 
+// نفس أرقام التقرير من السيرفر بشكل منظم، عشان الـPDF يتطبع منها بالحرف
+export async function getReportDoc(key, cycleId = null) {
+  if (MOCK) { await wait(); return null }
+  const q = new URLSearchParams({ format: 'json' })
+  if (cycleId) q.set('cycle_id', String(cycleId))
+  return call(`reports/${key}?${q.toString()}`)
+}
+
 export function reportUrl(key, format = 'csv', cycleId = null) {
   const q = new URLSearchParams({ format })
   if (cycleId) q.set('cycle_id', String(cycleId))

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, LoadState, showToast } from '../components/ui'
 import { Num, money, one } from '../lib/format'
-import { downloadReport } from '../lib/api'
+import { downloadReport, getReportDoc } from '../lib/api'
+import { buildReportPdf } from '../lib/pdf'
 import { useData } from '../lib/useData'
 
 // تقارير الدورة: بتتنزّل للدورة اللي هو يختارها، مقفولة أو شغالة
@@ -32,6 +33,19 @@ export default function Reports() {
   const chosen = picked ?? lastClosed?.id ?? cycles[0]?.id ?? null
   const cy = cycles.find((c) => c.id === chosen) || null
 
+  const pdf = async (key, withCycle) => {
+    setBusy('pdf-' + key)
+    try {
+      const doc = await getReportDoc(key, withCycle ? chosen : null)
+      const name = await buildReportPdf(doc)
+      showToast(`اتنزّل: ${name}`)
+    } catch {
+      showToast('مش قادر أطلع الـPDF، جرّب تاني', 'error')
+    } finally {
+      setBusy('')
+    }
+  }
+
   const grab = async (key, withCycle) => {
     setBusy(key)
     try {
@@ -56,13 +70,13 @@ export default function Reports() {
         </div>
       </div>
       <div className="mt-2.5 flex gap-1.5">
-        <button type="button" onClick={() => grab(doc.key, withCycle)} disabled={busy === doc.key || (withCycle && !chosen)}
-          className="flex h-8 flex-1 items-center justify-center gap-1 rounded-xl border border-line text-[11px] font-extrabold text-ink-2 disabled:opacity-50">
-          <Icon name="download" size={13} /> {busy === doc.key ? 'بينزل' : 'Excel'}
+        <button type="button" onClick={() => pdf(doc.key, withCycle)} disabled={busy === 'pdf-' + doc.key || (withCycle && !chosen)}
+          className="flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-deep text-[11.5px] font-extrabold text-white disabled:opacity-50">
+          <Icon name="download" size={13} /> {busy === 'pdf-' + doc.key ? 'بيطلع…' : 'PDF'}
         </button>
-        <button type="button" onClick={() => window.print()}
-          className="flex h-8 flex-1 items-center justify-center gap-1 rounded-xl border border-line text-[11px] font-extrabold text-ink-2">
-          <Icon name="log" size={13} /> طباعة
+        <button type="button" onClick={() => grab(doc.key, withCycle)} disabled={busy === doc.key || (withCycle && !chosen)}
+          className="flex h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-line text-[11px] font-extrabold text-ink-2 disabled:opacity-50">
+          <Icon name="download" size={13} /> {busy === doc.key ? 'بينزل' : 'Excel'}
         </button>
       </div>
     </Card>

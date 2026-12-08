@@ -1604,7 +1604,7 @@ if ($r === 'partner-periods' && $method === 'POST') {
     ff_json(['ok' => true, 'id' => $periodId, 'balance' => $balance], 201);
 }
 
-// ---- reports: CSV for Excel ---------------------------------------------------
+// ---- reports: نفس الأرقام بتطلع PDF من المتصفح أو CSV لـExcel ----------------
 if ($r === 'reports') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
@@ -1665,89 +1665,133 @@ if ($r === 'reports') {
 
     // تقارير المزرعة كلها: مش مربوطة بدورة، فبتنزل حتى لو مفيش دورة مقفولة
     $kindAr = ['land' => 'أرض', 'license' => 'رخصة', 'insurance' => 'تأمين', 'loan' => 'قسط', 'fry' => 'زريعة', 'machine' => 'موتور', 'other' => 'استحقاق'];
+
+    $fst = $pdo->prepare('SELECT name, owner, phone FROM farms WHERE id = ?');
+    $fst->execute([$farmId]);
+    $farmRow = $fst->fetch(PDO::FETCH_ASSOC) ?: ['name' => '', 'owner' => '', 'phone' => ''];
+    $meta = [['المزرعة', $farmRow['name']]];
+    if (trim((string)$farmRow['owner']) !== '') $meta[] = ['صاحبها', $farmRow['owner']];
+
+    $doc = null;
+    $cy = null;
     if ($key === 'cycles') {
         $st = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? ORDER BY start_date ASC, id ASC');
         $st->execute([$farmId]);
         $rows = [];
-        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $cy) {
-            $t = ff_cycle_payload($cy)['totals'];
-            $rows[] = [$cy['name'], $cy['status'] === 'closed' ? 'مقفولة' : 'شغالة', $cy['start_date'], $cy['end_date'] ?? '',
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $c) {
+            $t = ff_cycle_payload($c)['totals'];
+            $rows[] = [$c['name'], $c['status'] === 'closed' ? 'مقفولة' : 'شغالة', $c['start_date'], $c['end_date'] ?? '',
                 $t['cost'], $t['revenue'], $t['profit'], $t['kgSold'], $t['costPerKg'] ?? '', $t['fcr'] ?? ''];
         }
-        ff_csv('cycles.csv', ['الدورة', 'الحالة', 'البداية', 'النهاية', 'التكلفة', 'المبيعات', 'الربح', 'كيلو مباع', 'تكلفة الكيلو', 'معامل التحويل'], $rows);
-    }
-    if ($key === 'dues') {
+        $doc = ['file' => 'cycles.csv', 'title' => 'كل الدورات مع بعض',
+            'columns' => ['الدورة', 'الحالة', 'البداية', 'النهاية', 'التكلفة', 'المبيعات', 'الربح', 'كيلو مباع', 'تكلفة الكيلو', 'معامل التحويل'],
+            'rows' => $rows, 'totals' => []];
+    } elseif ($key === 'dues') {
         $rows = [];
+        $rem = 0;
         foreach (ff_dues($pdo, $farmId, 'receivables') as $d) {
             $rows[] = ['ليه', $d['who'], $d['total'], $d['paid'], $d['amount'], $d['due'] ?? '', $d['note'] ?? ''];
+            $rem += (float)$d['amount'];
         }
         foreach (ff_dues($pdo, $farmId, 'payables') as $d) {
             $rows[] = ['عليه', $d['who'], $d['total'], $d['paid'], $d['amount'], $d['due'] ?? '', $d['note'] ?? ''];
+            $rem -= (float)$d['amount'];
         }
-        ff_csv('dues.csv', ['النوع', 'الطرف', 'المبلغ', 'المدفوع', 'الفاضل', 'الاستحقاق', 'ملاحظة'], $rows);
-    }
-    if ($key === 'money') {
+        $doc = ['file' => 'dues.csv', 'title' => 'اللي ليك واللي عليك',
+            'columns' => ['النوع', 'الطرف', 'المبلغ', 'المدفوع', 'الفاضل', 'الاستحقاق', 'ملاحظة'],
+            'rows' => $rows, 'totals' => [['صافي الفاضل', round($rem, 2)]]];
+    } elseif ($key === 'money') {
         $rows = [];
+        $in = 0;
+        $out = 0;
         foreach (ff_payments($pdo, $farmId) as $pm) {
-            $rows[] = [$pm['date'], 'دفعة', $pm['payer'], $pm['receivedBy'], ($pm['direction'] ?? 'in') === 'out' ? 'صادرة' : 'واردة', $pm['amount'], $pm['note'] ?? ''];
+            $dir = ($pm['direction'] ?? 'in') === 'out' ? 'صادرة' : 'واردة';
+            $rows[] = [$pm['date'], 'دفعة', $pm['payer'], $pm['receivedBy'], $dir, $pm['amount'], $pm['note'] ?? ''];
+            if ($dir === 'صادرة') $out += (float)$pm['amount']; else $in += (float)$pm['amount'];
         }
         foreach (ff_handovers($pdo, $farmId) as $h) {
             $rows[] = [$h['date'], 'تسليم', $h['from'], $h['to'], '', $h['amount'], $h['note'] ?? ''];
         }
-        ff_csv('money.csv', ['التاريخ', 'النوع', 'من', 'إلى', 'الاتجاه', 'المبلغ', 'ملاحظة'], $rows);
-    }
-    if ($key === 'obligations') {
+        $doc = ['file' => 'money.csv', 'title' => 'الدفعات والتسليمات',
+            'columns' => ['التاريخ', 'النوع', 'من', 'إلى', 'الاتجاه', 'المبلغ', 'ملاحظة'],
+            'rows' => $rows, 'totals' => [['وارد', $in], ['صادر', $out]]];
+    } elseif ($key === 'obligations') {
         $st = $pdo->prepare('SELECT * FROM obligations WHERE farm_id = ? ORDER BY due_date ASC, id ASC');
         $st->execute([$farmId]);
         $rows = [];
+        $left = 0;
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $o) {
             $rows[] = [$o['title'], $kindAr[$o['kind'] ?? 'other'] ?? 'استحقاق', $o['amount'], $o['due_date'],
                 (int)$o['paid'] === 1 ? 'اتسدد' : 'مستني', $o['note'] ?? ''];
+            if ((int)$o['paid'] !== 1) $left += (float)$o['amount'];
         }
-        ff_csv('obligations.csv', ['البيان', 'النوع', 'المبلغ', 'الاستحقاق', 'الحالة', 'ملاحظة'], $rows);
-    }
-    if ($cycleId) {
-        $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ? AND farm_id = ?');
-        $st->execute([$cycleId, $farmId]);
+        $doc = ['file' => 'obligations.csv', 'title' => 'الالتزامات بمواعيدها',
+            'columns' => ['البيان', 'النوع', 'المبلغ', 'الاستحقاق', 'الحالة', 'ملاحظة'],
+            'rows' => $rows, 'totals' => [['الباقي غير مسدد', $left]]];
     } else {
-        $st = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? AND status = ? ORDER BY end_date DESC, id DESC LIMIT 1');
-        $st->execute([$farmId, 'closed']);
-    }
-    $cy = $st->fetch(PDO::FETCH_ASSOC);
-    if (!$cy) ff_fail('مفيش دورة', 404);
-    $payload = ff_cycle_payload($cy);
-    $t = $payload['totals'];
-
-    if ($key === 'cycle') {
-        $rows = [
-            ['المبيعات', $t['revenue']], ['التكلفة', $t['cost']], ['الربح', $t['profit']],
-            ['الكيلو اللي اتباع', $t['kgSold']], ['تكلفة الكيلو', $t['costPerKg']],
-            ['متوسط سعر البيع', $t['avgPrice']], ['معامل التحويل', $t['fcr']],
-            ['نافق', $t['diedCount']], ['قيمة النافق', $t['disasterCost']],
-        ];
-        ff_csv('cycle-' . $cy['id'] . '.csv', ['البيان', 'القيمة'], $rows);
-    }
-    if ($key === 'cost') {
-        $rows = [];
-        foreach ($t['byCategory'] as $c) $rows[] = [$c['category'], $c['amount'], $t['cost'] > 0 ? round($c['amount'] / $t['cost'] * 100, 1) . '%' : '0%'];
-        ff_csv('cost-' . $cy['id'] . '.csv', ['البند', 'المبلغ', 'النسبة'], $rows);
-    }
-    if ($key === 'log') {
-        $rows = [];
-        foreach ($payload['entries'] as $e) {
-            $rows[] = [$e['entry_date'], $e['title'] !== '' ? $e['title'] : $e['category'], $e['kind'] === 'sale' ? 'بيع' : 'مصروف', $e['amount'], $e['kg'] ?? '', $e['note'] ?? ''];
+        if ($cycleId) {
+            $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ? AND farm_id = ?');
+            $st->execute([$cycleId, $farmId]);
+        } else {
+            $st = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? AND status = ? ORDER BY end_date DESC, id DESC LIMIT 1');
+            $st->execute([$farmId, 'closed']);
         }
-        ff_csv('log-' . $cy['id'] . '.csv', ['التاريخ', 'البيان', 'النوع', 'المبلغ', 'كجم', 'ملاحظات'], $rows);
+        $cy = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$cy) ff_fail('مفيش دورة', 404);
+        $meta[] = ['الدورة', $cy['name'] . ($cy['status'] === 'closed' ? ' (مقفولة)' : ' (شغالة)')];
+        $meta[] = ['الفترة', $cy['start_date'] . ($cy['end_date'] ? ' — ' . $cy['end_date'] : ' — شغالة')];
+        $payload = ff_cycle_payload($cy);
+        $t = $payload['totals'];
+
+        if ($key === 'cycle') {
+            $rows = [
+                ['المبيعات', $t['revenue']], ['التكلفة', $t['cost']], ['الربح', $t['profit']],
+                ['الكيلو اللي اتباع', $t['kgSold']], ['تكلفة الكيلو', $t['costPerKg']],
+                ['متوسط سعر البيع', $t['avgPrice']], ['معامل التحويل', $t['fcr']],
+                ['نافق', $t['diedCount']], ['قيمة النافق', $t['disasterCost']],
+            ];
+            $doc = ['file' => 'cycle-' . $cy['id'] . '.csv', 'title' => 'تقرير الدورة',
+                'columns' => ['البيان', 'القيمة'], 'rows' => $rows, 'totals' => []]; 
+        } elseif ($key === 'cost') {
+            $rows = [];
+            foreach ($t['byCategory'] as $c) $rows[] = [$c['category'], $c['amount'], $t['cost'] > 0 ? round($c['amount'] / $t['cost'] * 100, 1) . '%' : '0%'];
+            $doc = ['file' => 'cost-' . $cy['id'] . '.csv', 'title' => 'المصاريف حسب البند',
+                'columns' => ['البند', 'المبلغ', 'النسبة'], 'rows' => $rows, 'totals' => [['إجمالي التكلفة', $t['cost']]]];
+        } elseif ($key === 'log') {
+            $rows = [];
+            $sales = 0;
+            $spend = 0;
+            foreach ($payload['entries'] as $e) {
+                $rows[] = [$e['entry_date'], $e['title'] !== '' ? $e['title'] : $e['category'], $e['kind'] === 'sale' ? 'بيع' : 'مصروف', $e['amount'], $e['kg'] ?? '', $e['note'] ?? ''];
+                if ($e['kind'] === 'sale') $sales += (float)$e['amount']; else $spend += (float)$e['amount'];
+            }
+            $doc = ['file' => 'log-' . $cy['id'] . '.csv', 'title' => 'سجل الحركات',
+                'columns' => ['التاريخ', 'البيان', 'النوع', 'المبلغ', 'كجم', 'ملاحظات'],
+                'rows' => $rows, 'totals' => [['المبيعات', $sales], ['المصروف', $spend]]];
+        } elseif ($key === 'partner') {
+            $pr = ff_partner($pdo, $farmId, $payload);
+            $rows = $pr ? [
+                ['الشريك', $pr['name']], ['نسبته', $pr['share'] . '%'], ['ربح الدورة', $pr['profit']],
+                ['نصيبه', $pr['his']], ['المسحوبات', $pr['advances']], ['المتبقي ليه', $pr['settle']],
+            ] : [['مفيش شريك مسجّل', '']];
+            $doc = ['file' => 'partner-' . $cy['id'] . '.csv', 'title' => 'كشف الشريك',
+                'columns' => ['البيان', 'القيمة'], 'rows' => $rows, 'totals' => []];
+        }
     }
-    if ($key === 'partner') {
-        $p = ff_partner($pdo, $farmId, $payload);
-        $rows = $p ? [
-            ['الشريك', $p['name']], ['نسبته', $p['share'] . '%'], ['ربح الدورة', $p['profit']],
-            ['نصيبه', $p['his']], ['المسحوبات', $p['advances']], ['المتبقي ليه', $p['settle']],
-        ] : [['مفيش شريك مسجّل', '']];
-        ff_csv('partner-' . $cy['id'] . '.csv', ['البيان', 'القيمة'], $rows);
+    if (!$doc) ff_fail('تقرير مش معروف', 404);
+    if ($format === 'json') {
+        ff_json([
+            'key' => $key,
+            'title' => $doc['title'],
+            'meta' => $meta,
+            'columns' => $doc['columns'],
+            'rows' => $doc['rows'],
+            'totals' => $doc['totals'],
+            'cycle_id' => $cy ? (int)$cy['id'] : null,
+            'printed_at' => date('Y-m-d H:i'),
+        ]);
     }
-    ff_fail('تقرير غير معروف', 404);
+    ff_csv($doc['file'], $doc['columns'], $doc['rows']);
 }
 
 // ---- الطلعة: الدرجات اللي بيكتبها هو -----------------------------------------
