@@ -207,11 +207,11 @@ export default function Pond({ pondId, onTab }) {
                           <span className="text-[0.7778rem] font-semibold text-ink-3">آخر قراية <DateText>{arDate(last.date)}</DateText></span>
                           {last.flags && last.flags.length ? <Pill tone="clay">{countedText(last.flags.length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' })} برا المعدل</Pill> : <Pill tone="green">في المعدل</Pill>}
                         </div>
-                        <div className="mt-2 grid grid-cols-4 gap-1.5">
+                        <div className="mt-2 grid grid-cols-4 ff-chips gap-1.5">
                           {[['الأكسجين', last.do, ranges.do_mg?.unit], ['الحرارة', last.temp, '°م'], ['pH', last.ph, ''], ['أمونيا', last.ammonia, '']].map(([l, v, u]) => {
                             const bad = (last.flags || []).some((f) => f.label === l)
                             return (
-                              <div key={l} className={`rounded-xl px-1.5 py-1.5 text-center ${bad ? 'bg-clay-soft' : 'bg-paper-2'}`}>
+                              <div key={l} className={`ff-chip rounded-xl px-1.5 py-1.5 text-center ${bad ? 'bg-clay-soft' : 'bg-paper-2'}`}>
                                 <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
                                 <div className={`text-[0.8333rem] font-extrabold ${bad ? 'text-clay' : ''}`}>{v === null ? '—' : <Num>{v}</Num>}{u ? <span className="text-[0.7778rem] font-semibold opacity-70"> {u}</span> : null}</div>
                               </div>

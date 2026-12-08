@@ -192,11 +192,11 @@ export default function AppShell({ tab, onTab, children }) {
             {manyFarms ? <span className="hidden shrink-0 rounded-full bg-green-soft px-1.5 py-0.5 text-[0.7778rem] font-extrabold text-green min-[431px]:inline">بدّل</span> : null}
           </p>
           {d ? (
-            <p className="truncate text-[0.7778rem] font-semibold text-ink-3">
+            <p className="ff-farm-sub truncate text-[0.7778rem] font-semibold text-ink-3">
               {farm.owner || farm.place ? (
                 <>
                   {farm.owner || farm.place}
-                  {farm.phone ? ` · ${farm.phone}` : ''}
+                  {farm.phone ? <span className="whitespace-nowrap">{` · ${farm.phone}`}</span> : ''}
                 </>
               ) : (
                 <><Counted n={farm.feddan} forms={NOUN.feddan} /> · <Counted n={farm.ponds} forms={NOUN.pond} /></>
