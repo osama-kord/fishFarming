@@ -1742,7 +1742,8 @@ if ($r === 'reports') {
         $cy = $st->fetch(PDO::FETCH_ASSOC);
         if (!$cy) ff_fail('مفيش دورة', 404);
         $meta[] = ['الدورة', $cy['name'] . ($cy['status'] === 'closed' ? ' (مقفولة)' : ' (شغالة)')];
-        $meta[] = ['الفترة', $cy['start_date'] . ($cy['end_date'] ? ' — ' . $cy['end_date'] : ' — شغالة')];
+        $dmy = static function ($d) { return $d ? implode('-', array_reverse(explode('-', substr((string)$d, 0, 10)))) : ''; };
+        $meta[] = ['الفترة', $dmy($cy['start_date']) . ($cy['end_date'] ? ' إلى ' . $dmy($cy['end_date']) : ' — لسه شغالة')];
         $payload = ff_cycle_payload($cy);
         $t = $payload['totals'];
 
@@ -1791,7 +1792,7 @@ if ($r === 'reports') {
             'rows' => $doc['rows'],
             'totals' => $doc['totals'],
             'cycle_id' => $cy ? (int)$cy['id'] : null,
-            'printed_at' => date('Y-m-d H:i'),
+            'printed_at' => (new DateTime('now', new DateTimeZone('Africa/Cairo')))->format('d-m-Y h:i A'),
         ]);
     }
     ff_csv($doc['file'], $doc['columns'], $doc['rows']);

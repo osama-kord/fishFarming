@@ -35,7 +35,7 @@ export default function Statement({ who, onTab }) {
         columns: ['التاريخ', 'الحركة', 'ملاحظة', 'زاد', 'قل', 'الباقي بعدها'],
         rows: rows.map((r) => [r.date, r.label, r.note || '', r.debit || 0, r.credit || 0, r.balance ?? '']),
         totals: [['زاد', d.totalDebit], ['قل', d.totalCredit], [sideIn ? 'فاضل عليه' : 'فاضل له', d.balance]],
-        printed_at: new Date().toLocaleString('en-GB').replace(',', ''),
+        printed_at: new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo' }).replace(',', ''),
       })
       showToast(`اتنزّل: ${name}`)
     } catch {

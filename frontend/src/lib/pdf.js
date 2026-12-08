@@ -4,8 +4,8 @@
 
 const PT_W = 595.28 // عرض A4 بالنقط
 const PT_H = 841.89
-const SCALE = 2.2 // بكسل لكل نقطة: كل ما زاد يبقى أوضح
-const M = 40 * SCALE // الهامش
+const SCALE = 2.08 // 1240×1754 بكسل للصفحة
+const M = 34 // الهامش بالنقط
 const FONT = 'Cairo, system-ui, sans-serif'
 
 const money = (n) => {
@@ -15,194 +15,207 @@ const money = (n) => {
   return r.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
-const isNum = (v) => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && isFinite(Number(v)) && !/[^\d.,\-%\s]/.test(v))
+// تواريخ السيرفر بتيجي 2026-03-01، وبنكتبها 01-03-2026 عشان تتقرا صح في اتجاه عربي
+const fixDate = (v) => {
+  if (typeof v !== 'string') return v
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim())
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : v
+}
+
+const px = (pt) => Math.round(pt * SCALE)
 
 function makeCanvas() {
   const c = document.createElement('canvas')
-  c.width = Math.round(PT_W * SCALE)
-  c.height = Math.round(PT_H * SCALE)
+  c.width = px(PT_W)
+  c.height = px(PT_H)
   const x = c.getContext('2d')
   x.direction = 'rtl'
-  x.textBaseline = 'middle'
+  x.textBaseline = 'alphabetic'
   x.fillStyle = '#ffffff'
   x.fillRect(0, 0, c.width, c.height)
   return { c, x }
 }
 
-function drawHeader(x, doc) {
-  const W = Math.round(PT_W * SCALE)
-  let y = M
+function drawHeader(x, doc, pageNo, pageCount) {
+  const W = px(PT_W)
+  const right = W - px(M)
+  let y = px(M) + px(16)
+  const farm = (doc.meta.find((m) => m[0] === 'المزرعة') || [])[1] || ''
+  const owner = (doc.meta.find((m) => m[0] === 'صاحبها') || [])[1] || ''
+
   x.textAlign = 'right'
   x.fillStyle = '#0f3d2e'
-  x.font = `700 ${Math.round(15 * SCALE)}px ${FONT}`
-  const farm = (doc.meta.find((m) => m[0] === 'المزرعة') || [])[1] || ''
-  x.fillText(farm, W - M, y + 8 * SCALE)
-  y += 22 * SCALE
-  const owner = (doc.meta.find((m) => m[0] === 'صاحبها') || [])[1] || ''
+  x.font = `700 ${px(16)}px ${FONT}`
+  if (farm) {
+    x.fillText(farm, right, y)
+    y += px(19)
+  }
   if (owner) {
     x.fillStyle = '#4b5a53'
-    x.font = `400 ${Math.round(9.5 * SCALE)}px ${FONT}`
-    x.fillText(owner, W - M, y)
-    y += 16 * SCALE
+    x.font = `400 ${px(10)}px ${FONT}`
+    x.fillText(owner, right, y)
+    y += px(15)
   }
-  // اسم التقرير
   x.fillStyle = '#111827'
-  x.font = `700 ${Math.round(17 * SCALE)}px ${FONT}`
-  x.fillText(doc.title, W - M, y + 6 * SCALE)
-  y += 26 * SCALE
-  // سطر التفاصيل: الدورة/الفترة/تاريخ الطباعة
+  x.font = `700 ${px(18)}px ${FONT}`
+  x.fillText(doc.title, right, y)
+  y += px(24)
+
   x.fillStyle = '#4b5a53'
-  x.font = `400 ${Math.round(9 * SCALE)}px ${FONT}`
-  const bits = []
-  for (const [k, v] of doc.meta) if (k !== 'المزرعة' && k !== 'صاحبها' && v) bits.push(`${k}: ${v}`)
-  if (doc.printed_at) bits.push(`اتطبع: ${doc.printed_at}`)
-  for (const bit of bits) {
-    x.fillText(bit, W - M, y)
-    y += 13 * SCALE
+  x.font = `400 ${px(10)}px ${FONT}`
+  for (const [k, v] of doc.meta) {
+    if (k === 'المزرعة' || k === 'صاحبها' || !v) continue
+    x.fillText(`${k}: ${fixDate(String(v))}`, right, y)
+    y += px(16)
   }
-  y += 6 * SCALE
+  if (doc.printed_at) {
+    x.fillText(`اتطبع: ${doc.printed_at}`, right, y)
+    y += px(16)
+  }
+  y += px(4)
   x.strokeStyle = '#d8ded9'
   x.lineWidth = 1
   x.beginPath()
-  x.moveTo(M, y)
-  x.lineTo(W - M, y)
+  x.moveTo(px(M), y)
+  x.lineTo(right, y)
   x.stroke()
-  return y + 12 * SCALE
-}
-
-function wrap(x, text, maxW) {
-  const words = String(text).split(' ')
-  const out = []
-  let line = ''
-  for (const w of words) {
-    const t = line ? line + ' ' + w : w
-    if (x.measureText(t).width > maxW && line) {
-      out.push(line)
-      line = w
-    } else line = t
+  if (pageCount > 1) {
+    x.fillStyle = '#8a958f'
+    x.font = `400 ${px(9)}px ${FONT}`
+    x.textAlign = 'left'
+    x.fillText(`صفحة ${pageNo} من ${pageCount}`, px(M), px(PT_H) - px(18))
+    x.textAlign = 'right'
   }
-  if (line) out.push(line)
-  return out
+  return y + px(16)
 }
 
-// عرض الأعمدة: بنقيس أوسع نص في كل عمود ونوزّع العرض المتاح بالنسبة
+// عرض الأعمدة: بنقيس أوسع نص في كل عمود، وبنوزّع عرض الصفحة كله عليها
 function colWidths(x, doc, avail) {
-  const pad = 5 * SCALE
+  const pad = px(7) * 2
   const weights = doc.columns.map((c, i) => {
-    x.font = `700 ${Math.round(9 * SCALE)}px ${FONT}`
+    x.font = `700 ${px(10)}px ${FONT}`
     let w = x.measureText(String(c)).width
-    x.font = `400 ${Math.round(9 * SCALE)}px ${FONT}`
+    x.font = `400 ${px(10)}px ${FONT}`
     for (const r of doc.rows) {
-      const cell = r[i] === null || r[i] === undefined ? '' : String(r[i])
+      const cell = r[i] === null || r[i] === undefined ? '' : String(fixDate(r[i]))
       const cw = x.measureText(cell).width
       if (cw > w) w = cw
     }
-    return w + pad * 2
+    return Math.max(w + pad, px(46))
   })
   const total = weights.reduce((a, b) => a + b, 0) || 1
-  // بنكبّر بس لما الكلام مش داخل، ومش بنمدد الأعمدة على الفاضي
-  const k = total > avail ? avail / total : 1
-  return weights.map((w) => w * k)
+  return weights.map((w) => (w / total) * avail)
 }
 
 function drawTablePages(doc) {
+  const W = px(PT_W)
+  const avail = W - px(M) * 2
+  const probe = makeCanvas().x
+  const widths = colWidths(probe, doc, avail)
+  const rowH = px(23)
+  const headH = px(25)
+  const bottom = px(PT_H) - px(M) - px(18)
+
   const pages = []
   let { c, x } = makeCanvas()
-  const W = Math.round(PT_W * SCALE)
-  const full = W - 2 * M
-  const widths = colWidths(x, doc, full)
-  const avail = widths.reduce((a, b) => a + b, 0)
-  const rowH = 20 * SCALE
-  const headH = 22 * SCALE
-  let y = drawHeader(x, doc)
+  let pageNo = 1
+  let y = drawHeader(x, doc, pageNo, 1)
+
+  const right = W - px(M)
+  const left = right - avail
 
   const drawHead = () => {
     x.fillStyle = '#eef2ef'
-    x.fillRect(M, y, avail, headH)
+    x.fillRect(left, y, avail, headH)
     x.fillStyle = '#111827'
-    x.font = `700 ${Math.round(9.5 * SCALE)}px ${FONT}`
+    x.font = `700 ${px(10)}px ${FONT}`
     x.textAlign = 'right'
-    let cx = W - M
+    let cx = right
     doc.columns.forEach((col, i) => {
-      x.fillText(String(col), cx - 5 * SCALE, y + headH / 2)
+      x.fillText(String(col), cx - px(7), y + headH / 2 + px(3.5))
       cx -= widths[i]
     })
     y += headH
   }
 
-  const drawRow = (r, bold) => {
-    x.font = `${bold ? 700 : 400} ${Math.round(9 * SCALE)}px ${FONT}`
+  const drawRow = (r) => {
+    x.font = `400 ${px(10)}px ${FONT}`
     x.fillStyle = '#1f2937'
-    let cx = W - M
+    let cx = right
     r.forEach((cell, i) => {
-      const txt = cell === null || cell === undefined ? '' : String(cell)
+      const txt = cell === null || cell === undefined ? '' : String(fixDate(cell))
       x.textAlign = 'right'
-      x.fillText(txt, cx - 5 * SCALE, y + rowH / 2)
+      x.fillText(txt, cx - px(7), y + rowH / 2 + px(3.5))
       cx -= widths[i]
     })
-    x.strokeStyle = '#eef0ee'
+    x.strokeStyle = '#e8ebe8'
     x.beginPath()
-    x.moveTo(M, y + rowH)
-    x.lineTo(W - M, y + rowH)
+    x.moveTo(left, y + rowH)
+    x.lineTo(right, y + rowH)
     x.stroke()
     y += rowH
   }
 
+  const newPage = () => {
+    pages.push(c)
+    pageNo += 1
+    const n = makeCanvas()
+    c = n.c
+    x = n.x
+    y = drawHeader(x, doc, pageNo, 1)
+    drawHead()
+  }
+
   drawHead()
-  const bottom = Math.round(PT_H * SCALE) - M - 30 * SCALE
   for (const r of doc.rows) {
-    if (y + rowH > bottom) {
-      pages.push(c)
-      const n = makeCanvas()
-      c = n.c
-      x = n.x
-      y = drawHeader(x, doc)
-      drawHead()
-    }
+    if (y + rowH > bottom) newPage()
     drawRow(r)
   }
 
-  // الإجماليات
   if (doc.totals && doc.totals.length) {
-    if (y + rowH * (doc.totals.length + 1) > bottom) {
-      pages.push(c)
-      const n = makeCanvas()
-      c = n.c
-      x = n.x
-      y = drawHeader(x, doc)
-      drawHead()
-    }
-    y += 6 * SCALE
+    if (y + rowH * (doc.totals.length + 1) > bottom) newPage()
+    y += px(6)
     x.strokeStyle = '#111827'
     x.beginPath()
-    x.moveTo(M, y)
-    x.lineTo(W - M, y)
+    x.moveTo(left, y)
+    x.lineTo(right, y)
     x.stroke()
-    y += 4 * SCALE
+    y += px(4)
     for (const [k, v] of doc.totals) {
-      x.font = `700 ${Math.round(10 * SCALE)}px ${FONT}`
+      x.font = `700 ${px(11)}px ${FONT}`
       x.fillStyle = '#0f3d2e'
       x.textAlign = 'right'
-      x.fillText(String(k), W - M, y + rowH / 2)
+      x.fillText(String(k), right, y + rowH / 2 + px(4))
       x.textAlign = 'left'
-      x.fillText(money(v), M, y + rowH / 2)
+      x.fillText(money(v), left, y + rowH / 2 + px(4))
       y += rowH
     }
   }
 
-  // لو مفيش سطور خالص
   if (!doc.rows.length) {
-    x.font = `400 ${Math.round(10 * SCALE)}px ${FONT}`
+    x.font = `400 ${px(11)}px ${FONT}`
     x.fillStyle = '#6b7280'
     x.textAlign = 'right'
-    x.fillText('مفيش بيانات في التقرير ده', W - M, y + rowH)
+    x.fillText('مفيش بيانات في التقرير ده', right, y + rowH)
   }
   pages.push(c)
+
+  // ترقيم الصفحات بعد ما نعرف العدد
+  if (pages.length > 1) {
+    pages.forEach((cv, i) => {
+      const cx2 = cv.getContext('2d')
+      cx2.direction = 'rtl'
+      cx2.fillStyle = '#8a958f'
+      cx2.font = `400 ${px(9)}px ${FONT}`
+      cx2.textAlign = 'left'
+      cx2.fillText(`صفحة ${i + 1} من ${pages.length}`, px(M), px(PT_H) - px(18))
+    })
+  }
   return pages
 }
 
 function jpegBytes(canvas) {
-  const url = canvas.toDataURL('image/jpeg', 0.9)
+  const url = canvas.toDataURL('image/jpeg', 0.82)
   const bin = atob(url.split(',')[1])
   const out = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
@@ -263,11 +276,14 @@ function packPdf(canvases) {
   return out
 }
 
-export async function buildReportPdf(doc) {
+export async function makePdfBlob(doc) {
   if (document.fonts && document.fonts.ready) await document.fonts.ready
   const pages = drawTablePages(doc)
-  const bytes = packPdf(pages)
-  const blob = new Blob([bytes], { type: 'application/pdf' })
+  return new Blob([packPdf(pages)], { type: 'application/pdf' })
+}
+
+export async function buildReportPdf(doc) {
+  const blob = await makePdfBlob(doc)
   const stamp = new Date().toISOString().slice(0, 10)
   const name = `aquapilot-${(doc.file || 'report').replace(/\.csv$/, '')}-${stamp}.pdf`
   const a = document.createElement('a')
@@ -276,6 +292,6 @@ export async function buildReportPdf(doc) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  setTimeout(() => URL.revokeObjectURL(a.href), 6000)
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000)
   return name
 }
