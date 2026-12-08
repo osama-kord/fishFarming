@@ -1,0 +1,15 @@
+const t = localStorage.getItem('ff_token') || '';
+const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t };
+const get = async (u) => (await fetch(u, { credentials: 'same-origin', headers: H })).json();
+const post = async (u, b) => { const r = await fetch(u, { method: 'POST', credentials: 'same-origin', headers: H, body: JSON.stringify(b) }); return { status: r.status, body: await r.json().catch(() => null) }; };
+const pick = (d, cid) => { const c = (d.cycles || []).find((x) => x.cycle.id === cid); return c ? { cost: c.totals.cost, revenue: c.totals.revenue, profit: c.totals.profit, cpk: c.totals.costPerKg, cSelf: c.totals.commissionSelf, cOther: c.totals.commissionOther, byCat: (c.totals.byCategory || []).filter((x) => x.category === 'عمولة') } : null; };
+await post('/api/farm', { id: 10 });
+const b1 = await get('/api/bootstrap');
+const before = pick(b1, 5);
+const s1 = await post('/api/entries', { cycle_id: 5, kind: 'sale', category: 'بيع سمك', title: 'بيعة تجربة عمولة', amount: 10000, kg: 100, unit_price: 100, entry_date: '2026-07-01', commission: 1000 });
+const s2 = await post('/api/entries', { cycle_id: 5, kind: 'sale', category: 'بيع سمك', title: 'بيعة تجربة عمولة تانية', amount: 5000, kg: 50, unit_price: 100, entry_date: '2026-07-02', commission: 500, commission_to: 'الحاج سيد' });
+const b2 = await get('/api/bootstrap');
+const after = pick(b2, 5);
+const rows = (b2.cycles || []).find((x) => x.cycle.id === 5);
+const e = (rows.entries || []).filter((x) => String(x.title || '').includes('تجربة عمولة')).map((x) => ({ id: x.id, title: x.title, amount: x.amount, commission: x.commission, commission_to: x.commission_to }));
+return { before, after, s1: s1.status, s2: s2.status, s1b: s1.body, s2b: s2.body, rows: e };
