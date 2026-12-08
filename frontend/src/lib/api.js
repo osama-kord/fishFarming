@@ -64,7 +64,7 @@ function adapt(raw) {
 
   return {
     ...raw,
-    farm: { id: raw.farm?.id, name: raw.farm?.name || '', place: raw.farm?.place || '', feddan, ponds: ponds.length, photo: raw.farm?.photo ? `/uploads/${raw.farm.photo}` : null },
+    farm: { id: raw.farm?.id, name: raw.farm?.name || '', place: raw.farm?.place || '', owner: raw.farm?.owner || '', phone: raw.farm?.phone || '', feddan, ponds: ponds.length, photo: raw.farm?.photo ? `/uploads/${raw.farm.photo}` : null },
     ponds: ponds.map((p) => {
       const cy = cycles.filter((c) => Number(c.cycle.pond_id) === Number(p.id)).pop()
       return {
@@ -331,6 +331,10 @@ export async function downloadReport(key, format = 'csv') {
 // المزارع: تبديل المزرعة الشغالة على الجلسة، وإضافة مزرعة جديدة
 export async function switchFarm(id) {
   return call('farm', { method: 'POST', body: { id } })
+}
+
+export async function updateFarm(id, payload) {
+  return call(`farms/${id}`, { method: 'PUT', body: payload })
 }
 
 export async function createFarm(payload) {

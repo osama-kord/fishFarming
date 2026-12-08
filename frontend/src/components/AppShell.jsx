@@ -5,7 +5,7 @@ import { SheetHost } from './ui'
 import { Counted, NOUN, count, money, one, daysUntil } from '../lib/format'
 import { nextTurn, turnDay, turnWindow } from '../lib/water'
 import { useData } from '../lib/useData'
-import { logout, switchFarm, createFarm, deleteFarm, farmPurgePreview } from '../lib/api'
+import { logout, switchFarm, createFarm, updateFarm, deleteFarm, farmPurgePreview } from '../lib/api'
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -105,7 +105,7 @@ export default function AppShell({ tab, onTab, children }) {
   const items = (d && d.partnerSetting && d.partnerSetting.hasPartner === false)
     ? MORE.filter((m) => m.key !== 'partner')
     : MORE
-  const farm = d?.farm || { name: 'مزرعتي', place: '', feddan: 0, ponds: 0 }
+  const farm = d?.farm || { name: 'مزرعتي', place: '', owner: '', phone: '', feddan: 0, ponds: 0 }
   const go = (k) => { setMenu(false); onTab(k) }
   // مزرعة واحدة يعني ما فيش داعي لقايمة تبديل، والزرار يفضل زي ما هو
   const farms = (d && d.farms && d.farms.length) ? d.farms : (d && d.farm ? [{ ...d.farm }] : [])
@@ -143,6 +143,22 @@ export default function AppShell({ tab, onTab, children }) {
     })
     if (r) { showToast('اتمسحت المزرعة'); setTimeout(() => location.reload(), 600) }
   }
+  const editFarm = async () => {
+    const r = await openSheet({
+      title: 'بيانات المزرعة',
+      description: 'الاسم وصاحب المزرعة والتليفون بيطلعوا في أول الشاشة وفي فاتورة الطلعة.',
+      fields: [
+        { name: 'name', label: 'اسم المزرعة', required: true, defaultValue: farm.name },
+        { name: 'place', label: 'المكان', defaultValue: farm.place || '' },
+        { name: 'owner', label: 'صاحب المزرعة', defaultValue: farm.owner || '' },
+        { name: 'phone', label: 'تليفونه', defaultValue: farm.phone || '' },
+      ],
+      submitLabel: 'احفظ',
+      onSubmit: async (v) => { await updateFarm(farm.id, { name: v.name, place: v.place, owner: v.owner, phone: v.phone }); return v },
+    })
+    if (r) { showToast('اتحفظت بيانات المزرعة'); setTimeout(() => location.reload(), 500) }
+  }
+
   const addFarm = async () => {
     const r = await openSheet({
       title: 'ضيف مزرعة',
@@ -150,9 +166,11 @@ export default function AppShell({ tab, onTab, children }) {
       fields: [
         { name: 'name', label: 'اسم المزرعة', required: true, placeholder: 'مزرعة تانية' },
         { name: 'place', label: 'المكان', placeholder: 'مش لازم' },
+        { name: 'owner', label: 'صاحب المزرعة', placeholder: 'الاسم اللي يطلع في الفاتورة' },
+        { name: 'phone', label: 'تليفونه', placeholder: 'مش لازم' },
       ],
       submitLabel: 'ضيف',
-      onSubmit: async (v) => { await createFarm({ name: v.name, place: v.place }); return v },
+      onSubmit: async (v) => { await createFarm({ name: v.name, place: v.place, owner: v.owner, phone: v.phone }); return v },
     })
     if (r) { showToast('اتضافت المزرعة، وجبناها هي الشغالة'); setTimeout(() => location.reload(), 400) }
   }
@@ -172,7 +190,14 @@ export default function AppShell({ tab, onTab, children }) {
           </p>
           {d ? (
             <p className="truncate text-[11.5px] font-semibold text-ink-3">
-              {farm.place} · <Counted n={farm.feddan} forms={NOUN.feddan} /> · <Counted n={farm.ponds} forms={NOUN.pond} />
+              {farm.owner || farm.place ? (
+                <>
+                  {farm.owner || farm.place}
+                  {farm.phone ? ` · ${farm.phone}` : ''}
+                </>
+              ) : (
+                <><Counted n={farm.feddan} forms={NOUN.feddan} /> · <Counted n={farm.ponds} forms={NOUN.pond} /></>
+              )}
             </p>
           ) : null}
         </button>
@@ -284,6 +309,10 @@ export default function AppShell({ tab, onTab, children }) {
                 )
               })}
             </div>
+            <button type="button" onClick={() => { setFarmSheet(false); editFarm() }} disabled={busyFarm}
+              className="mb-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line text-[13px] font-extrabold text-ink-2">
+              بيانات المزرعة (الاسم وصاحبها وتليفونه)
+            </button>
             <button type="button" onClick={() => { setFarmSheet(false); addFarm() }} disabled={busyFarm}
               className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl border border-dashed border-line px-3 text-start">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep"><Icon name="plus" size={15} /></span>

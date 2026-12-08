@@ -143,8 +143,8 @@ if ($r === 'farms' && $method === 'POST') {
     $b = ff_body();
     $name = trim((string)($b['name'] ?? ''));
     if ($name === '') ff_fail('اكتب اسم المزرعة');
-    $pdo->prepare('INSERT INTO farms (name, place, created_at) VALUES (?,?,?)')
-        ->execute([$name, trim((string)($b['place'] ?? '')), ff_now()]);
+    $pdo->prepare('INSERT INTO farms (name, place, owner, phone, created_at) VALUES (?,?,?,?,?)')
+        ->execute([$name, trim((string)($b['place'] ?? '')), trim((string)($b['owner'] ?? '')), trim((string)($b['phone'] ?? '')), ff_now()]);
     $newId = (int)$pdo->lastInsertId();
     // المزرعة الجديدة تبقى شغالة على طول، عشان يبدأ يضيف فيها
     $t = ff_token_from_request();
@@ -152,6 +152,26 @@ if ($r === 'farms' && $method === 'POST') {
     $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
     $st->execute([$newId]);
     ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC)], 201);
+}
+
+// بيانات المزرعة: الاسم والمكان وصاحبها وتليفونه — دول اللي بيطلعوا في الهيدر والفاتورة
+if ($r === 'farms' && $id && $method === 'PUT') {
+    ff_require_user();
+    $b = ff_body();
+    $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
+    $st->execute([$id]);
+    $farm = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$farm) ff_fail('المزرعة مش موجودة', 404);
+    $name = array_key_exists('name', $b) ? trim((string)$b['name']) : (string)$farm['name'];
+    if ($name === '') ff_fail('اكتب اسم المزرعة');
+    $place = array_key_exists('place', $b) ? trim((string)$b['place']) : (string)$farm['place'];
+    $owner = array_key_exists('owner', $b) ? trim((string)$b['owner']) : (string)($farm['owner'] ?? '');
+    $phone = array_key_exists('phone', $b) ? trim((string)$b['phone']) : (string)($farm['phone'] ?? '');
+    $pdo->prepare('UPDATE farms SET name = ?, place = ?, owner = ?, phone = ? WHERE id = ?')
+        ->execute([$name, $place, $owner, $phone, $id]);
+    $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
+    $st->execute([$id]);
+    ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC)]);
 }
 
 // مسح مزرعة: صاحب المزرعة بس، باسمها مكتوب بالظبط، وبعد ما يشوف بالأرقام اللي هيتمسح.

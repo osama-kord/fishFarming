@@ -21,8 +21,10 @@ export function invoiceText(day, truck, farm) {
     const price = l.price === null || l.price === undefined ? '' : ` × ${plain(l.price)}/${l.priceBasis === 'box' ? 'بوكسة' : 'كجم'}`
     return `• ${item}: ${plain(l.boxes)} بوكسة · ${plain(l.kg)} كجم${price}${l.amount !== null && l.amount !== undefined ? ` = ${money(l.amount)} جنيه` : ''}`
   })
+  const farmLine = [farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place || ''
   const head = [
     `فاتورة طلعة — ${farm?.name || ''}`,
+    ...(farmLine ? [farmLine] : []),
     `${arDate(day.date)} · ${day.pond}`,
     `صاحب العربية: ${truck.owner}${truck.phone ? ` · ${truck.phone}` : ''}`,
     '',
@@ -63,7 +65,8 @@ function drawInvoice(canvas, day, truck, farm) {
   x.fillText(farm?.name || 'المزرعة', W - pad, 58)
   x.fillStyle = soft
   x.font = `15px ${family}`
-  x.fillText(farm?.place || '', W - pad, 82)
+  const farmSub = [farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place || ''
+  x.fillText(farmSub, W - pad, 82)
 
   x.fillStyle = ink
   x.textAlign = 'left'
