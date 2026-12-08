@@ -542,6 +542,7 @@ if ($r === 'obligations' && $id && ($parts[2] ?? '') === 'unpay' && $method === 
     $st->execute([$id, $farmId]);
     $ob = $st->fetch(PDO::FETCH_ASSOC);
     if (!$ob) ff_fail('المستحق مش موجود', 404);
+    ff_obligation_cost_remove($pdo, $farmId, (int)$id);
     $pdo->prepare('DELETE FROM payments WHERE obligation_id = ? AND farm_id = ?')->execute([$id, $farmId]);
     $pdo->prepare('UPDATE obligations SET paid = 0 WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
     ff_json(['ok' => true]);
@@ -1449,6 +1450,8 @@ if ($r === 'payments' && !$id && $method === 'POST') {
         if ($paidOnObl + $amount >= (float)$obg['amount'] - 0.009) {
             $pdo->prepare('UPDATE obligations SET paid = 1 WHERE id = ?')->execute([$oid]);
         }
+        // لو القرار إن المستحق بند تكلفة: الحركة بتتسجل من هنا، من مكان واحد
+        ff_obligation_cost_apply($pdo, $farmId, $obg, $amount, $date, $payer);
     }
     // دفعة لمورد: نفس القاعدة — مبلغ أكبر من الباقي بيترفض بدل ما يتسقّف في صمت
     if ($pid2 !== null && $pav) {
@@ -1503,6 +1506,7 @@ if ($r === 'payments' && $id && $method === 'DELETE') {
             $left2 = (float)$rest->fetchColumn();
             $pdo->prepare('UPDATE obligations SET paid = ? WHERE id = ?')
                 ->execute([$left2 >= (float)$o2['amount'] - 0.009 ? 1 : 0, (int)$o2['id']]);
+            ff_obligation_cost_remove($pdo, $farmId, (int)$o2['id']);
         }
     }
     $pdo->prepare('DELETE FROM payments WHERE id = ?')->execute([$id]);

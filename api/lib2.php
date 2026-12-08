@@ -1591,3 +1591,29 @@ function ff_lists(PDO $pdo, int $farmId): array {
     } catch (Throwable $e) { /* الجدول لسه بيتعمل */ }
     return $out;
 }
+
+
+// ── المستحق كبند تكلفة: القرار في مكان واحد بس ─────────────────────────────
+// FF_OBLIGATION_AS_COST = false: الدفعة على المستحق بتحرك الخزنة بس، وما بتدخلش
+// في تكلفة الدورة (الوضع الحالي). = true: بتتسجل مصروف مرة واحدة في الدورة
+// الشغالة وقت الدفع، وبتتشال لو الدفعة اتشالت. مفيش مكان تاني بياخد القرار ده.
+const FF_OBLIGATION_AS_COST = false;
+
+function ff_obligation_cost_apply(PDO $pdo, int $farmId, array $ob, float $amount, string $date, string $hand): ?int
+{
+    if (!FF_OBLIGATION_AS_COST || $amount <= 0) return null;
+    $cy = $pdo->prepare("SELECT id FROM cycles WHERE farm_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1");
+    $cy->execute([$farmId]);
+    $cycleId = (int)$cy->fetchColumn();
+    if (!$cycleId) return null; // مفيش دورة شغالة: ما نعلّقهاش على دورة مقفولة
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, party, note, entry_date, obligation_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$cycleId, 'expense', 'مستحقات', (string)$ob['title'], $amount, $hand, 'سداد: ' . $ob['title'], $date, (int)$ob['id'], ff_now()]);
+    return (int)$pdo->lastInsertId();
+}
+
+function ff_obligation_cost_remove(PDO $pdo, int $farmId, int $obligationId): void
+{
+    if (!FF_OBLIGATION_AS_COST) return;
+    $pdo->prepare('DELETE FROM entries WHERE obligation_id = ? AND cycle_id IN (SELECT id FROM cycles WHERE farm_id = ?)')
+        ->execute([$obligationId, $farmId]);
+}

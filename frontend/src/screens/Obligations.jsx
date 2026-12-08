@@ -1,6 +1,6 @@
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState, EmptyState } from '../components/ui'
-import { Num, Money, arDateFull, daysUntil, Counted, NOUN, DateText, today } from '../lib/format'
+import { Num, Money, money, arDateFull, daysUntil, Counted, NOUN, DateText, today } from '../lib/format'
 import { bootstrap, addDue, saveObligation, deleteObligation, listOptions, payObligation, undoObligationPay } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -81,7 +81,7 @@ export default function Obligations() {
       onSubmit: async (v) => {
         const amt = +v.amount
         if (!(amt > 0)) throw Object.assign(new Error('اكتب مبلغ أكبر من صفر'), { fieldErrors: { amount: 'اكتب مبلغ أكبر من صفر' } })
-        if (amt > left + 0.009) throw Object.assign(new Error(`الباقي على المستحق ${left} جنيه`), { fieldErrors: { amount: `الباقي على المستحق ${left} جنيه` } })
+        if (amt > left + 0.009) throw Object.assign(new Error(`الباقي على المستحق ${money(left)} جنيه`), { fieldErrors: { amount: `الباقي على المستحق ${money(left)} جنيه` } })
         await payObligation({ id: o.id, amount: amt, on: v.on || today(), hand: v.hand, title: o.title, note: v.note || null })
         return v
       },

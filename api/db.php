@@ -511,6 +511,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
     try { $pdo->exec('ALTER TABLE entries ADD COLUMN list_ref INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // المستحق اللي بيتسدد: كل دفعة بتتعلّم على المستحق بتاعها، عشان نعرف اتدفع منه كام ونقدر نرجّعها
     try { $pdo->exec('ALTER TABLE payments ADD COLUMN obligation_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN obligation_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE entries ADD COLUMN commission DECIMAL(12,2) NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE entries ADD COLUMN commission_to VARCHAR(120) NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE farms ADD COLUMN owner VARCHAR(120)'); } catch (Throwable $e) { /* موجود بالفعل */ }
