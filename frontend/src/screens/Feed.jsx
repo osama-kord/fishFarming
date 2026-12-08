@@ -95,8 +95,11 @@ export default function Feed() {
       submitLabel: m ? 'احفظ التعديل' : 'احفظ',
       fields: [
         { name: 'kind', label: 'الحركة', type: 'select', options: [{ value: 'in', label: 'نقلات داخلة' }, { value: 'out', label: 'نقلات خارجة لبره' }], defaultValue: m ? m.kind : 'in' },
-        { name: 'loads', label: 'عدد النقلات', type: 'number', required: true, placeholder: 'مثال 3', defaultValue: m && m.loads ? String(m.loads) : '' },
-        { name: 'kg', label: 'الوزن (كجم) — لو وزنته', type: 'number', hint: 'اختياري. سيبه فاضي لو مش متوزّن', defaultValue: m && m.kg ? String(m.kg) : '' },
+        { name: 'loads', label: 'عدد النقلات', type: 'number', placeholder: 'مثال 3', hint: 'لو بتعدها بالعربية', defaultValue: m && m.loads ? String(m.loads) : '' },
+        { name: 'sacks', label: 'عدد الشوالات — لو بتعدها بالشوال', type: 'number', hint: 'اختياري. لو كتبت شوالات، الوزن بيتحسب منها', defaultValue: m && m.sacks ? String(m.sacks) : '' },
+        { name: 'sack_kg', label: 'وزن الشوال (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: m && m.sackKg && Number(m.sackKg) !== 25 ? 'custom' : '25' },
+        { name: 'sack_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20', defaultValue: m && m.sackKg && Number(m.sackKg) !== 25 ? String(m.sackKg) : '' },
+        { name: 'kg', label: 'الوزن (كجم) — لو وزنته', type: 'number', hint: 'اختياري. سيبه فاضي لو مش متوزّن', defaultValue: m && m.kg && !m.sacks ? String(m.kg) : '' },
         { name: 'price', label: 'السعر الإجمالي (جنيه)', type: 'number', hint: 'اختياري، لو دافع', defaultValue: m && m.price ? String(m.price) : '' },
         { name: 'who', label: 'من عند مين (اختياري)', type: 'text', placeholder: 'اسم التاجر أو المورد', defaultValue: m && m.who ? m.who : '' },
         { name: 'credit', label: 'دفعت ولا عليها حساب؟', type: 'select', options: [{ value: 'no', label: 'دفعت' }, { value: 'yes', label: 'عليها حساب' }], defaultValue: m && m.credit ? 'yes' : 'no' },
@@ -104,20 +107,25 @@ export default function Feed() {
         { name: 'note', label: 'ملاحظة (اختياري)', type: 'text', defaultValue: m && m.note ? m.note : '' },
       ],
       liveTotal: (v) => {
-        if (!v.loads) return null
-        const kg = v.kg ? ` · ${one(Number(v.kg))} كجم` : ''
-        const egp = v.price ? ` · ${money(Number(v.price))} جنيه` : ''
-        return `${one(Number(v.loads))} نقلة سبلة${kg}${egp}`
+        const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
+        const fromSacks = v.sacks && w ? Math.round(Number(v.sacks) * w * 100) / 100 : null
+        const kg = fromSacks || (v.kg ? Number(v.kg) : null)
+        if (!v.loads && !kg) return null
+        const head = v.loads ? `${one(Number(v.loads))} نقلة` : `${one(Number(v.sacks))} شوالة`
+        return `${head}${kg ? ` · ${one(kg)} كجم` : ''}${v.price ? ` · ${money(Number(v.price))} جنيه` : ''}`
       },
       onSubmit: async (v) => {
+        const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
+        const sacks = v.sacks ? Number(v.sacks) : 0
+        const kgFromSacks = sacks > 0 && w > 0 ? Math.round(sacks * w * 100) / 100 : 0
         const payload = {
           kind: v.kind === 'out' ? 'out' : 'in',
           feed_kind: 'sabla',
           feed: 'سبلة',
-          loads: Number(v.loads),
-          kg: v.kg ? Number(v.kg) : 0,
-          sacks: 0,
-          sack_kg: 25,
+          loads: v.loads ? Number(v.loads) : 0,
+          kg: kgFromSacks || (v.kg ? Number(v.kg) : 0),
+          sacks,
+          sack_kg: w || 25,
           price: v.price ? Math.round(Number(v.price) * 100) / 100 : 0,
           credit: v.credit === 'yes',
           who: v.who || '',

@@ -992,9 +992,17 @@ function ff_feed(PDO $pdo, int $farmId): array {
         $kinds[$kk]['names'][] = $r['name'];
     }
     foreach ($kinds as $kk => $v) {
-        $kinds[$kk]['known'] = $v['kgIn'] > 0;
-        $kinds[$kk]['leftKg'] = $v['kgIn'] > 0 ? round($v['kgIn'] - $v['kgOut'] - $v['eatenKg'], 2) : null;
+        // الفاضل: نوع متسجلش منه حاجة = صفر (مفيش مخزون، مش مجهول).
+        // نوع اتسجل بعدد من غير وزن = مش معروف، لأن الكيلو ما ينفعش يتحسب.
+        $hasMoves = $v['loads'] > 0 || $v['sacksIn'] > 0 || $v['kgIn'] > 0;
+        $kinds[$kk]['hasMoves'] = $hasMoves;
+        $kinds[$kk]['known'] = $v['kgIn'] > 0 || !$hasMoves;
+        $kinds[$kk]['leftKg'] = $v['kgIn'] > 0
+            ? round($v['kgIn'] - $v['kgOut'] - $v['eatenKg'], 2)
+            : ($hasMoves ? null : 0.0);
         $kinds[$kk]['avgKgPrice'] = $v['kgIn'] > 0 ? round($v['cost'] / $v['kgIn'], 2) : null;
+        $kinds[$kk]['sackKg'] = ($v['sacksIn'] > 0 && $v['kgIn'] > 0) ? round($v['kgIn'] / $v['sacksIn'], 2) : null;
+        $kinds[$kk]['leftSacks'] = ($kinds[$kk]['leftKg'] !== null && $kinds[$kk]['sackKg']) ? round($kinds[$kk]['leftKg'] / $kinds[$kk]['sackKg'], 1) : null;
         $kinds[$kk]['eatenKg'] = round($v['eatenKg'], 2);
     }
     $tot['eatenUnnamedKg'] = round($eatenUnnamed, 2);

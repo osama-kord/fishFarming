@@ -17,7 +17,7 @@ function Row({ label, value, sub }) {
         <div className="text-[0.8889rem] font-bold text-ink">{label}</div>
         {sub ? <div className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{sub}</div> : null}
       </div>
-      <div className="shrink-0 text-end text-[1rem] font-extrabold text-ink">{value}</div>
+      <div className="shrink-0 whitespace-nowrap text-end text-[1rem] font-extrabold text-ink">{value}</div>
     </div>
   )
 }
@@ -134,8 +134,13 @@ export default function Summary() {
           const kSacks = sum(kIns, (m) => m.sacks)
           const kKgOut = sum(kOuts, (m) => m.kg)
           const kEatenKg = sum(kEaten, (e) => e.kg)
-          const kEatenEgp = eatenByKindEgp ? Number(eatenByKindEgp[kd.id] && eatenByKindEgp[kd.id].cost) || 0 : 0
           const st = storeKinds.find((x) => x.kind === kd.id) || null
+          // تكلفة اللي اتاكل: من تفصيل الدورة لو موجود، وإلا بكيلو النوع × سعر الكيلو
+          // اللي المخزن بيحسب بيه (نفس سعر بنود التكلفة، مش حساب تاني).
+          const splitCost = eatenByKindEgp ? Number(eatenByKindEgp[kd.id] && eatenByKindEgp[kd.id].cost) || 0 : 0
+          const kEatenEgp = splitCost > 0
+            ? splitCost
+            : (st && st.avgKgPrice ? Math.round(kEatenKg * Number(st.avgKgPrice) * 100) / 100 : 0)
           const leftKnown = st && st.leftKg !== null && st.leftKg !== undefined
           return (
             <Card key={kd.id} className="divide-y divide-line-2 px-4">
@@ -149,14 +154,16 @@ export default function Summary() {
               </div>
               <Row
                 label="نقلات الشراء"
-                value={<Counted n={kIns.length} forms={NOUN.feedMove} />}
+                value={kIns.length === 0 ? '—' : (kd.unit === 'load'
+                  ? <><Num>{money(kIns.length)}</Num> {kIns.length === 1 ? 'نقلة' : 'نقلات'}</>
+                  : <Counted n={kIns.length} forms={NOUN.feedMove} />)}
                 sub={kIns.length
                   ? <>{kKgIn > 0 ? <><Num>{money(kKgIn)}</Num> كجم · </> : null}<Money value={kEgpIn} /></>
                   : 'مفيش نقلات في المدة دي'}
               />
               <Row
                 label="سحبات الدورات"
-                value={<Counted n={kEaten.length} forms={NOUN.entry} />}
+                value={kEaten.length === 0 ? '—' : <Counted n={kEaten.length} forms={NOUN.entry} />}
                 sub={kEaten.length
                   ? <><Num>{money(kEatenKg)}</Num> كجم · {kEatenEgp > 0 ? <Money value={kEatenEgp} /> : 'السعر مش معروف'}</>
                   : 'مفيش سحبات في المدة دي'}
@@ -165,10 +172,14 @@ export default function Summary() {
                 label="الفاضل في المخزن"
                 value={leftKnown ? <><Num>{money(st.leftKg)}</Num> كجم</> : 'مش معروف'}
                 sub={leftKnown
-                  ? (kd.unit === 'load'
-                    ? 'الرصيد للمخزن دلوقتي، مش لآخر الدورة'
-                    : <>حوالي <Num>{money(st.leftSacks)}</Num> شوال · الرصيد للمخزن دلوقتي</>)
-                  : 'محتاج نقلة مسجّلة عشان يتعرف'}
+                  ? (Number(st.kgIn) === 0
+                    ? 'مفيش سبلة مسجلة في المخزن'
+                    : (kd.unit === 'load'
+                      ? 'الرصيد للمخزن دلوقتي، مش لآخر الدورة'
+                      : (st.leftSacks !== null && st.leftSacks !== undefined
+                        ? <>حوالي <Num>{money(st.leftSacks)}</Num> شوال · الرصيد للمخزن دلوقتي</>
+                        : 'الرصيد للمخزن دلوقتي')))
+                  : 'النقلة متسجلة بعدد من غير وزن، فالكيلو مش معروف'}
               />
               {kKgOut > 0 ? (
                 <Row label="خرج لبرّه" value={<><Num>{money(kKgOut)}</Num> كجم</>} sub="مش على الدورات" />
@@ -181,10 +192,10 @@ export default function Summary() {
       <SectionHead title="الطلعات" note={cyc ? 'طلعات الحوض في مدة الدورة' : 'كل الطلعات'} />
       <div className="px-5">
         <Card className="divide-y divide-line-2 px-4">
-          <Row label="عدد الطلعات" value={<Counted n={hs.length} forms={NOUN.harvest} />} sub={hs.length ? null : 'مفيش طلعات في المدة دي'} />
+          <Row label="عدد الطلعات" value={hs.length ? <Counted n={hs.length} forms={NOUN.harvest} /> : '—'} sub={hs.length ? null : 'مفيش طلعات في المدة دي'} />
           <Row label="كيلو خرج في العربية" value={<><Num>{money(harvestKg)}</Num> كجم</>} sub="من الطلعات: بلطي وبوري، بوكسات ونقل" />
           <Row label="الفلوس اللي جت" value={<Money value={harvestEgp} />} />
-          <Row label="عدد العربيات" value={<Counted n={trucks} forms={NOUN.truck} />} />
+          <Row label="عدد العربيات" value={trucks ? <Counted n={trucks} forms={NOUN.truck} /> : '—'} sub={trucks ? null : 'مفيش عربيات في المدة دي'} />
         </Card>
       </div>
 
@@ -218,7 +229,7 @@ export default function Summary() {
       <SectionHead title="البيع" note={cyc ? 'بيعات الدورة' : 'كل البيع'} />
       <div className="px-5">
         <Card className="divide-y divide-line-2 px-4">
-          <Row label="عدد البيعات" value={<Counted n={sales.length} forms={NOUN.entry} />} sub={sales.length ? null : 'مفيش بيع في المدة دي'} />
+          <Row label="عدد البيعات" value={sales.length ? <Counted n={sales.length} forms={NOUN.entry} /> : '—'} sub={sales.length ? null : 'مفيش بيع في المدة دي'} />
           <Row label="كيلو اتباع" value={<><Num>{money(soldKg)}</Num> كجم</>} sub="من البيع: الكيلو اللي اتباع فعلًا" />
           <Row label="الفلوس من البيع" value={<Money value={soldEgp} />} sub={soldKg > 0 ? <>يعني الكيلو اتباع بـ <Num>{money(Math.round((soldEgp / soldKg) * 10) / 10)}</Num> جنيه</> : null} />
         </Card>
