@@ -192,7 +192,7 @@ export default function Home({ onOpen, onTab }) {
                 {closed.pond ? `${closed.pond.name} · ` : ''}{closed.cycle.name}
                 {closed.cycle.end_date ? <> · خلصت <DateText>{arDate(closed.cycle.end_date)}</DateText></> : null}
               </p>
-              <div className="mt-3 flex border-t border-white/15 pt-3">
+              <div className="mt-3 flex ff-flex3 border-t border-white/15 pt-3">
                 {[['تكلفة الكيلو', one(closed.costPerKg)], ['اتبيع بـ', one(closed.avgPrice)], ['ربح الكيلو', closed.avgPrice !== null && closed.costPerKg !== null ? one(closed.avgPrice - closed.costPerKg) : '—']].map(([l, v], i) => (
                   <div key={l} className={`flex-1 ${i ? 'border-s border-white/15 ps-3' : ''}`}>
                     <div className="text-[0.7778rem] font-semibold text-white/55">{l}</div>
