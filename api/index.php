@@ -1396,7 +1396,8 @@ if ($r === 'payments' && !$id && $method === 'POST') {
     // دفعة على حساب مفتوح بتقلل اللي عليه. السقف هو إجمالي الحساب مش الباقي منه،
     // وإلا الدفعة الكبيرة بتمسح اللي اتقبض قبلها بدل ما تتضاف عليه.
     if ($rid !== null) {
-        $leftOnRec = (float)$rec['amount'];
+        // في الداتا: amount هو إجمالي الحساب، والباقي = الإجمالي ناقص المقبوض
+        $leftOnRec = (float)$rec['amount'] - (float)$rec['paid_amount'];
         if ($amount > $leftOnRec + 0.009) {
             ff_fail('المبلغ أكبر من الباقي على الحساب (' . number_format($leftOnRec, 0) . ' جنيه)', 422);
         }
