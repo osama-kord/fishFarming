@@ -123,7 +123,9 @@ function ff_totals(array $cycle, array $entries): array {
     // معامل التحويل: العلف على النمو (المبيع + اللي في الحوض - وزن الإصبعية وقت التسكين)
     $stockedKg = ((float)($cycle['stocked_avg_g'] ?? 0) * (int)$cycle['stocked_count']) / 1000;
     $gainKg = round($kgSold + $inPondKg - $stockedKg, 2);
-    $profit = $revenue - $cost;
+    // عمولته هو دخل تاني: بيدخل الربح، ومش جزء من إيراد البيع (ما يتعدش مرتين)
+    $otherIncome = $commSelf;
+    $profit = $revenue + $otherIncome - $cost;
     arsort($byCat);
     $cats = [];
     foreach ($byCat as $k => $v) $cats[] = ['category' => $k, 'amount' => round($v, 2)];
@@ -132,6 +134,7 @@ function ff_totals(array $cycle, array $entries): array {
         'cost' => round($cost, 2),
         'revenue' => round($revenue, 2),
         'profit' => round($profit, 2),
+        'otherIncome' => round($otherIncome, 2),
         'kgSold' => round($kgSold, 2),
         'kgFeed' => round($kgFeed, 2),
         // A ratio with nothing underneath it is unknown, never zero: a zero reads

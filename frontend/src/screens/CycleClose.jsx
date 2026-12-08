@@ -164,7 +164,7 @@ export default function CycleClose({ onTab } = {}) {
             <span className="text-[13.5px] font-extrabold text-green"><Money value={closed.commissionSelf || 0} /></span>
           </div>
           <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
-            فوق سعر البيع كمان، وبتتجمع لك لوحدك. مش جزء من إيراد البيعة، فمش بتتحسب مرتين.
+            دخل تاني في الدورة: بيدخل الربح وإيدك، ومش جزء من إيراد البيعة عشان ما يتعدش مرتين.
           </p>
           {commissions.length ? (
             <div className="mt-3 border-t border-line-2 pt-1">

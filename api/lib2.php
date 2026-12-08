@@ -1434,6 +1434,21 @@ function ff_cash_hands(PDO $pdo, int $farmId): array {
         $people[$h['from']]['handedOver'] += $h['amount'];
         $people[$h['to']]['taken'] += $h['amount'];
     }
+    // عمولة صاحب المزرعة: فلوس وصلت له فعلاً، فبتدخل إيده (مش دفعة على عميل)
+    try {
+        $ow = $pdo->prepare('SELECT owner FROM farms WHERE id = ?');
+        $ow->execute([$farmId]);
+        $ownerName = trim((string)$ow->fetchColumn());
+        if ($ownerName !== '') {
+            $cq = $pdo->prepare("SELECT COALESCE(SUM(e.commission),0) FROM entries e JOIN cycles c ON c.id = e.cycle_id WHERE c.farm_id = ? AND e.commission IS NOT NULL AND (e.commission_to IS NULL OR TRIM(e.commission_to) = '')");
+            $cq->execute([$farmId]);
+            $com = (float)$cq->fetchColumn();
+            if ($com > 0) {
+                $add($ownerName);
+                $people[$ownerName]['received'] += $com;
+            }
+        }
+    } catch (Throwable $e) { /* لو الحساب مش متاح، الكاش يفضل زي ما هو */ }
     $out = [];
     foreach ($people as $p) {
         $p['inHand'] = round($p['received'] + $p['taken'] - $p['handedOver'] - ($p['paid'] ?? 0), 2);
