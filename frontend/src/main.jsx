@@ -3,8 +3,16 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
 
-// ?theme=dark renders the dark theme, used for the design review screenshots.
-if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.classList.add('dark')
+import { applyTheme, savedTheme, watchSystemTheme } from './lib/theme'
+import { applyFontFamily, savedFontFamily } from './lib/fontFamily'
+
+// الوضع الليلي: الاختيار المحفوظ بيتطبق قبل أول رسم عشان ما يحصلش وميض
+applyTheme(savedTheme(), { save: false })
+applyFontFamily(savedFontFamily())
+watchSystemTheme()
+// ?theme=dark أو ?theme=light بيفرضوا وضع معيّن، للتصوير والمراجعة
+const forced = new URLSearchParams(location.search).get('theme')
+if (forced === 'dark' || forced === 'light') applyTheme(forced, { save: false })
 
 createRoot(document.getElementById('root')).render(<App />)
 
