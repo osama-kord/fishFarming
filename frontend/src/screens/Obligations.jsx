@@ -1,11 +1,12 @@
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState, EmptyState } from '../components/ui'
 import { Num, Money, arDateFull, daysUntil, Counted, NOUN, DateText } from '../lib/format'
-import { bootstrap, addDue, settleObligation, saveObligation, deleteObligation } from '../lib/api'
+import { bootstrap, addDue, settleObligation, saveObligation, deleteObligation, listOptions } from '../lib/api'
 import { useData } from '../lib/useData'
 
-// الالتزامات اللي بتيجي كل موسم أو كل شهر: إيجار الأرض، الرخصة، التأمين، أقساط، زريعة
-const KINDS = [
+// أنواع الالتزامات جاية من قوايم المزرعة. النوع ليه كود محفوظ في الداتا
+// (land/license/…) فالاسم في الليستة بيتطابق بالكود، وأي بند جديد بياخد other.
+const KIND_CODES = [
   { value: 'land', label: 'إيجار أرض' },
   { value: 'license', label: 'رخصة' },
   { value: 'insurance', label: 'تأمين' },
@@ -14,11 +15,12 @@ const KINDS = [
   { value: 'machine', label: 'موتور' },
   { value: 'other', label: 'حاجة تانية' },
 ]
+const kindOptions = () => listOptions('obligation', KIND_CODES, 'other')
 const KIND_LABEL = { land: 'أرض', license: 'رخصة', insurance: 'تأمين', loan: 'قسط', fry: 'زريعة', machine: 'موتور' }
 
 const fieldsFor = (o = {}) => [
   { name: 'title', label: 'البيان', required: true, placeholder: 'إيجار الأرض', defaultValue: o.title || '' },
-  { name: 'kind', label: 'نوعه', type: 'select', options: KINDS, defaultValue: o.kind || 'land' },
+  { name: 'kind', label: 'نوعه', ...(kindOptions().length ? { type: 'select', options: kindOptions(), defaultValue: o.kind || kindOptions()[0].value } : { type: 'text' }) },
   { name: 'amount', label: 'المبلغ', type: 'number', required: true, defaultValue: o.amount ? String(o.amount) : '' },
   { name: 'due_date', label: 'تاريخ الاستحقاق', type: 'date', required: true, hint: 'يوم / شهر / سنة', defaultValue: o.due || '' },
   { name: 'lead_days', label: 'تنبيه قبلها بكام يوم', type: 'number', defaultValue: String(o.warn ?? 60) },

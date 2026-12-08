@@ -7,8 +7,6 @@ export const TURN_TIMES = (() => {
   return out
 })()
 
-export const TURN_SOURCES = ['الترعة', 'ماكينة', 'تاني']
-
 export const turnStart = (t) => new Date(`${t.date}T${t.from || '00:00'}:00`)
 export const turnEnd = (t) => new Date(`${t.date}T${t.to || '23:59'}:59`)
 

@@ -2,9 +2,9 @@ import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, 
 import Icon from '../components/Icon'
 import WaterTurnCard from '../components/WaterTurn'
 import { Counted, NOUN, DateText, arDate, timeAr, today } from '../lib/format'
-import { bootstrap, addWaterTurn, answerWaterTurn, deleteWaterTurn } from '../lib/api'
+import { bootstrap, addWaterTurn, answerWaterTurn, deleteWaterTurn, listNames } from '../lib/api'
 import { useData } from '../lib/useData'
-import { TURN_TIMES, TURN_SOURCES, sortTurns, turnState, turnWindow, turnDay, tapTime, answerLabel } from '../lib/water'
+import { TURN_TIMES, sortTurns, turnState, turnWindow, turnDay, tapTime, answerLabel } from '../lib/water'
 
 const timeOptions = [{ value: '', label: 'اختار' }, ...TURN_TIMES.map((t) => ({ value: t, label: timeAr(t) }))]
 
@@ -48,7 +48,7 @@ export default function Water() {
         { name: 'date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
         { name: 'from', label: 'من', type: 'select', options: timeOptions, required: true },
         { name: 'to', label: 'لحد', type: 'select', options: timeOptions, required: true },
-        { name: 'source', label: 'المية جاية منين', type: 'select', options: TURN_SOURCES, defaultValue: 'الترعة' },
+        { name: 'source', label: 'المية جاية منين', ...(listNames('water').length ? { type: 'select', options: listNames('water'), defaultValue: listNames('water')[0] } : { type: 'text', required: true }) },
         { name: 'note', label: 'ملاحظة', placeholder: 'مش لازم' },
       ],
       onSubmit: async (v) => {

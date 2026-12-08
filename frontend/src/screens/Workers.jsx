@@ -1,17 +1,24 @@
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import { Num, Money, money, arDateFull, Counted, NOUN, DateText, today } from '../lib/format'
-import { bootstrap, addWorker, updateWorker, deleteWorker, payWorker } from '../lib/api'
+import { bootstrap, addWorker, updateWorker, deleteWorker, payWorker, listNames, listOptions } from '../lib/api'
 import { useData } from '../lib/useData'
 
-const ROLES = [{ value: 'عامل', label: 'عامل' }, { value: 'غفير', label: 'غفير' }, { value: 'فني', label: 'فني' }]
-const PAY_KINDS = [
+// وظايف العمال وطريقة الأجر جايين من قوايم المزرعة. طريقة الأجر ليها أكواد
+// محفوظة على العامل (month/day/sale_pct) فالاسم في الليستة بيتطابق بالكود.
+const PAY_CODES = [
   { value: 'month', label: 'شهري' },
   { value: 'day', label: 'باليوم' },
   { value: 'sale_pct', label: 'نسبة من البيعة' },
 ]
+const roleOptions = () => listNames('worker_role').map((n) => ({ value: n, label: n }))
+const payOptions = () => listOptions('pay_kind', PAY_CODES, 'month')
 
-const payKindLabel = (k) => (PAY_KINDS.find((p) => p.value === k) || PAY_KINDS[0]).label
+const payKindLabel = (k) => {
+  const hit = payOptions().find((p) => p.value === k)
+  if (hit) return hit.label
+  return k === 'day' ? 'باليوم' : k === 'sale_pct' ? 'نسبة من البيعة' : 'شهري'
+}
 
 // إزاي أجره بيتحسب، مكتوب بالعامية على كل عامل
 function payLine(w) {
@@ -36,9 +43,9 @@ export default function Workers() {
 
   const workerFields = (w) => [
     { name: 'name', label: 'الاسم', required: true, defaultValue: w?.name || '', placeholder: 'مثال: محمود' },
-    { name: 'role', label: 'وظيفته', type: 'select', options: ROLES, defaultValue: w?.role || 'عامل' },
+    { name: 'role', label: 'وظيفته', ...(roleOptions().length ? { type: 'select', options: roleOptions(), defaultValue: w?.role || roleOptions()[0].value } : { type: 'text', defaultValue: w?.role || '' }) },
     { name: 'phone', label: 'رقمه (اختياري)', ltr: true, defaultValue: w?.phone || '', placeholder: '01xxxxxxxxx' },
-    { name: 'pay_kind', label: 'بيتقاضى إزاي', type: 'select', options: PAY_KINDS, defaultValue: w?.payKind || 'month' },
+    { name: 'pay_kind', label: 'بيتقاضى إزاي', type: 'select', options: payOptions(), defaultValue: w?.payKind || (payOptions()[0]?.value || 'month') },
     { name: 'salary', label: 'الأجر أو النسبة', type: 'number', defaultValue: w ? String(w.rate) : '', required: true,
       hint: 'شهري: جنيه في الشهر · باليوم: جنيه في اليوم · بالنسبة: % من البيعة' },
     { name: 'hired_on', label: 'من تاريخ', type: 'date', defaultValue: w?.hiredOn || today(), hint: 'يوم / شهر / سنة' },

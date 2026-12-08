@@ -1,12 +1,10 @@
 // The one entry form. Every screen opens it with a kind and gets the same fields,
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
-import { addEntry, updateEntry, addFishType, addLot, uploadPhoto, addIncident, activeList } from './api'
+import { addEntry, updateEntry, addFishType, addLot, uploadPhoto, addIncident, listField } from './api'
 import { makeThumb } from './photo'
 import { today, arDate } from './format'
 
-const EXPENSE_CATS = ['سولار', 'كهرباء', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
-const LOSS_CAUSES = ['نفوق', 'سرقة', 'مرض', 'كهرباء', 'أخرى']
 
 // أوزان البوكسات: اللي بيتكتب في الخانة هو وزن كل بوكسة مليانة، بينهم مسافة أو فاصلة.
 // الطرح (وزن البوكسة الفاضية) بيتخصم من كل واحدة، والصافي هو اللي بيتحاسب عليه.
@@ -25,7 +23,7 @@ const SPECS = {
     title: 'سجّل علف النهاردة',
     description: 'كمية العلف بس. فلوس العلف بتتسجل مرة واحدة في النقلة، عشان ما تتعدّش مرتين.',
     fields: () => [
-      { name: 'feed_type', label: 'نوع العلف', type: 'select', options: ['علف', 'سبلة'], defaultValue: 'علف' },
+      listField('feed_type', 'feed_type', 'نوع العلف'),
       { name: 'qty', label: 'الكمية', type: 'number', required: true, hint: 'عدد الشكاير لو الوحدة شكارة، أو كجم' },
       { name: 'unit', label: 'الوحدة', type: 'select', options: ['كجم', 'شكارة'], defaultValue: 'كجم' },
       { name: 'sack_kg', label: 'وزن الشكارة (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25', hint: 'بيتستخدم لما الوحدة شكارة' },
@@ -89,7 +87,7 @@ const SPECS = {
   expense: {
     title: 'سجّل مصروف',
     fields: () => [
-      { name: 'category', label: 'البند', type: 'select', options: activeList('expense', EXPENSE_CATS), defaultValue: activeList('expense', EXPENSE_CATS)[0] },
+      listField('expense', 'category', 'البند'),
       { name: 'amount', label: 'المبلغ (جنيه)', type: 'number', required: true },
       { name: 'title', label: 'البيان (اختياري)', placeholder: 'سولار 300 لتر' },
       { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
@@ -229,7 +227,7 @@ const SPECS = {
       { name: 'worker_id', label: 'الحادثة على اسم مين؟', type: 'select', required: true,
         options: [{ value: '', label: 'اختار العامل' },
           ...(workers || []).filter((w) => w.active !== 0).map((w) => ({ value: String(w.id), label: w.role ? `${w.name} · ${w.role}` : w.name }))] },
-      { name: 'cause', label: 'السبب', type: 'select', options: activeList('loss', LOSS_CAUSES), defaultValue: activeList('loss', LOSS_CAUSES)[0] },
+      listField('loss', 'cause', 'السبب'),
       { name: 'amount', label: 'قيمة الخسارة (جنيه)', type: 'number', required: true },
       { name: 'fish_count', label: 'عدد السمك (تقريبي)', type: 'number' },
       { name: 'note', label: 'تفاصيل', placeholder: '900 سمكة وزن 300 جم' },

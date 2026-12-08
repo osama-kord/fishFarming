@@ -22,11 +22,23 @@ function dayCount(from) {
   return Math.max(0, Math.round((b - a) / 86400000))
 }
 
-// قوايم المزرعة الشغالة، عشان الفورمات تقرا منها بدل الثوابت
+// قوايم المزرعة الشغالة. الفورمات بتقرا منها، ومفيش قوايم ثابتة في الكود.
 let LISTS = {}
-export const activeList = (kind, fallback) => {
-  const rows = (LISTS[kind] || []).filter((r) => r.active)
-  return rows.length ? rows.map((r) => r.name) : fallback
+export const listNames = (kind) => (LISTS[kind] || []).filter((r) => r.active).map((r) => r.name)
+// القوايم اللي ليها كود محفوظ في الداتا (نوع الالتزام، طريقة الأجر، نوع العربية):
+// الاسم اللي في الليستة بيتطابق بالكود المعروف، وأي بند جديد بياخد الكود الافتراضي
+// عشان السيرفر ما يرفضهوش. الأسماء نفسها كلها جاية من القوايم.
+export const listOptions = (kind, known, fallbackValue) => listNames(kind).map((name) => {
+  const hit = known.find((k) => k.label === name)
+  return { value: hit ? hit.value : fallbackValue, label: name }
+})
+// خانة اختيار من الليستة، ولو المزرعة مسحت كل بنودها تبقى خانة كتابة
+// عشان الفورم ما يقفش على قايمة فاضية.
+export const listField = (kind, name, label, extra = {}) => {
+  const opts = listNames(kind)
+  return opts.length
+    ? { name, label, type: 'select', options: opts, defaultValue: opts[0], ...extra }
+    : { name, label, type: 'text', ...extra }
 }
 
 function adapt(raw) {

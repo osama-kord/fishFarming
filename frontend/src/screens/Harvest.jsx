@@ -5,10 +5,14 @@ import { Num, Counted, NOUN, arDate, money, today } from '../lib/format'
 import {
   bootstrap, addGrade, updateGrade, deleteGrade,
   addHarvest, deleteHarvest, addTruck, deleteTruck, addHarvestLine, deleteHarvestLine,
-  setTruckPaid, setTruckEmpty, setTruckBroker, payReceivable,
+  setTruckPaid, setTruckEmpty, setTruckBroker, payReceivable, listOptions,
 } from '../lib/api'
 import InvoiceOverlay from '../components/Invoice'
 import { useData } from '../lib/useData'
+
+// أنواع العربيات جاية من قوايم المزرعة. النوع ليه كود محفوظ (truck/barrel)
+// فالاسم في الليستة بيتطابق بالكود، وأي بند جديد بيتعامل على إنه تلاجة.
+const truckOptions = () => listOptions('truck', [{ value: 'truck', label: 'تلاجة' }, { value: 'barrel', label: 'براميل' }], 'truck')
 
 const num = (n) => Number(n || 0).toLocaleString('en-US')
 const plain = (n) => {
@@ -109,7 +113,7 @@ export default function Harvest() {
       fields: [
         { name: 'owner_name', label: 'اسم صاحب العربية', required: true, placeholder: 'مثال: عم رجب' },
         { name: 'owner_phone', label: 'رقمه (اختياري)', ltr: true, placeholder: '01xxxxxxxxx' },
-        { name: 'kind', label: 'نوع العربية', type: 'select', options: [{ value: 'truck', label: 'تلاجة' }, { value: 'barrel', label: 'براميل' }], defaultValue: 'truck' },
+        { name: 'kind', label: 'نوع العربية', ...(truckOptions().length ? { type: 'select', options: truckOptions(), defaultValue: truckOptions()[0].value } : { type: 'text' }) },
         { name: 'ice', label: 'فيها تلج؟', type: 'select', options: [{ value: '1', label: 'فيه تلج' }, { value: '0', label: 'مفيش تلج' }], defaultValue: '1' },
         { name: 'ice_kg', label: 'التلج (كجم، اختياري)', type: 'number', showIf: (v) => String(v.ice) === '1' },
         { name: 'barrels', label: 'عدد البراميل', type: 'number', showIf: (v) => v.kind === 'barrel', hint: 'البرميل بياخد حوالي 3 بوكسات' },
