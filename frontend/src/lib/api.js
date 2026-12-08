@@ -243,26 +243,44 @@ export { MOCK }
 const BASE = (import.meta.env.VITE_API_BASE || 'api').replace(/\/$/, '')
 const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms))
 
-// الاستضافة بتحط صفحة تحقق (aes.js) مكان الـ JSON لما تحس إن فيه طلبات كتير.
-// لو وصلتنا الصفحة دي: نعمل تحميل كامل مرة واحدة عشان المتصفح يشغّل السكربت وياخد الكوكي،
-// وما نعرضش نص الخطأ الخام للمستخدم في أي حال.
-const CHALLENGE = /aes\.js|__test=|Checking your browser|Just a moment/i
+// الاستضافة بتحط صفحة تحقق (aes.js) مكان الـ JSON لما تحس إن فيه طلبات كتير،
+// أو لما الكوكي بتاعها ينتهي في نص الشغل. أي رد مش JSON بنعتبره تحقق:
+// - نحاول تحميل كامل مرة واحدة عشان المتصفح يشغّل السكربت وياخد الكوكي.
+// - لو التحميل التلقائي اتعمل قريب ومازال بيفشل، بنطلع رسالة واضحة بزر تحديث،
+//   مش رسالة شبكة عامة، وما بنعملش reload في حلقة.
+// المسودات في الشيت محفوظة في sessionStorage، فالتحديث ما بيضيعش اللي المستخدم كتبه.
+let challengeHandler = null
+export function onChallenge(fn) { challengeHandler = fn }
+const CHALLENGE_RELOAD_KEY = 'ff_challenge_reload'
+const CHALLENGE_WINDOW = 90000
 function challengeReload() {
   try {
-    const last = Number(sessionStorage.getItem('ff_challenge_reload') || 0)
-    if (Date.now() - last > 90000) {
-      sessionStorage.setItem('ff_challenge_reload', String(Date.now()))
+    const last = Number(sessionStorage.getItem(CHALLENGE_RELOAD_KEY) || 0)
+    if (Date.now() - last > CHALLENGE_WINDOW) {
+      sessionStorage.setItem(CHALLENGE_RELOAD_KEY, String(Date.now()))
       setTimeout(() => location.reload(), 80)
       return true
     }
   } catch { /* ignore */ }
   return false
 }
+// الرد اللي مش JSON: صفحة HTML (تحقق الهوست) أو أي حاجة مش JSON خالص
+function looksHtml(text, contentType) {
+  const head = String(text || '').trimStart().slice(0, 600).toLowerCase()
+  const type = String(contentType || '').toLowerCase()
+  return head.startsWith('<') || head.includes('aes.js') || type.includes('text/html')
+}
 async function readJson(res) {
   const text = await res.text()
   try { return JSON.parse(text) } catch {
     if (typeof console !== 'undefined') console.error('api returned non-JSON', res.status, text.slice(0, 200))
-    if (CHALLENGE.test(text) && challengeReload()) throw new Error('بنجهّز الصفحة، استنى لحظة…')
+    if (looksHtml(text, res.headers.get('content-type'))) {
+      if (challengeReload()) throw new Error('بنجهّز الصفحة، استنى لحظة…')
+      const e = new Error('الموقع طلب تحقق، اضغط لتحديث الصفحة')
+      e.challenge = true
+      if (challengeHandler) challengeHandler()
+      throw e
+    }
     throw new Error('السيرفر مش راجع دلوقتي. جرّب تاني بعد شوية')
   }
 }

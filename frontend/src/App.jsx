@@ -28,6 +28,21 @@ import Login from './screens/Login'
 import { MOCK, onUnauthorized } from './lib/api'
 import { showToast, ToastHost } from './components/ui'
 import ErrorBoundary from './components/ErrorBoundary'
+import { onChallenge } from './lib/api'
+
+// لو الاستضافة ردّت بصفحة تحقق بدل البيانات، وده حصل بعد ما التحميل التلقائي اتعمل
+// قريب، بنقف هنا برسالة واضحة وزرار تحديث بدل رسالة شبكة عامة.
+function ChallengeScreen({ onReload }) {
+  return (
+    <div dir="rtl" className="grid min-h-dvh place-items-center bg-paper p-6">
+      <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-6 text-center">
+        <div className="text-lg font-bold text-ink">الموقع طلب تحقق</div>
+        <p className="mt-2 text-[13.5px] leading-6 text-ink-2">اضغط لتحديث الصفحة. اللي كنت بتكتبه محفوظ وهيرجع لك.</p>
+        <button onClick={onReload} className="mt-4 w-full rounded-xl bg-deep px-4 py-3 font-bold text-white">حدّث الصفحة</button>
+      </div>
+    </div>
+  )
+}
 
 const SCREENS = {
   lists: Lists,
@@ -40,9 +55,12 @@ const SCREENS = {
 export default function App() {
   const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'home')
   const [authed, setAuthed] = useState(MOCK || !!localStorage.getItem('ff_token'))
+  const [challenge, setChallenge] = useState(false)
   useEffect(() => {
     onUnauthorized(() => { setAuthed(false); showToast('الجلسة انتهت، ادخل تاني', 'error') })
+    onChallenge(() => setChallenge(true))
   }, [])
+  if (challenge) return <ChallengeScreen onReload={() => { try { sessionStorage.removeItem('ff_challenge_reload') } catch { /* ignore */ } location.reload() }} />
   if (!authed) return (<><Login onDone={() => setAuthed(true)} /><ToastHost /></>)
   const pondMatch = /^pond:(\d+)$/.exec(tab)
   const stmtMatch = /^statement:(.+)$/.exec(tab)
