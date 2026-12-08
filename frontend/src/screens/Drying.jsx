@@ -43,7 +43,7 @@ export default function Drying() {
       { name: 'from_date', label: 'من إمتى الحوض قافل', type: 'date', required: true, defaultValue: rec?.from || startOf(chosen), hint: 'يوم الحصاد أو اليوم اللي الحوض فضى' },
       { name: 'to_date', label: 'آخر يوم تجفيف', type: 'date', defaultValue: rec?.to || '', hint: 'لو التجفيف خلص' },
       { name: 'treatments', label: 'عملت إيه', type: 'text', defaultValue: rec?.treatments || '', placeholder: 'جير، شمس، ملح…' },
-      { name: 'ready_date', label: 'بقى جاهز للتسكين امتى', type: 'date', defaultValue: rec?.ready || '', hint: 'اليوم اللي ينفع تسكّن فيه' },
+      { name: 'ready_date', label: 'بقى جاهز للتسكين امتى', type: 'date', allowFuture: true, defaultValue: rec?.ready || '', hint: 'اليوم اللي ينفع تسكّن فيه' },
       { name: 'cost', label: 'اتصرف عليه (جنيه)', type: 'number', defaultValue: rec?.cost ? String(rec.cost) : '', hint: 'لو دفعت حاجة، اكتبها' },
       { name: 'note', label: 'ملاحظة', placeholder: 'مش لازم' },
     )

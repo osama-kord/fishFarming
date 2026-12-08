@@ -112,7 +112,7 @@ export default function Partner() {
       description: 'الأرقام بتتحفظ زي ما هي بتوقيع الاتنين، والحركات اللي جوّه الفترة بتتعلّم مقفولة.',
       fields: [
         { name: 'from', label: 'من تاريخ', type: 'date', defaultValue: from, required: true },
-        { name: 'to', label: 'لـ تاريخ', type: 'date', defaultValue: today(), required: true },
+        { name: 'to', label: 'لـ تاريخ', type: 'date', allowFuture: true, defaultValue: today(), required: true },
         { name: 'signed_by', label: 'مين اللي وقّع؟', required: true, placeholder: 'اسم الشريك وصاحب المزرعة' },
         { name: 'note', label: 'ملاحظة (اختياري)' },
       ],
