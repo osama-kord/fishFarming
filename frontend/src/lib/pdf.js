@@ -79,10 +79,11 @@ function drawHeader(x, doc, pageNo, pageCount) {
     x.fillText(owner, right, y)
     y += px(15)
   }
+  y += px(10)
   x.fillStyle = '#111827'
   x.font = `700 ${px(18)}px ${FONT}`
   x.fillText(doc.title, right, y)
-  y += px(24)
+  y += px(30)
 
   x.fillStyle = '#4b5a53'
   x.font = `400 ${px(10)}px ${FONT}`
@@ -220,8 +221,12 @@ function drawTablePages(doc) {
       x.fillStyle = '#0f3d2e'
       x.textAlign = 'right'
       x.fillText(String(k), right, y + rowH / 2 + px(4))
-      x.textAlign = 'left'
-      x.fillText(money(v), left, y + rowH / 2 + px(4))
+      x.fillText(money(v), right - px(150), y + rowH / 2 + px(4))
+      x.strokeStyle = '#eef0ee'
+      x.beginPath()
+      x.moveTo(left, y + rowH)
+      x.lineTo(right, y + rowH)
+      x.stroke()
       y += rowH
     }
   }

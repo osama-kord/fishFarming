@@ -1674,6 +1674,7 @@ if ($r === 'reports') {
     $farmRow = $fst->fetch(PDO::FETCH_ASSOC) ?: ['name' => '', 'owner' => '', 'phone' => ''];
     $meta = [['المزرعة', $farmRow['name']]];
     if (trim((string)$farmRow['owner']) !== '') $meta[] = ['صاحبها', $farmRow['owner']];
+    if (trim((string)$farmRow['phone']) !== '') $meta[] = ['تليفون', $farmRow['phone']];
 
     $doc = null;
     $cy = null;
@@ -1743,7 +1744,8 @@ if ($r === 'reports') {
         if (!$cy) ff_fail('مفيش دورة', 404);
         $meta[] = ['الدورة', $cy['name'] . ($cy['status'] === 'closed' ? ' (مقفولة)' : ' (شغالة)')];
         $dmy = static function ($d) { return $d ? implode('-', array_reverse(explode('-', substr((string)$d, 0, 10)))) : ''; };
-        $meta[] = ['الفترة', $dmy($cy['start_date']) . ($cy['end_date'] ? ' إلى ' . $dmy($cy['end_date']) : ' — لسه شغالة')];
+        $meta[] = ['من', $dmy($cy['start_date'])];
+        $meta[] = ['إلى', $cy['end_date'] ? $dmy($cy['end_date']) : 'لسه شغالة'];
         $payload = ff_cycle_payload($cy);
         $t = $payload['totals'];
 
@@ -1792,7 +1794,7 @@ if ($r === 'reports') {
             'rows' => $doc['rows'],
             'totals' => $doc['totals'],
             'cycle_id' => $cy ? (int)$cy['id'] : null,
-            'printed_at' => (new DateTime('now', new DateTimeZone('Africa/Cairo')))->format('d-m-Y h:i A'),
+            'printed_at' => (new DateTime('now', new DateTimeZone('Africa/Cairo')))->format('d-m-Y H:i'),
         ]);
     }
     ff_csv($doc['file'], $doc['columns'], $doc['rows']);

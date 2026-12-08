@@ -35,7 +35,11 @@ export default function Statement({ who, onTab }) {
         columns: ['التاريخ', 'الحركة', 'ملاحظة', 'زاد', 'قل', 'الباقي بعدها'],
         rows: rows.map((r) => [r.date, r.label, r.note || '', r.debit || 0, r.credit || 0, r.balance ?? '']),
         totals: [['زاد', d.totalDebit], ['قل', d.totalCredit], [sideIn ? 'فاضل عليه' : 'فاضل له', d.balance]],
-        printed_at: new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo' }).replace(',', ''),
+        printed_at: (() => {
+          const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }))
+          const p2 = (n) => String(n).padStart(2, '0')
+          return `${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`
+        })(),
       })
       showToast(`اتنزّل: ${name}`)
     } catch {
