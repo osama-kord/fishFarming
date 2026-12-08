@@ -464,8 +464,11 @@ if ($r === 'ponds' && !$id && $method === 'POST') {
     $farm = ff_farm_row($pdo);
     if (!$farm) ff_fail('مفيش مزرعة');
     if (trim((string)($b['name'] ?? '')) === '') ff_fail('اسم الحوض مطلوب');
+    // المساحة لازم تكون رقم أكبر من صفر: حوض بصفر فدان بيلخبط كل الأرقام اللي بعد كده
+    $feddan = $b['feddan'] ?? null;
+    if ($feddan === null || $feddan === '' || !is_numeric($feddan) || (float)$feddan <= 0) ff_fail('مساحة الحوض لازم تكون أكبر من صفر فدان');
     $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, created_at) VALUES (?,?,?,?,?,?)')
-        ->execute([$farm['id'], $b['name'], (float)($b['feddan'] ?? 0), (string)($b['species'] ?? ''), $b['notes'] ?? null, ff_now()]);
+        ->execute([$farm['id'], trim((string)$b['name']), (float)$feddan, (string)($b['species'] ?? ''), $b['notes'] ?? null, ff_now()]);
     ff_json(['id' => (int)$pdo->lastInsertId()], 201);
 }
 
@@ -477,8 +480,28 @@ if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
     $st->execute([$id, $farmId]);
     $p = $st->fetch(PDO::FETCH_ASSOC);
     if (!$p) ff_fail('الحوض مش موجود', 404);
+    $name = trim((string)($b['name'] ?? $p['name']));
+    if ($name === '') ff_fail('اسم الحوض مطلوب');
+    $feddan = $b['feddan'] ?? $p['feddan'];
+    if ($feddan === null || $feddan === '' || !is_numeric($feddan) || (float)$feddan <= 0) ff_fail('مساحة الحوض لازم تكون أكبر من صفر فدان');
     $pdo->prepare('UPDATE ponds SET name = ?, feddan = ?, species = ?, notes = ? WHERE id = ?')
-        ->execute([$b['name'] ?? $p['name'], $b['feddan'] ?? $p['feddan'], $b['species'] ?? $p['species'], $b['notes'] ?? $p['notes'], $id]);
+        ->execute([$name, (float)$feddan, $b['species'] ?? $p['species'], $b['notes'] ?? $p['notes'], $id]);
+    ff_json(['ok' => true]);
+}
+
+// حذف حوض: بس الحوض اللي لسه ما اتسجلش عليه أي دورة أو حركة.
+// حوض عليه بيانات بيتقفل من شاشة الحوض، مش بيتمسح — عشان ما نضيعش أرقامه.
+if ($r === 'ponds' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id, name FROM ponds WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $p = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$p) ff_fail('الحوض مش موجود', 404);
+    $chk = $pdo->prepare('SELECT (SELECT COUNT(*) FROM cycles WHERE farm_id = ? AND pond_id = ?) + (SELECT COUNT(*) FROM entries WHERE farm_id = ? AND cycle_id IN (SELECT id FROM cycles WHERE farm_id = ? AND pond_id = ?))');
+    $chk->execute([$farmId, $id, $farmId, $farmId, $id]);
+    if ((int)$chk->fetchColumn() > 0) ff_fail('الحوض عليه بيانات، مينفعش يتمسح', 409);
+    $pdo->prepare('DELETE FROM ponds WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
     ff_json(['ok' => true]);
 }
 
