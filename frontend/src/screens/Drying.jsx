@@ -94,9 +94,9 @@ export default function Drying() {
       <div className="px-5 pt-3">
         <Card className="p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[12.5px] font-extrabold">الحوض فاضي دلوقتي</p>
+            <p className="text-[12.5px] font-extrabold">{empty.length ? 'الحوض فاضي دلوقتي' : 'مفيش حوض فاضي'}</p>
             {empty.length === 0
-              ? <Pill tone="green">مفيش حوض فاضي</Pill>
+              ? null
               : empty.length === 1
                 ? <Pill tone="clay">حوض فاضي</Pill>
                 : <Pill tone="clay"><Counted n={empty.length} forms={NOUN.pond} /></Pill>}

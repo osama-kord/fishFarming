@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import FarmArt from '../components/FarmArt'
 import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
-import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct, today } from '../lib/format'
+import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, countedText, DateText, pct, today } from '../lib/format'
 import { activeCycleId, bootstrap, addSample, answerWaterTurn, uploadFarmPhoto } from '../lib/api'
 import WaterTurnCard from '../components/WaterTurn'
 import { useData } from '../lib/useData'
@@ -22,9 +22,9 @@ const QUICK = [
 // A date the farm cares about, said the way a farmer says it.
 function dueText(days) {
   if (days === null || days === undefined) return ''
-  if (days < 0) return `متأخر ${Math.abs(days)} يوم`
+  if (days < 0) return `متأخر ${countedText(Math.abs(days), NOUN.day)}`
   if (days === 0) return 'النهاردة'
-  return `فاضل ${days} يوم`
+  return `فاضل ${countedText(days, NOUN.day)}`
 }
 
 function cycleLine(cycle, pond, extra) {
@@ -158,7 +158,7 @@ export default function Home({ onOpen, onTab }) {
       submitLabel: 'احفظ',
       fields: [
         { name: 'weight', label: 'متوسط وزن السمكة', type: 'number', required: true, hint: 'جرام' },
-        { name: 'count', label: 'عدد السمك اللي اتوزن', type: 'number', hint: 'لو وزنت ٣٠ سمكة، اكتب ٣٠' },
+        { name: 'count', label: 'عدد السمك اللي اتوزن', type: 'number', hint: 'لو وزنت 30 سمكة، اكتب 30' },
         { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ],
       onSubmit: async (v) => {

@@ -1,6 +1,6 @@
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Num, Money, money, arDateFull, Counted, NOUN, DateText, today } from '../lib/format'
+import { Num, Money, money, arDateFull, Counted, NOUN, countedText, DateText, today } from '../lib/format'
 import { bootstrap, addWorker, updateWorker, deleteWorker, payWorker, listNames, listOptions } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -168,9 +168,9 @@ export default function Workers() {
 
             <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line-2 pt-2">
               {[
-                ['نصيبه من البيع', money(w.shares), w.salesCount ? `${w.salesCount} بيعة` : 'مفيش بيع'],
+                ['نصيبه من البيع', money(w.shares), w.salesCount ? countedText(w.salesCount, NOUN.sale) : 'مفيش بيع'],
                 ['اتدفع له', money(w.paid), w.payments.length ? 'دفعات مسجلة' : 'مفيش دفعات'],
-                ['حوادث على اسمه', w.incidents ? money(w.incidentValue) : '—', w.incidents ? `${w.incidents} حادثة` : 'مفيش'],
+                ['حوادث على اسمه', w.incidents ? money(w.incidentValue) : '—', w.incidents ? countedText(w.incidents, NOUN.incident) : 'مفيش'],
               ].map(([l, v, sub], i) => (
                 <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
                   <div className="text-[10px] font-semibold text-ink-3">{l}</div>

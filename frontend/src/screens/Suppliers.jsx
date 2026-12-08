@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Card, SectionHead, EmptyState, LoadState, showToast, askConfirm } from '../components/ui'
 import { deleteSupplier } from '../lib/api'
-import { Money as MoneyText, money, arDate, Counted, NOUN } from '../lib/format'
+import { Money as MoneyText, money, arDate, Counted, NOUN, countedText } from '../lib/format'
 import { useData } from '../lib/useData'
 
 // الموردين: لكل مورد رصيد واحد بدل صفوف ديون متفرقة.
@@ -78,7 +78,7 @@ export default function Suppliers({ onTab }) {
                         {sup.moves.map((m) => (
                           <div key={m.id} className="rounded-xl border border-line-2 px-2.5 py-2">
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="text-[11.5px] font-extrabold">{m.feed} · {money(m.sacks)} شوال</span>
+                              <span className="text-[11.5px] font-extrabold">{m.feed} · {countedText(m.sacks, NOUN.sack)}</span>
                               <span className="text-[10.5px] font-semibold text-ink-3">{arDate(m.date)}</span>
                             </div>
                             <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">

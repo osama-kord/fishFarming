@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, LoadState } from '../components/ui'
-import { Num, Money, money, one, arDate } from '../lib/format'
+import { Num, Money, money, one, arDate, NOUN, countedText } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -125,7 +125,7 @@ export default function CycleClose({ onTab } = {}) {
       </div>
 
       {/* where the money went */}
-      <SectionHead title="التكلفة راحت فين" note={`${costBreakdown.length} بنود`} />
+      <SectionHead title="التكلفة راحت فين" note={countedText(costBreakdown.length, NOUN.item)} />
       <div className="px-5">
         <Card className="divide-y divide-line-2 px-4">
           {costBreakdown.map((c) => {
@@ -149,23 +149,34 @@ export default function CycleClose({ onTab } = {}) {
       </div>
 
       {/* العمولات: مكان واحد بيجمعها كلها، ومين واخدها */}
-      <SectionHead title="العمولات" note={commissions.length ? <><Num>{commissions.length}</Num> عمولة</> : 'مفيش'} />
+      <SectionHead title="العمولات" note={commissions.length ? countedText(commissions.length, { one: 'عمولة', two: 'عمولتين', few: 'عمولات', many: 'عمولة' }) : ''} />
       <div className="px-5">
         <Card className="p-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="text-[13px] font-bold">عمولات واخدها غيرك</span>
-            <span className="text-[13.5px] font-extrabold"><Money value={closed.commissionOther || 0} /></span>
-          </div>
-          <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
-            فوق سعر البيع، والمشتري بيدفعها. مش مصروف على الدورة ومش بتقلل الربح ولا بترفع تكلفة الكيلو.
-          </p>
-          <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line-2 pt-2">
-            <span className="text-[13px] font-bold">عمولات ليك إنت</span>
-            <span className="text-[13.5px] font-extrabold text-green"><Money value={closed.commissionSelf || 0} /></span>
-          </div>
-          <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
-            دخل تاني في الدورة: بيدخل الربح وإيدك، ومش جزء من إيراد البيعة عشان ما يتعدش مرتين.
-          </p>
+          {(closed.commissionOther || 0) > 0 ? (
+            <>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[13px] font-bold">عمولات واخدها غيرك</span>
+                <span className="text-[13.5px] font-extrabold"><Money value={closed.commissionOther || 0} /></span>
+              </div>
+              <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
+                فوق سعر البيع، والمشتري بيدفعها. مش مصروف على الدورة ومش بتقلل الربح ولا بترفع تكلفة الكيلو.
+              </p>
+            </>
+          ) : null}
+          {(closed.commissionSelf || 0) > 0 ? (
+            <>
+              <div className={`flex items-baseline justify-between gap-3 ${(closed.commissionOther || 0) > 0 ? 'mt-2 border-t border-line-2 pt-2' : ''}`}>
+                <span className="text-[13px] font-bold">عمولات ليك إنت</span>
+                <span className="text-[13.5px] font-extrabold text-green"><Money value={closed.commissionSelf || 0} /></span>
+              </div>
+              <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
+                دخل تاني في الدورة: بيدخل الربح وإيدك، ومش جزء من إيراد البيعة عشان ما يتعدش مرتين.
+              </p>
+            </>
+          ) : null}
+          {(closed.commissionOther || 0) <= 0 && (closed.commissionSelf || 0) <= 0 ? (
+            <p className="text-[12.5px] font-bold text-ink-3">مفيش عمولات على الدورة دي، لا اللي واخدها غيرك ولا اللي ليك.</p>
+          ) : null}
           {commissions.length ? (
             <div className="mt-3 border-t border-line-2 pt-1">
               {commissions.map((e) => (

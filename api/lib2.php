@@ -909,18 +909,46 @@ function ff_feed(PDO $pdo, int $farmId): array {
         $types[$k]['eatenKg'] = $e['kg'];
         $types[$k]['eatenN'] = $e['n'];
     }
+    // الأكل اللي اتسجل من غير ما يتحدد نوعه (الحركة اليومية بتتكتب «علف» والشوالات
+    // بتتكتب «علف 25%»). مايتحطش على نوع مالوش دخل، ومايظهرش كنوع لوحده في القايمة.
+    $eatenAllKg = 0.0;
+    $eatenAllN = 0;
+    $eatenUnnamed = 0.0;
+    foreach ($types as $k => $t) {
+        $eatenAllKg += $t['eatenKg'];
+        $eatenAllN += $t['eatenN'];
+        if ($t['eatenKg'] > 0 && $t['kgIn'] <= 0) {
+            $eatenUnnamed += $t['eatenKg'];
+            unset($types[$k]);
+        }
+    }
     $tot = ['sacksIn' => 0.0, 'kgIn' => 0.0, 'cost' => 0.0, 'sacksOut' => 0.0, 'kgOut' => 0.0, 'eatenKg' => 0.0, 'eatenN' => 0];
     $rows = [];
     foreach ($types as $t) {
-        // نوع ما دخلوش منه شوالات: الفاضل مش معروف، مش بالسالب. رقم بالسالب هنا بيقول
-        // للمزارع حاجة مش حقيقية، والمشكلة إن مفيش دخل مسجل، مش إن السمك أكل أكتر.
-        $t['known'] = $t['kgIn'] > 0;
-        $t['leftKg'] = $t['known'] ? round($t['kgIn'] - $t['kgOut'] - $t['eatenKg'], 2) : null;
-        $t['avgSackPrice'] = $t['sacksIn'] > 0 ? round($t['cost'] / $t['sacksIn'], 2) : null;
         $rows[] = $t;
         foreach (['sacksIn','kgIn','cost','sacksOut','kgOut','eatenKg','eatenN'] as $f) $tot[$f] += $t[$f];
     }
+    // مجموع الأكل في الهيدر هو الأكل الحقيقي كله، مش اللي اتقسم على أنواع بس
+    $tot['eatenKg'] = $eatenAllKg;
+    $tot['eatenN'] = $eatenAllN;
     usort($rows, function ($a, $b) { return $b['kgIn'] <=> $a['kgIn']; });
+    // الأكل اللي من غير نوع بيتوزّع على الأنواع اللي دخل منها بنسبة اللي دخل منها،
+    // عشان التفصيل يجمع نفس رقم الهيدر. ده توزيع بنسبة مسجّلة، والتفصيل بيقوله.
+    if ($eatenUnnamed > 0 && $tot['kgIn'] > 0) {
+        foreach ($rows as &$r) {
+            if ($r['kgIn'] > 0) $r['eatenKg'] += round($eatenUnnamed * ($r['kgIn'] / $tot['kgIn']), 2);
+        }
+        unset($r);
+    }
+    foreach ($rows as &$r) {
+        // نوع ما دخلوش منه شوالات: الفاضل مش معروف، مش بالسالب. رقم بالسالب هنا بيقول
+        // للمزارع حاجة مش حقيقية، والمشكلة إن مفيش دخل مسجل، مش إن السمك أكل أكتر.
+        $r['known'] = $r['kgIn'] > 0;
+        $r['leftKg'] = $r['known'] ? round($r['kgIn'] - $r['kgOut'] - $r['eatenKg'], 2) : null;
+        $r['avgSackPrice'] = $r['sacksIn'] > 0 ? round($r['cost'] / $r['sacksIn'], 2) : null;
+    }
+    unset($r);
+    $tot['eatenUnnamedKg'] = round($eatenUnnamed, 2);
     $known = $tot['sacksIn'] > 0;
     $leftKg = $known ? round($tot['kgIn'] - $tot['kgOut'] - $tot['eatenKg'], 2) : null;
     $tot['known'] = $known;

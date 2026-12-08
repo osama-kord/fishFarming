@@ -3,7 +3,7 @@
 import { openSheet, showToast } from '../components/ui'
 import { addEntry, updateEntry, addFishType, addLot, uploadPhoto, addIncident, listField } from './api'
 import { makeThumb } from './photo'
-import { today, arDate } from './format'
+import { today, arDate, NOUN, countedText } from './format'
 
 
 // أوزان البوكسات: اللي بيتكتب في الخانة هو وزن كل بوكسة مليانة، بينهم مسافة أو فاصلة.
@@ -180,7 +180,7 @@ const SPECS = {
       { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12', label: '12 كجم' }, { value: '10', label: '10 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25', hint: 'بيتستخدم لما الوحدة بوكسة' },
       { name: 'box_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number' },
       { name: 'fish_per_box', label: 'عدد السمك في البوكسة (اختياري)', type: 'number' },
-      { name: 'note', label: 'ملاحظة (اختياري)', placeholder: 'الصبح في حوض ٢' },
+      { name: 'note', label: 'ملاحظة (اختياري)', placeholder: 'الصبح في حوض 2' },
       { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
     ],
     liveTotal: (v) => {
@@ -313,7 +313,7 @@ export async function openLotSheet({ pondId, cycleId, fishTypes, dryings, onSave
   // لو الحوض كان قافل قبل التسكينة، التسكينة بتتعلّم على القفلة عشان بداية الدورة تبان
   const dryOpts = [{ value: '', label: 'مفيش' }].concat((dryings || []).map((x) => ({
     value: String(x.id),
-    label: `قافل من ${arDate(x.from)}${x.ready ? ` لـ${arDate(x.ready)}` : ' (لسه)'} · ${x.days} يوم`,
+    label: `قافل من ${arDate(x.from)}${x.ready ? ` لـ${arDate(x.ready)}` : ' (لسه)'} · ${countedText(x.days, NOUN.day)}`,
   })))
   const res = await openSheet({
     title: 'سجّل تسكينة',

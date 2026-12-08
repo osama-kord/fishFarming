@@ -2,7 +2,7 @@ import { askConfirm, openSheet, showToast } from './ui'
 import { useState } from 'react'
 import Icon from './Icon'
 import { SheetHost } from './ui'
-import { Counted, NOUN, count, money, one, daysUntil } from '../lib/format'
+import { Counted, NOUN, count, countedText, money, one, daysUntil } from '../lib/format'
 import { nextTurn, turnDay, turnWindow } from '../lib/water'
 import { useData } from '../lib/useData'
 import { logout, switchFarm, createFarm, updateFarm, deleteFarm, farmPurgePreview } from '../lib/api'
@@ -85,10 +85,10 @@ function moreNotes(d) {
   const turn = nextTurn(d.waterTurns)
   return {
     water: turn ? `${turnDay(turn)} · ${turnWindow(turn)}` : '',
-    machines: d.machines?.length ? `${d.machines.length} موتيرات` : '',
+    machines: d.machines?.length ? countedText(d.machines.length, NOUN.motor) : '',
     incidents: incidents ? `${money(incidents)} جنيه` : '',
     money: owed ? `${money(owed)} ليك` : '',
-    dues: next ? `أقربها بعد ${daysUntil(next.due)} يوم` : '',
+    dues: next ? `أقربها بعد ${countedText(daysUntil(next.due), NOUN.day)}` : '',
     breakeven: d.breakEven ? `${one(d.breakEven.costPerKg)} جنيه للكيلو` : '',
     partner: d.partner ? `${d.partner.share}%` : '',
     workers: (d.workers || []).length ? `${d.workers.length} ${d.workers.length === 1 ? 'عامل' : 'عمال'}` : '',

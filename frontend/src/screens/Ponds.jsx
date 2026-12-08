@@ -13,7 +13,7 @@ export default function Ponds({ onTab }) {
     const r = await openSheet({
       title: 'ضيف حوض',
       fields: [
-        { name: 'name', label: 'اسم الحوض', required: true, placeholder: 'حوض ٣' },
+        { name: 'name', label: 'اسم الحوض', required: true, placeholder: 'حوض 3' },
         { name: 'feddan', label: 'المساحة (فدان)', type: 'number', required: true },
         { name: 'species', label: 'النوع', placeholder: 'بلطي + بوري' },
       ],

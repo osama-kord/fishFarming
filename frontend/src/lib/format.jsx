@@ -92,12 +92,25 @@ export function count(n, forms) {
   return forms.many
 }
 
+// واحد في العربي مبيتكتبش «1 دورة»: الواحد ليه صيغة لوحده («دورة واحدة»)،
+// والتنين «دورتين»، ومن 3 لـ10 جمع، ومن 11 لفوق مفرد تاني.
+const femWord = (w) => /(ة|ه)$/.test(String(w).trim())
+
+export function countedText(n, forms) {
+  const v = Number(n) || 0
+  if (v === 0) return `مفيش ${forms.few}`
+  if (v === 1) return `${forms.one} ${femWord(forms.one) ? 'واحدة' : 'واحد'}`
+  if (v === 2) return forms.two
+  return `${v} ${count(v, forms)}`
+}
+
 // A counted noun as Arabic writes it: the dual carries the number ("حوضين"),
 // 3-10 take the plural, 11+ go back to the singular.
 export function Counted({ n, forms, className = '' }) {
   const v = Number(n) || 0
   // صفر مش عدد بيتعدّ: "مفيش عمال" أطلع من "0 عامل"
   if (v === 0) return <span className={className}>مفيش {forms.few}</span>
+  if (v === 1) return <span className={className}>{countedText(1, forms)}</span>
   if (v === 2) return <span className={className}>{forms.two}</span>
   return (
     <span className={className}>

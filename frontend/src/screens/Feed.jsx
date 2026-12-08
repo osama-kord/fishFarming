@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, usePaged, MoreButton } from '../components/ui'
-import { Num, money, one, count, Counted, NOUN, arDate, DateText, today } from '../lib/format'
+import { Num, money, one, count, Counted, NOUN, countedText, arDate, DateText, today } from '../lib/format'
 import { getFeed, addFeedMove, deleteFeedMove } from '../lib/api'
 
 // مخزن العلف بالشوالات: الشوالات اللي جت، واللي الأحواض أكلته من حركات العلف، والفاضل.
@@ -141,7 +141,12 @@ export default function Feed() {
 
         {types.length > 1 ? (
           <Card className="p-4">
-            <div className="text-[12px] font-extrabold">نوع نوع</div>
+            <div className="text-[12px] font-extrabold">الأنواع</div>
+            {Number(t.eatenUnnamedKg || 0) > 0 ? (
+              <p className="mt-1 text-[11px] font-semibold leading-relaxed text-ink-3">
+                الأحواض سجّلت <Num>{one(t.eatenUnnamedKg)}</Num> كجم أكل من غير ما يتحدد نوع العلف، فاتوزّع على الأنواع بنسبة اللي دخل منها.
+              </p>
+            ) : null}
             <div className="mt-2 grid gap-2">
               {types.map((x) => (
                 <div key={x.name} className="flex items-center justify-between gap-2 border-b border-line/60 pb-2 last:border-0 last:pb-0">
@@ -215,9 +220,9 @@ function ReorderCard({ ro }) {
       </div>
       {ro.known ? (
         <p className="mt-1 text-[11.5px] font-semibold leading-6 text-ink-2">
-          بتاكل <b><Num>{money(ro.dailyKg)}</Num></b> كجم في اليوم ({money(ro.windowKg)} كجم ÷ {ro.days} يوم).
+          بتاكل <b><Num>{money(ro.dailyKg)}</Num></b> كجم في اليوم ({money(ro.windowKg)} كجم ÷ {countedText(ro.days, NOUN.day)}).
           {' '}عندك <b><Num>{money(ro.leftKg)}</Num></b> كجم، يعني <b>{money(ro.daysLeft)}</b> يوم.
-          {' '}الطلب بيوصلك نفس اليوم، فاطلب لما يبقى معاك {ro.reserveDays} أيام = <b><Num>{money(ro.pointKg)}</Num></b> كجم
+          {' '}الطلب بيوصلك نفس اليوم، فاطلب لما يبقى معاك {countedText(ro.reserveDays, NOUN.day)} = <b><Num>{money(ro.pointKg)}</Num></b> كجم
           {ro.pointSacks ? <> (حوالي <Num>{money(ro.pointSacks)}</Num> شوال)</> : null}.
         </p>
       ) : (

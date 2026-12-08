@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, LoadState } from '../components/ui'
-import { Num, Money, money, one, Counted, NOUN } from '../lib/format'
+import { Num, Money, money, one, Counted, NOUN, countedText } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -80,7 +80,7 @@ export default function BreakEven() {
         </Card>
       </div>
 
-      <SectionHead title="تكلفة الكيلو في الدورات" note={`${(d.cycles || []).length} دورة`} />
+      <SectionHead title="تكلفة الكيلو في الدورات" note={countedText((d.cycles || []).length, NOUN.cycle)} />
       <div className="px-5">
         <Card className="divide-y divide-line-2 px-4">
           {(d.cycles || []).map((c) => {

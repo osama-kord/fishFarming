@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Num, Money, money, one, count, Counted, NOUN, arDate, today, DateText } from '../lib/format'
+import { Num, Money, money, one, count, Counted, NOUN, countedText, arDate, today, DateText } from '../lib/format'
 import { turnWindow } from '../lib/water'
 import { bootstrap, closeCycle, startCycle } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -192,7 +192,7 @@ export default function Pond({ pondId, onTab }) {
               </div>
             </Card>
           </div>
-          <SectionHead title="قراءات المية" note={(d.water || []).filter((w) => w.pondId === pond?.id).length ? `${(d.water || []).filter((w) => w.pondId === pond?.id).length} قراية` : 'مفيش قراءات'} />
+          <SectionHead title="قراءات المية" note={(d.water || []).filter((w) => w.pondId === pond?.id).length ? countedText((d.water || []).filter((w) => w.pondId === pond?.id).length, NOUN.reading) : 'مفيش قراءات'} />
           <div className="px-5">
             <Card className="p-3.5">
               {(() => {
