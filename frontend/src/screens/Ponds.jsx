@@ -2,39 +2,45 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, Counted, NOUN } from '../lib/format'
-import { bootstrap, addPond } from '../lib/api'
+import { bootstrap } from '../lib/api'
+import { openPondSheet, removePond } from '../lib/pondSheets'
 import { useData } from '../lib/useData'
 
 export default function Ponds({ onTab }) {
   const { d, error, reload, setD } = useData()
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
+  const refresh = async () => { try { setD(await bootstrap({ force: true })) } catch { /* الشاشة هتتحدث مع أول تحميل */ } }
   const addNewPond = async () => {
-    const r = await openSheet({
-      title: 'ضيف حوض',
-      fields: [
-        { name: 'name', label: 'اسم الحوض', required: true, placeholder: 'حوض 3' },
-        { name: 'feddan', label: 'المساحة (فدان)', type: 'number', required: true },
-        { name: 'species', label: 'النوع', placeholder: 'بلطي + بوري' },
-      ],
-      submitLabel: 'احفظ',
-      onSubmit: async (v) => { await addPond({ name: v.name, feddan: +v.feddan, species: v.species }); return v },
-    })
-    if (r) { showToast('اتضاف الحوض'); const fresh = await bootstrap(); setD(fresh) }
+    const r = await openPondSheet({})
+    if (r) await refresh()
+  }
+  const editPond = async (pond) => {
+    const r = await openPondSheet({ pond })
+    if (r) await refresh()
+  }
+  const dropPond = async (pond) => {
+    if (await removePond(pond)) await refresh()
   }
   return (
     <div className="fade-up">
       <SectionHead title="الأحواض" note={<><Counted n={d.ponds.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan} forms={NOUN.feddan} /></>} />
       <div className="grid gap-2.5 px-5">
         {d.ponds.map((p) => (
-          <Card key={p.id} className="p-4" as="button" type="button" onClick={() => onTab(`pond:${p.id}`)}>
+          <Card key={p.id} className="p-4">
             <div className="flex items-center gap-2">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-green-soft text-green"><Icon name="pond" size={17} /></div>
-              <div>
-                <p className="text-[1rem] font-extrabold">{p.name}</p>
-                <p className="text-[0.7778rem] font-semibold text-ink-3">{p.feddan} فدان · {p.species}</p>
-              </div>
-              <div className="ms-auto">{p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>}</div>
+              <button type="button" onClick={() => onTab(`pond:${p.id}`)} className="flex min-w-0 flex-1 items-center gap-2 text-start">
+                <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-green-soft text-green"><Icon name="pond" size={17} /></span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[1rem] font-extrabold">{p.name}</span>
+                  <span className="block truncate text-[0.7778rem] font-semibold text-ink-3">{p.feddan} فدان · {p.species}</span>
+                </span>
+              </button>
+              <div className="shrink-0">{p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>}</div>
+            </div>
+            <div className="mt-1.5 flex items-center gap-3">
+              <button type="button" onClick={() => editPond(p)} className="text-[0.7778rem] font-bold text-green">تعديل</button>
+              <button type="button" onClick={() => dropPond(p)} className="text-[0.7778rem] font-bold text-clay">امسح</button>
             </div>
             <div className="mt-3 ff-stats border-t border-line-2 pt-3">
               {(p.status === 'closed'

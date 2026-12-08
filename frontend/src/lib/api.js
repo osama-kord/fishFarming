@@ -519,6 +519,16 @@ export async function addPond(payload) {
   return call('ponds', { method: 'POST', body: payload })
 }
 
+export async function updatePond(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`ponds/${id}`, { method: 'PUT', body: payload })
+}
+
+export async function deletePond(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`ponds/${id}`, { method: 'DELETE' })
+}
+
 // ---- workers: a name, a monthly salary, and what he was paid ------------------
 export async function addWorker(payload) {
   if (MOCK) { await wait(); return null }
