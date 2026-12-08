@@ -1393,9 +1393,14 @@ if ($r === 'payments' && !$id && $method === 'POST') {
         $newPaid2 = min((float)$pav['amount'], (float)$pav['paid_amount'] + $amount);
         $pdo->prepare('UPDATE payables SET paid_amount = ? WHERE id = ?')->execute([$newPaid2, $pid2]);
     }
-    // دفعة على حساب مفتوح بتقلل اللي عليه، من غير ما تزوّد عن المبلغ الأصلي
+    // دفعة على حساب مفتوح بتقلل اللي عليه. السقف هو إجمالي الحساب مش الباقي منه،
+    // وإلا الدفعة الكبيرة بتمسح اللي اتقبض قبلها بدل ما تتضاف عليه.
     if ($rid !== null) {
-        $newPaid = min((float)$rec['amount'], (float)$rec['paid_amount'] + $amount);
+        $leftOnRec = (float)$rec['amount'];
+        if ($amount > $leftOnRec + 0.009) {
+            ff_fail('المبلغ أكبر من الباقي على الحساب (' . number_format($leftOnRec, 0) . ' جنيه)', 422);
+        }
+        $newPaid = (float)$rec['paid_amount'] + $amount;
         $pdo->prepare('UPDATE receivables SET paid_amount = ? WHERE id = ?')->execute([$newPaid, $rid]);
     }
     ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables'), 'payables' => ff_dues($pdo, $farmId, 'payables')], 201);
