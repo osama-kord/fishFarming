@@ -90,11 +90,26 @@ function adapt(raw) {
     ...raw,
     farm: { id: raw.farm?.id, name: raw.farm?.name || '', place: raw.farm?.place || '', owner: raw.farm?.owner || '', phone: raw.farm?.phone || '', feddan, ponds: ponds.length, photo: raw.farm?.photo ? `/uploads/${raw.farm.photo}` : null },
     ponds: ponds.map((p) => {
-      const cy = cycles.filter((c) => Number(c.cycle.pond_id) === Number(p.id)).pop()
+      const mine = cycles.filter((c) => Number(c.cycle.pond_id) === Number(p.id))
+      const cy = mine.filter((c) => c.cycle.status === 'running').pop()
+        || mine.slice().sort((a, b) => String(a.cycle.start_date || '').localeCompare(String(b.cycle.start_date || ''))).pop()
+        || null
+      const isClosed = cy?.cycle.status === 'closed'
       return {
         id: p.id, name: p.name, feddan: Number(p.feddan) || 0, species: p.species || '',
-        status: cy?.cycle.status === 'closed' ? 'closed' : 'running',
+        status: isClosed ? 'closed' : 'running',
         cycle: cy?.cycle.name || 'مفيش دورة',
+        // أرقام الحوض نفسه: كل كارت بياخد دورته هو، مش دورة حوض تاني
+        closed: isClosed ? {
+          profit: cy.totals.profit,
+          costPerKg: cy.totals.costPerKg,
+          kgSold: cy.totals.kgSold,
+        } : null,
+        running: !isClosed && cy ? {
+          cost: cy.totals.cost,
+          inPondKg: cy.totals.inPondKg,
+          day: dayCount(cy.cycle.start_date),
+        } : null,
       }
     }),
     closed: closedTotals ? { ...closedTotals, pond: pondOf(closed), cycle: closed.cycle } : null,

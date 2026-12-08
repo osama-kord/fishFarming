@@ -26,7 +26,7 @@ export default function Ponds({ onTab }) {
     <div className="fade-up">
       <SectionHead title="الأحواض" note={<><Counted n={d.ponds.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan} forms={NOUN.feddan} /></>} />
       <div className="grid gap-2.5 px-5">
-        {d.ponds.map((p, i) => (
+        {d.ponds.map((p) => (
           <Card key={p.id} className="p-4" as="button" type="button" onClick={() => onTab(`pond:${p.id}`)}>
             <div className="flex items-center gap-2">
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-green-soft text-green"><Icon name="pond" size={17} /></div>
@@ -37,9 +37,9 @@ export default function Ponds({ onTab }) {
               <div className="ms-auto">{p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>}</div>
             </div>
             <div className="mt-3 flex gap-4 border-t border-line-2 pt-3">
-              {(i === 0
-                ? [['الربح', d.closed.profit, 'جنيه'], ['تكلفة الكيلو', one(d.closed.costPerKg), ''], ['خرج', d.closed.kgSold, 'كجم']]
-                : [['صرفت', d.running.cost, 'جنيه'], ['في الحوض', d.running.inPondKg === null || d.running.inPondKg === undefined ? 'مش معروف' : d.running.inPondKg, d.running.inPondKg === null || d.running.inPondKg === undefined ? '' : 'كجم'], ['اليوم', d.running.day, '']]
+              {(p.status === 'closed'
+                ? [['الربح', p.closed ? p.closed.profit : 'مش معروف', p.closed ? 'جنيه' : ''], ['تكلفة الكيلو', p.closed ? one(p.closed.costPerKg) : 'مش معروف', ''], ['خرج', p.closed ? p.closed.kgSold : 'مش معروف', p.closed ? 'كجم' : '']]
+                : [['صرفت', p.running ? p.running.cost : 'مش معروف', p.running ? 'جنيه' : ''], ['في الحوض', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? p.running.inPondKg : 'مش معروف', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? 'كجم' : ''], ['اليوم', p.running && p.running.day ? p.running.day : 'مش معروف', '']]
               ).map(([l, v, u]) => (
                 <div key={l} className="min-w-0">
                   <div className="text-[11px] font-semibold text-ink-3">{l}</div>
