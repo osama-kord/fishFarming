@@ -141,7 +141,7 @@ function adapt(raw) {
       cycleId: c.cycle.id, cycleName: c.cycle.name, cycleClosed: c.cycle.status === 'closed',
       pondName: (pondOf(c) || {}).name || '',
     }))).sort((a, b) => (a.date === b.date ? b.id - a.id : (a.date < b.date ? 1 : -1))),
-    obligations: (raw.obligations || []).map((o) => ({ id: o.id, title: o.title, amount: Number(o.amount) || 0, due: o.due_date, warn: Number(o.lead_days) || 60, kind: o.kind || 'other', paid: Number(o.paid) === 1, note: o.note || '' })),
+    obligations: (raw.obligations || []).map((o) => ({ id: o.id, title: o.title, amount: Number(o.amount) || 0, due: o.due_date, warn: Number(o.lead_days) || 60, kind: o.kind || 'other', paid: Number(o.paid) === 1, note: o.note || '', paidAmount: Number(o.paid_amount) || 0, leftAmount: Number(o.left_amount === undefined ? o.amount : o.left_amount) || 0 })),
     machines: (raw.machines || []).map((m) => ({
       id: m.id, name: m.name, pondId: m.pond_id ? Number(m.pond_id) : null, pond: m.pond_id ? `حوض ${m.pond_id}` : 'المزرعة',
       hours: m.hours, liters: m.liters, cost: m.cost, perHour: m.perHour,
@@ -394,6 +394,14 @@ export async function settleObligation(id, paid) {
   if (MOCK) { await wait(); return null }
   return call(`obligations/${id}`, { method: 'POST', body: { paid: !!paid } })
 }
+
+// سداد مستحق: دفعة خارجة من إيد اللي دفع، مربوطة بالمستحق، والسيرفر بيرفض أكبر من الباقي
+export async function payObligation({ id, amount, on, hand, title, note }) {
+  return call('payments', { method: 'POST', body: { obligation_id: id, amount, paid_on: on, payer: hand, received_by: title, note: note || null } })
+}
+
+// تراجع: الدفعات المربوطة بالمستحق بتتشال، ويرجع غير مدفوع
+export async function undoObligationPay(id) { return call(`obligations/${id}/unpay`, { method: 'POST', body: {} }) }
 
 export async function saveObligation(id, payload) {
   if (MOCK) { await wait(); return null }

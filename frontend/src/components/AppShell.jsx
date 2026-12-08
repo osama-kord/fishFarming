@@ -1,7 +1,7 @@
 import { askConfirm, openSheet, showToast } from './ui'
 import { useState } from 'react'
 import Icon from './Icon'
-import { SheetHost } from './ui'
+import { SheetHost, ToastHost } from './ui'
 import { Counted, NOUN, count, countedText, money, one, daysUntil } from '../lib/format'
 import { nextTurn, turnDay, turnWindow } from '../lib/water'
 import { useData } from '../lib/useData'
@@ -336,6 +336,8 @@ export default function AppShell({ tab, onTab, children }) {
       ) : null}
 
       <SheetHost />
+      {/* الرسائل: كانت بتتبني على شاشة الدخول بس، فكل تأكيد أو غلطة بعد الدخول كان بيضيع */}
+      <ToastHost />
     </div>
   )
 }

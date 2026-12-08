@@ -1,7 +1,7 @@
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState, EmptyState } from '../components/ui'
-import { Num, Money, arDateFull, daysUntil, Counted, NOUN, DateText } from '../lib/format'
-import { bootstrap, addDue, settleObligation, saveObligation, deleteObligation, listOptions } from '../lib/api'
+import { Num, Money, arDateFull, daysUntil, Counted, NOUN, DateText, today } from '../lib/format'
+import { bootstrap, addDue, saveObligation, deleteObligation, listOptions, payObligation, undoObligationPay } from '../lib/api'
 import { useData } from '../lib/useData'
 
 // أنواع الالتزامات جاية من قوايم المزرعة. النوع ليه كود محفوظ في الداتا
@@ -64,12 +64,37 @@ export default function Obligations() {
     if (r) { showToast('اتعدّل'); await refresh() }
   }
 
-  const togglePaid = async (o) => {
-    try {
-      await settleObligation(o.id, !o.paid)
-      showToast(o.paid ? 'رجع في اللي عليه' : 'اتسدد، وطلع من اللي عليه')
-      await refresh()
-    } catch (e) { showToast(e?.message || 'مش قادر أسجّل، جرّب تاني', 'error') }
+  // السداد: مفيش تعليم مدفوع بضغطة. شيت فيه المبلغ (الباقي افتراضيًا) والتاريخ والخزنة،
+  // والفلوس بتطلع من إيد اللي دفع، والسيرفر بيرفض أي مبلغ أكبر من الباقي على المستحق.
+  const payFor = async (o) => {
+    const left = Math.max(0, o.leftAmount === undefined ? o.amount : o.leftAmount)
+    const r = await openSheet({
+      title: `سداد ${o.title}`,
+      description: 'الفلوس بتطلع من إيد اللي دفعها، والسداد بيتسجل على المستحق ده.',
+      fields: [
+        { name: 'amount', label: 'المبلغ', type: 'number', required: true, defaultValue: String(left) },
+        { name: 'on', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+        { name: 'hand', label: 'اتدفع من إيد مين؟', required: true, placeholder: 'أسامة' },
+        { name: 'note', label: 'ملاحظة (اختياري)' },
+      ],
+      submitLabel: 'سجّل الدفع',
+      onSubmit: async (v) => {
+        const amt = +v.amount
+        if (!(amt > 0)) throw Object.assign(new Error('اكتب مبلغ أكبر من صفر'), { fieldErrors: { amount: 'اكتب مبلغ أكبر من صفر' } })
+        if (amt > left + 0.009) throw Object.assign(new Error(`الباقي على المستحق ${left} جنيه`), { fieldErrors: { amount: `الباقي على المستحق ${left} جنيه` } })
+        await payObligation({ id: o.id, amount: amt, on: v.on || today(), hand: v.hand, title: o.title, note: v.note || null })
+        return v
+      },
+    })
+    if (r) { showToast('اتسجّل السداد'); await refresh() }
+  }
+
+  // التراجع بيسأل الأول، وبعدها دفعات المستحق بتتشال ويرجع غير مدفوع
+  const undoPay = async (o) => {
+    const ok = await askConfirm(`هنرجّع «${o.title}» غير مدفوع، ودفعاته المسجلة هتتشال من الخزنة كمان.`, { danger: true, confirmLabel: 'ارجع' })
+    if (!ok) return
+    try { await undoObligationPay(o.id); showToast('رجّع غير مدفوع'); await refresh() }
+    catch (e) { showToast(e?.message || 'مش قادر أرجّعه', 'error') }
   }
 
   const remove = async (o) => {
@@ -94,18 +119,19 @@ export default function Obligations() {
             </div>
             <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
               <DateText>{arDateFull(o.due)}</DateText>
-              {o.paid ? ' · اتسدد' : <> · تنبيه قبلها <Num>{o.warn}</Num> يوم</>}
+              {o.paid ? ' · اتسدد' : (o.paidAmount > 0 ? <> · باقي <Num>{o.leftAmount}</Num></> : <> · تنبيه قبلها <Num>{o.warn}</Num> يوم</>)}
             </p>
           </div>
           <div className="text-end">
             <div className="text-[14px] font-extrabold"><Money value={o.amount} currency="" /></div>
             {!o.paid && <div className={`text-[11px] font-bold ${soon ? 'text-clay' : 'text-ink-3'}`}>فاضل <Num>{days}</Num> يوم</div>}
+            {!o.paid && o.paidAmount > 0 ? <div className="text-[10.5px] font-bold text-ink-3">اتدفع منه <Num>{o.paidAmount}</Num></div> : null}
           </div>
         </div>
         <div className="mt-2.5 flex gap-1.5 border-t border-line-2 pt-2.5">
-          <button type="button" onClick={() => togglePaid(o)}
+          <button type="button" onClick={() => (o.paid ? undoPay(o) : payFor(o))}
             className={`flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border text-[11px] font-extrabold ${o.paid ? 'border-line text-ink-2' : 'border-green/40 bg-green-soft text-deep'}`}>
-            <Icon name="check" size={13} /> {o.paid ? 'رجّعه' : 'اتدفع'}
+            <Icon name="check" size={13} /> {o.paid ? 'تراجع' : 'اتدفع'}
           </button>
           <button type="button" onClick={() => editObligation(o)}
             className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-line text-[11px] font-extrabold text-ink-2">

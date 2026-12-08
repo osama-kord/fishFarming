@@ -111,6 +111,16 @@ if ($r === 'bootstrap') {
         if ($cy['status'] === 'closed') $closed = $payload;
     }
     $obligations = $obs->fetchAll(PDO::FETCH_ASSOC);
+    // المستحق: اتدفع منه كام فعلاً = مجموع الدفعات المربوطة بيه، والباقي = المبلغ ناقصهم
+    $obPaid = $pdo->prepare('SELECT obligation_id, COALESCE(SUM(amount), 0) AS paid FROM payments WHERE farm_id = ? AND obligation_id IS NOT NULL GROUP BY obligation_id');
+    $obPaid->execute([(int)$farm['id']]);
+    $obPaidMap = [];
+    foreach ($obPaid->fetchAll(PDO::FETCH_ASSOC) as $obp) $obPaidMap[(int)$obp['obligation_id']] = (float)$obp['paid'];
+    foreach ($obligations as $k => $ob) {
+        $paidSoFar = $obPaidMap[(int)$ob['id']] ?? 0.0;
+        $obligations[$k]['paid_amount'] = $paidSoFar;
+        $obligations[$k]['left_amount'] = max(0, (float)$ob['amount'] - $paidSoFar);
+    }
     ff_json(array_merge([
         'farm' => $farm,
         'farms' => $farmsList,
@@ -486,7 +496,8 @@ if ($r === 'obligations' && !$id && $method === 'POST') {
     ff_json(['id' => (int)$pdo->lastInsertId()], 201);
 }
 
-if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
+// ملاحظة: unpay ليها راوت لوحدها تحت، فالمسار العام ما ياخدهاش
+if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST') && ($parts[2] ?? '') !== 'unpay') {
     ff_require_user();
     $b = ff_body();
     $farmId = ff_farm_id($pdo);
@@ -515,7 +526,24 @@ if ($r === 'obligations' && $id && $method === 'DELETE') {
     $st = $pdo->prepare('SELECT id FROM obligations WHERE id = ? AND farm_id = ?');
     $st->execute([$id, $farmId]);
     if (!$st->fetchColumn()) ff_fail('المستحق مش موجود', 404);
+    // عليه دفعات مسجلة: ما ينفعش يتشال، وإلا الفلوس اللي اتدفعت بتضيع من غير أثر
+    $pc = $pdo->prepare('SELECT COUNT(*) FROM payments WHERE obligation_id = ?');
+    $pc->execute([$id]);
+    if ((int)$pc->fetchColumn() > 0) ff_fail('على المستحق ده دفعات مسجلة. ارجع عن السداد الأول', 409);
     $pdo->prepare('DELETE FROM obligations WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(['ok' => true]);
+}
+
+// تراجع عن سداد مستحق: الدفعات المربوطة بيه بتتشال، والمستحق يرجّع غير مدفوع
+if ($r === 'obligations' && $id && ($parts[2] ?? '') === 'unpay' && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM obligations WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $ob = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$ob) ff_fail('المستحق مش موجود', 404);
+    $pdo->prepare('DELETE FROM payments WHERE obligation_id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    $pdo->prepare('UPDATE obligations SET paid = 0 WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
     ff_json(['ok' => true]);
 }
 
@@ -1371,7 +1399,26 @@ if ($r === 'payments' && !$id && $method === 'POST') {
     if (!in_array($method, ['cash', 'wallet', 'bank', 'other'], true)) $method = 'cash';
     $rid = !empty($b['receivable_id']) ? (int)$b['receivable_id'] : null;
     $pid2 = !empty($b['payable_id']) ? (int)$b['payable_id'] : null;
-    $direction = $pid2 !== null ? 'out' : 'in';
+    $oid = !empty($b['obligation_id']) ? (int)$b['obligation_id'] : null;
+    $obg = null;
+    $paidOnObl = 0.0;
+    if ($oid !== null) {
+        $chk3 = $pdo->prepare('SELECT * FROM obligations WHERE id = ? AND farm_id = ?');
+        $chk3->execute([$oid, $farmId]);
+        $obg = $chk3->fetch(PDO::FETCH_ASSOC);
+        if (!$obg) ff_fail('المستحق مش موجود', 404);
+        if ((int)$obg['paid'] === 1) ff_fail('المستحق ده متسجل مدفوع خلاص', 409);
+        // الباقي على المستحق = المبلغ ناقص اللي اتدفع منه قبل كده.
+        // التحقق قبل الإدخال، وإلا الدفعة المرفوضة بتفضل صف يتيم في السجل.
+        $ps = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM payments WHERE obligation_id = ?');
+        $ps->execute([$oid]);
+        $paidOnObl = (float)$ps->fetchColumn();
+        $leftOnObl = (float)$obg['amount'] - $paidOnObl;
+        if ($amount > $leftOnObl + 0.009) {
+            ff_fail('المبلغ أكبر من الباقي على المستحق (' . number_format($leftOnObl, 0) . ' جنيه)', 422);
+        }
+    }
+    $direction = ($pid2 !== null || $oid !== null) ? 'out' : 'in';
     $pav = null;
     if ($pid2 !== null) {
         $chk2 = $pdo->prepare('SELECT * FROM payables WHERE id = ? AND farm_id = ?');
@@ -1395,8 +1442,14 @@ if ($r === 'payments' && !$id && $method === 'POST') {
         }
     }
     $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
-    $pdo->prepare('INSERT INTO payments (farm_id, payer, amount, paid_on, method, received_by, receivable_id, payable_id, direction, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$farmId, $payer, $amount, $date, $method, $receivedBy, $rid, $pid2, $direction, $note, ff_uid(), ff_now()]);
+    $pdo->prepare('INSERT INTO payments (farm_id, payer, amount, paid_on, method, received_by, receivable_id, payable_id, obligation_id, direction, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $payer, $amount, $date, $method, $receivedBy, $rid, $pid2, $oid, $direction, $note, ff_uid(), ff_now()]);
+    // المستحق بيتعلّم مدفوع لما الدفعات تغطيه كله، وإلا بيفضل فاضل منه
+    if ($oid !== null && $obg) {
+        if ($paidOnObl + $amount >= (float)$obg['amount'] - 0.009) {
+            $pdo->prepare('UPDATE obligations SET paid = 1 WHERE id = ?')->execute([$oid]);
+        }
+    }
     // دفعة لمورد: نفس القاعدة — مبلغ أكبر من الباقي بيترفض بدل ما يتسقّف في صمت
     if ($pid2 !== null && $pav) {
         $newPaid2 = (float)$pav['paid_amount'] + $amount;
@@ -1437,6 +1490,19 @@ if ($r === 'payments' && $id && $method === 'DELETE') {
         if ($p) {
             $newPaid = max(0, (float)$p['paid_amount'] - (float)$pay['amount']);
             $pdo->prepare('UPDATE payables SET paid_amount = ? WHERE id = ?')->execute([$newPaid, (int)$p['id']]);
+        }
+    }
+    // مسح دفعة على مستحق بيرجّع حالته: مدفوع لو الدفعات الباقية لسه بتغطيه
+    if (!empty($pay['obligation_id'])) {
+        $ob2 = $pdo->prepare('SELECT * FROM obligations WHERE id = ?');
+        $ob2->execute([(int)$pay['obligation_id']]);
+        $o2 = $ob2->fetch(PDO::FETCH_ASSOC);
+        if ($o2) {
+            $rest = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM payments WHERE obligation_id = ? AND id <> ?');
+            $rest->execute([(int)$o2['id'], (int)$pay['id']]);
+            $left2 = (float)$rest->fetchColumn();
+            $pdo->prepare('UPDATE obligations SET paid = ? WHERE id = ?')
+                ->execute([$left2 >= (float)$o2['amount'] - 0.009 ? 1 : 0, (int)$o2['id']]);
         }
     }
     $pdo->prepare('DELETE FROM payments WHERE id = ?')->execute([$id]);
