@@ -94,6 +94,33 @@ export default function FarmExpenses() {
         </div>
       )}
 
+      {(data.legacyPaid || []).length ? (
+        <>
+          <SectionHead title="مدفوع قبل تسجيل الدفعات" note={<Counted n={data.legacyPaid.length} forms={NOUN.due} />} />
+          <div className="grid gap-2 px-5">
+            <Card className="p-3 text-[11.5px] font-semibold leading-6 text-ink-2">
+              دي مستحقات متعلّمة مدفوع من قبل ما الدفعات تتسجل، فمفيش لها تاريخ دفع ولا خزنة. مش محسوبة في الإجمالي اللي فوق، ومش داخلة في سجل الفلوس اللي خرجت.
+            </Card>
+            {(data.legacyPaid || []).map((r) => (
+              <Card key={r.id} className="p-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-extrabold">{r.title}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                      كان مستحق <DateText>{arDateFull(r.date)}</DateText> · مدفوع قبل تسجيل الدفعات
+                    </p>
+                  </div>
+                  <div className="flex-none text-end">
+                    <div className="text-[14px] font-extrabold"><Money value={r.amount} currency="" /></div>
+                    <Pill>{r.kindLabel}</Pill>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </>
+      ) : null}
+
       <SectionHead title="كل الفلوس اللي خرجت" note={out.length ? <Counted n={out.length} forms={NOUN.entry} /> : ''} />
       {out.length ? (
         <div className="grid gap-2 px-5 pb-6">

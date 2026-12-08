@@ -1749,8 +1749,25 @@ if ($r === 'farm-expenses' && !$id && $method === 'GET') {
         $bySource[$row['source']] = ($bySource[$row['source']] ?? 0) + (float)$row['amount'];
     }
 
+    // مستحقات متعلّمة مدفوع من غير أي دفعة مسجلة (زي الرخصة والقرض القديمين).
+    // بتتعرض بعلامة واضحة عشان مفيش فلوس مدفوعة تختفي، وما بتتحسبش في الإجماليات كأنها دفعة.
+    $lg = $pdo->prepare('SELECT o.id, o.title, o.kind, o.amount, o.due_date, o.note FROM obligations o WHERE o.farm_id = ? AND o.paid = 1 AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.obligation_id = o.id) ORDER BY o.due_date DESC');
+    $lg->execute([$farmId]);
+    $legacy = [];
+    $legacyTotal = 0.0;
+    foreach ($lg->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $k = (string)($row['kind'] ?: 'other');
+        $legacy[] = [
+            'id' => (int)$row['id'], 'title' => (string)$row['title'], 'kind' => $k,
+            'kindLabel' => $kindLabel[$k] ?? 'حاجة تانية', 'amount' => round((float)$row['amount'], 2),
+            'date' => $row['due_date'], 'note' => $row['note'],
+        ];
+        $legacyTotal += (float)$row['amount'];
+    }
+
     ff_json([
         'obligationsPaid' => $paid,
+        'legacyPaid' => $legacy,
         'outflows' => $out,
         'totals' => [
             'obligationsPaid' => round(array_sum(array_map(function ($r) { return $r['amount']; }, $paid)), 2),
@@ -1759,6 +1776,8 @@ if ($r === 'farm-expenses' && !$id && $method === 'GET') {
             'byYear' => array_map(function ($y, $v) { return ['year' => $y, 'amount' => round($v, 2)]; }, array_keys($byYear), array_values($byYear)),
             'outflows' => round(array_sum(array_map(function ($r) { return $r['amount']; }, $out)), 2),
             'bySource' => $bySource,
+            'legacyPaidTotal' => round($legacyTotal, 2),
+            'legacyPaidCount' => count($legacy),
         ],
     ]);
 }
