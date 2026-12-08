@@ -193,43 +193,43 @@ export default function InvoiceOverlay({ day, truck, farm, onClose }) {
         onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="flex items-baseline justify-between">
-          <h3 className="text-[16px] font-extrabold">فاتورة {truck.owner}</h3>
-          <button type="button" onClick={onClose} className="text-[12px] font-bold text-ink-3">اقفل</button>
+          <h3 className="text-[1.1111rem] font-extrabold">فاتورة {truck.owner}</h3>
+          <button type="button" onClick={onClose} className="text-[0.7778rem] font-bold text-ink-3">اقفل</button>
         </div>
 
         {/* الورقة نفسها: اللي هيتشاف على الشاشة هو اللي هيتطبع */}
         <div className="mt-3 rounded-2xl border border-line-2 bg-white p-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[13px] font-extrabold">{farm?.name}</p>
-              <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+              <p className="text-[0.8333rem] font-extrabold">{farm?.name}</p>
+              <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                 {[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place}
               </p>
             </div>
             <div className="text-end">
-              <p className="text-[12.5px] font-extrabold">فاتورة طلعة</p>
-              <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">{arDate(day.date)} · {day.pond}</p>
+              <p className="text-[0.8333rem] font-extrabold">فاتورة طلعة</p>
+              <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{arDate(day.date)} · {day.pond}</p>
             </div>
           </div>
           <div className="mt-2 flex items-baseline justify-between border-y border-line-2 py-1.5">
-            <p className="text-[12px] font-extrabold">{truck.owner}</p>
-            <p className="text-[10.5px] font-semibold text-ink-3">
+            <p className="text-[0.7778rem] font-extrabold">{truck.owner}</p>
+            <p className="text-[0.7778rem] font-semibold text-ink-3">
               {truck.kind === 'barrel' ? `${plain(truck.barrels)} برميل × ${plain(truck.boxesPerBarrel)}` : (truck.ice ? 'تلاجة بتلج' : 'تلاجة')}
               {truck.phone ? ` · ${truck.phone}` : ''}
             </p>
           </div>
           <div className="mt-1.5 grid gap-1">
-            <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-3 border-b border-line-2 pb-1 text-[10px] font-bold text-ink-3">
+            <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-3 border-b border-line-2 pb-1 text-[0.7778rem] font-bold text-ink-3">
               <span>الصنف والدرجة</span>
               <span className="w-9 text-center">بوكسة</span>
               <span className="w-9 text-center">كجم</span>
               <span className="w-14 text-end">المبلغ</span>
             </div>
             {(truck.lines || []).map((l) => (
-              <div key={l.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-3 text-[11px] font-semibold">
+              <div key={l.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-3 text-[0.7778rem] font-semibold">
                 <span className="min-w-0">
                   <span className="block truncate">{l.grade}{l.species ? ` · ${l.species}` : ''}</span>
-                  <span className="block text-[9.5px] text-ink-3">
+                  <span className="block text-[0.7778rem] text-ink-3">
                     {l.price === null || l.price === undefined ? 'من غير سعر' : `${plain(l.price)} لل${l.priceBasis === 'box' ? 'بوكسة' : 'كيلو'}`}
                   </span>
                 </span>
@@ -240,26 +240,26 @@ export default function InvoiceOverlay({ day, truck, farm, onClose }) {
             ))}
           </div>
           <div className="mt-2 flex items-baseline justify-between border-t border-ink pt-1.5">
-            <p className="text-[12px] font-extrabold">الإجمالي</p>
-            <p className="text-[13px] font-extrabold">
+            <p className="text-[0.7778rem] font-extrabold">الإجمالي</p>
+            <p className="text-[0.8333rem] font-extrabold">
               {plain(truck.boxes)} بوكسة · {plain(truck.kg)} كجم · {money(truck.amount)} جنيه
             </p>
           </div>
-          <p className="mt-2 text-[10px] font-semibold text-ink-3">
+          <p className="mt-2 text-[0.7778rem] font-semibold text-ink-3">
             {farm?.name} · {truck.paid ? `مدفوعة ${arDate(truck.paidOn || day.date)} · ${money(truck.amount)} جنيه` : `عليها حساب ${money(truck.amount)} جنيه`}
           </p>
         </div>
 
         <div className="mt-3 grid gap-2">
           <a href={wa} target="_blank" rel="noreferrer"
-            className="min-h-11 rounded-xl bg-deep text-center text-[13px] font-extrabold leading-[2.75rem] text-white">
+            className="min-h-11 rounded-xl bg-deep text-center text-[0.8333rem] font-extrabold leading-[2.75rem] text-white">
             ابعت الفاتورة على واتساب
           </a>
           <button type="button" onClick={share} disabled={busy}
-            className="min-h-11 rounded-xl border border-line text-[13px] font-extrabold text-ink-2 disabled:opacity-60">
+            className="min-h-11 rounded-xl border border-line text-[0.8333rem] font-extrabold text-ink-2 disabled:opacity-60">
             {busy ? '…' : 'شارك صورة الفاتورة'}
           </button>
-          <p className="text-[10.5px] font-semibold leading-5 text-ink-3">
+          <p className="text-[0.7778rem] font-semibold leading-5 text-ink-3">
             الاتنين بيفتحوا موبايلك وانت اللي بتبعت. التطبيق ما بيبعتش لحد لوحده.
           </p>
         </div>

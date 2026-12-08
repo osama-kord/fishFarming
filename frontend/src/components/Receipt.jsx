@@ -170,47 +170,47 @@ export default function ReceiptOverlay({ doc, farm, onClose }) {
         onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="flex items-baseline justify-between">
-          <h3 className="text-[16px] font-extrabold">{title} · {money(doc.amount)} جنيه</h3>
-          <button type="button" onClick={onClose} className="text-[12px] font-bold text-ink-3">اقفل</button>
+          <h3 className="text-[1.1111rem] font-extrabold">{title} · {money(doc.amount)} جنيه</h3>
+          <button type="button" onClick={onClose} className="text-[0.7778rem] font-bold text-ink-3">اقفل</button>
         </div>
 
         {/* الورقة نفسها: اللي على الشاشة هو اللي بيتطبع واللي بيتصور */}
         <div className="mt-3 rounded-2xl border border-line-2 bg-white p-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[13px] font-extrabold">{farm?.name}</p>
-              <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">{farm?.place}</p>
+              <p className="text-[0.8333rem] font-extrabold">{farm?.name}</p>
+              <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{farm?.place}</p>
             </div>
             <div className="text-end">
-              <p className="text-[12.5px] font-extrabold">{title}</p>
-              <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">{arDate(doc.date)}</p>
+              <p className="text-[0.8333rem] font-extrabold">{title}</p>
+              <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{arDate(doc.date)}</p>
             </div>
           </div>
           <div className="mt-3 border-y border-line-2 py-3 text-center">
-            <p className="text-[10.5px] font-semibold text-ink-3">المبلغ</p>
-            <p className="mt-0.5 text-[26px] font-extrabold leading-tight">{money(doc.amount)} <span className="text-[14px]">جنيه</span></p>
+            <p className="text-[0.7778rem] font-semibold text-ink-3">المبلغ</p>
+            <p className="mt-0.5 text-[1.6667rem] font-extrabold leading-tight">{money(doc.amount)} <span className="text-[1rem]">جنيه</span></p>
           </div>
           <div className="mt-2 grid gap-1.5">
             {rows.items.filter(([, v]) => v).map(([label, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-3">
-                <span className="text-[11px] font-semibold text-ink-3">{label}</span>
-                <span className="text-[12px] font-extrabold">{value}</span>
+                <span className="text-[0.7778rem] font-semibold text-ink-3">{label}</span>
+                <span className="text-[0.7778rem] font-extrabold">{value}</span>
               </div>
             ))}
           </div>
-          <p className="mt-2 border-t border-line-2 pt-2 text-[10px] font-semibold text-ink-3">{farm?.name} · {footNote}</p>
+          <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">{farm?.name} · {footNote}</p>
         </div>
 
         <div className="mt-3 grid gap-2">
           <button type="button" disabled={busy} onClick={share}
-            className="min-h-11 rounded-xl bg-deep text-[13px] font-extrabold text-white disabled:opacity-60">
+            className="min-h-11 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white disabled:opacity-60">
             {busy ? 'بيتجهّز…' : 'شارك الوصل صورة'}
           </button>
           <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"
-            className="grid min-h-11 place-items-center rounded-xl border border-line bg-surface text-[13px] font-extrabold text-ink-2">
+            className="grid min-h-11 place-items-center rounded-xl border border-line bg-surface text-[0.8333rem] font-extrabold text-ink-2">
             افتح واتس بالكلام
           </a>
-          <p className="text-center text-[10.5px] font-semibold text-ink-3">التطبيق مش بيبعت حاجة لوحده. انت اللي بتبعت.</p>
+          <p className="text-center text-[0.7778rem] font-semibold text-ink-3">التطبيق مش بيبعت حاجة لوحده. انت اللي بتبعت.</p>
         </div>
         <canvas ref={canvasRef} className="hidden" />
       </div>

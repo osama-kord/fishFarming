@@ -35,8 +35,8 @@ export default function WaterTurnCard({ turns, onAnswer, onOpen, className = '' 
       <div className="flex items-center gap-2">
         <span className="grid h-8 w-8 flex-none place-items-center rounded-xl bg-paper-2 text-deep"><Icon name="pond" size={16} /></span>
         <div className="min-w-0">
-          <b className="block text-[13.5px] font-extrabold leading-5">مناوبة المية</b>
-          <span className="block text-[10.5px] font-semibold text-ink-3">{head}</span>
+          <b className="block text-[1rem] font-extrabold leading-5">مناوبة المية</b>
+          <span className="block text-[0.7778rem] font-semibold text-ink-3">{head}</span>
         </div>
         <div className="ms-auto flex items-center gap-1.5">
           {answer === 'arrived' ? <Pill tone="green">وصلت</Pill> : answer === 'missed' ? <Pill tone="clay">ماوصلتش</Pill> : null}
@@ -49,30 +49,30 @@ export default function WaterTurnCard({ turns, onAnswer, onOpen, className = '' 
         </div>
       </div>
 
-      <p className="mt-2 text-[13px] font-extrabold">
+      <p className="mt-2 text-[0.8333rem] font-extrabold">
         <DateText>{turnDay(t, now)}</DateText> · <DateText>{turnWindow(t)}</DateText>
         {t.source ? <span className="font-semibold text-ink-3"> · {t.source}</span> : null}
       </p>
 
       {answer ? (
-        <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+        <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
           {answerLabel(t)}{t.answeredAt ? <> · اتسجل <DateText>{tapTime(t.answeredAt)}</DateText></> : null}
           {t.answeredBy ? ` · ${t.answeredBy}` : null}
         </p>
       ) : state === 'soon' ? (
-        <p className="mt-1 text-[11.5px] font-semibold text-ink-3">لسه ماجتش. هتلاقي هنا زرار الرد لما تيجي.</p>
+        <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">لسه ماجتش. هتلاقي هنا زرار الرد لما تيجي.</p>
       ) : (
-        <p className="mt-1 text-[11.5px] font-semibold text-ink-3">محدش قال وصلت ولا لأ.</p>
+        <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">محدش قال وصلت ولا لأ.</p>
       )}
 
       {canAnswer ? (
         <div className="mt-2.5 flex gap-2">
           <button type="button" onClick={() => answerNow('arrived')} disabled={!!busy}
-            className="min-h-11 flex-1 rounded-xl bg-green text-[13px] font-extrabold text-white disabled:opacity-60">
+            className="min-h-11 flex-1 rounded-xl bg-green text-[0.8333rem] font-extrabold text-white disabled:opacity-60">
             {busy === 'arrived' ? '...' : 'وصلت المية'}
           </button>
           <button type="button" onClick={() => answerNow('missed')} disabled={!!busy}
-            className="min-h-11 flex-1 rounded-xl border border-clay/40 bg-clay-soft text-[13px] font-extrabold text-clay disabled:opacity-60">
+            className="min-h-11 flex-1 rounded-xl border border-clay/40 bg-clay-soft text-[0.8333rem] font-extrabold text-clay disabled:opacity-60">
             {busy === 'missed' ? '...' : 'ماوصلتش'}
           </button>
         </div>
@@ -80,7 +80,7 @@ export default function WaterTurnCard({ turns, onAnswer, onOpen, className = '' 
 
       {answer && state !== 'soon' ? (
         <button type="button" onClick={() => answerNow(null)} disabled={!!busy}
-          className="mt-2 text-[11.5px] font-bold text-ink-3 underline underline-offset-2">
+          className="mt-2 text-[0.7778rem] font-bold text-ink-3 underline underline-offset-2">
           غيّر الرد
         </button>
       ) : null}

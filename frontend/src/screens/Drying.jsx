@@ -94,7 +94,7 @@ export default function Drying() {
       <div className="px-5 pt-3">
         <Card className="p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[12.5px] font-extrabold">{empty.length ? 'الحوض فاضي دلوقتي' : 'مفيش حوض فاضي'}</p>
+            <p className="text-[0.8333rem] font-extrabold">{empty.length ? 'الحوض فاضي دلوقتي' : 'مفيش حوض فاضي'}</p>
             {empty.length === 0
               ? null
               : empty.length === 1
@@ -106,26 +106,26 @@ export default function Drying() {
               {empty.map((e) => (
                 <div key={e.pondId} className="flex items-center gap-2 rounded-xl border border-line-2 bg-paper-2/50 px-2.5 py-2">
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-extrabold">{e.pondName}</p>
-                    <p className="text-[11px] font-semibold text-ink-3">
+                    <p className="truncate text-[0.8333rem] font-extrabold">{e.pondName}</p>
+                    <p className="text-[0.7778rem] font-semibold text-ink-3">
                       قافل من <DateText>{arDate(e.since)}</DateText> · {e.ready ? 'جاهز ومستني التسكين' : 'لسه بيتجفف'}
                     </p>
                   </div>
                   <div className="ms-auto flex-none text-end">
-                    <p className="text-[16px] font-extrabold leading-5"><Num>{e.days}</Num></p>
-                    <p className="text-[10px] font-semibold text-ink-3">يوم فاضي</p>
+                    <p className="text-[1.1111rem] font-extrabold leading-5"><Num>{e.days}</Num></p>
+                    <p className="text-[0.7778rem] font-semibold text-ink-3">يوم فاضي</p>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="mt-1.5 text-[11.5px] font-semibold leading-6 text-ink-3">
+            <p className="mt-1.5 text-[0.7778rem] font-semibold leading-6 text-ink-3">
               كل الأحواض شغالة. أول ما حوض يفضى سجّل القفلة، والتطبيق يعد الأيام لوحده.
             </p>
           )}
         </Card>
         <button type="button" onClick={() => sheet(null, empty[0]?.pondId)}
-          className="mt-2.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-deep text-[13px] font-extrabold text-white">
+          className="mt-2.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-deep text-[0.8333rem] font-extrabold text-white">
           <Icon name="plus" size={16} className="text-gold" /> سجّل تجفيف
         </button>
       </div>
@@ -139,8 +139,8 @@ export default function Drying() {
           <Card key={x.id} className="p-3">
             <div className="flex items-start gap-2">
               <div className="min-w-0">
-                <p className="truncate text-[13.5px] font-extrabold">{x.pondName}</p>
-                <p className="text-[11px] font-semibold text-ink-3">
+                <p className="truncate text-[1rem] font-extrabold">{x.pondName}</p>
+                <p className="text-[0.7778rem] font-semibold text-ink-3">
                   من <DateText>{arDate(x.from)}</DateText>
                   {x.to ? <> لـ<DateText>{arDate(x.to)}</DateText></> : null}
                   {x.ready ? <> · جاهز <DateText>{arDate(x.ready)}</DateText></> : null}
@@ -158,21 +158,21 @@ export default function Drying() {
                 ['اتصرف عليه', x.cost ? money(x.cost) : '—', x.cost ? 'جنيه' : ''],
               ].map(([l, v, u], i) => (
                 <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
-                  <div className="text-[10px] font-semibold text-ink-3">{l}</div>
-                  <div className="mt-0.5 text-[13px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-[0.8333rem] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
                 </div>
               ))}
             </div>
 
-            {x.treatments ? <p className="mt-1.5 text-[11.5px] font-semibold text-ink-2">عملت: {x.treatments}</p> : null}
-            {x.note ? <p className="mt-0.5 text-[11px] font-semibold text-ink-3">{x.note}</p> : null}
+            {x.treatments ? <p className="mt-1.5 text-[0.7778rem] font-semibold text-ink-2">عملت: {x.treatments}</p> : null}
+            {x.note ? <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{x.note}</p> : null}
             {x.restocked ? (
-              <p className="mt-1 text-[11px] font-semibold text-ink-3">
+              <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
                 اتسكن <DateText>{arDate(x.restocked.date)}</DateText> — الدورة بدأت من هنا.
               </p>
             ) : null}
             {x.cost ? (
-              <p className="mt-1 text-[10.5px] font-semibold leading-5 text-ink-3">
+              <p className="mt-1 text-[0.7778rem] font-semibold leading-5 text-ink-3">
                 تكلفة التجفيف مسجلة هنا، ومش محسوبة على أي دورة.
               </p>
             ) : null}
@@ -180,10 +180,10 @@ export default function Drying() {
             <div className="mt-2 flex items-center gap-2">
               {x.empty && !x.ready ? (
                 <button type="button" onClick={() => readyNow(x)}
-                  className="min-h-9 flex-1 rounded-xl bg-green-soft text-[12px] font-extrabold text-green">بقى جاهز النهاردة</button>
+                  className="min-h-9 flex-1 rounded-xl bg-green-soft text-[0.7778rem] font-extrabold text-green">بقى جاهز النهاردة</button>
               ) : null}
               <button type="button" onClick={() => sheet(x)}
-                className="min-h-9 flex-1 rounded-xl border border-line text-[12px] font-bold text-ink-2">عدّل</button>
+                className="min-h-9 flex-1 rounded-xl border border-line text-[0.7778rem] font-bold text-ink-2">عدّل</button>
               <button type="button" onClick={() => remove(x)} aria-label="امسح"
                 className="grid h-9 w-9 flex-none place-items-center rounded-xl border border-line text-ink-3">
                 <Icon name="x" size={12} />

@@ -296,19 +296,19 @@ export default function Harvest() {
         <div className="px-5">
           <Card className="p-3.5">
             <div className="flex items-baseline justify-between">
-              <p className="text-[12px] font-extrabold text-ink-2">الأسبوع ده</p>
-              <p className="text-[11px] font-semibold text-ink-3">آخر 7 يوم</p>
+              <p className="text-[0.7778rem] font-extrabold text-ink-2">الأسبوع ده</p>
+              <p className="text-[0.7778rem] font-semibold text-ink-3">آخر 7 يوم</p>
             </div>
             {weekBoxes > 0 ? (
               <>
-                <p className="mt-1 text-[15px] font-extrabold">
+                <p className="mt-1 text-[1rem] font-extrabold">
                   <Num>{plain(weekBoxes)}</Num> <span className="text-[0.75em] font-semibold opacity-70">بوكسة</span>
                   <span className="mx-1.5 text-ink-3">·</span>
                   <Num>{plain(weekKg)}</Num> <span className="text-[0.75em] font-semibold opacity-70">كجم</span>
                 </p>
                 <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
                   {Object.entries(weekByGrade).map(([g, b]) => (
-                    <div key={g} className="flex items-center justify-between text-[12px] font-semibold">
+                    <div key={g} className="flex items-center justify-between text-[0.7778rem] font-semibold">
                       <span>{g}</span>
                       <span><Num>{plain(b)}</Num> بوكسة</span>
                     </div>
@@ -316,7 +316,7 @@ export default function Harvest() {
                 </div>
               </>
             ) : (
-              <p className="mt-1 text-[12px] font-semibold text-ink-3">مفيش بوكسات في آخر 7 يوم</p>
+              <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">مفيش بوكسات في آخر 7 يوم</p>
             )}
           </Card>
         </div>
@@ -329,10 +329,10 @@ export default function Harvest() {
             <Card key={h.id} className="p-3.5">
               <button type="button" onClick={() => setOpen(isOpen ? null : h.id)} className="flex w-full items-start justify-between gap-2 text-start">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-extrabold">
+                  <p className="text-[0.8333rem] font-extrabold">
                     <Num>{arDate(h.date)}</Num> · {h.pond}
                   </p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                  <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                     {(h.loadedTrucks || 0) > 0
                       ? <Counted n={h.loadedTrucks} forms={NOUN.truck} />
                       : (h.emptyTrucks ? 'مفيش عربيات محمّلة' : 'مفيش عربيات')}
@@ -344,7 +344,7 @@ export default function Harvest() {
                     {Number(h.amount) > 0 ? <> {' · '} <Num>{money(h.amount)}</Num> جنيه</> : null}
                   </p>
                 </div>
-                <span className="shrink-0 text-[11px] font-bold text-clay">{isOpen ? 'اقفل' : 'افتح'}</span>
+                <span className="shrink-0 text-[0.7778rem] font-bold text-clay">{isOpen ? 'اقفل' : 'افتح'}</span>
               </button>
 
               {h.byGrade.length ? (
@@ -361,12 +361,12 @@ export default function Harvest() {
                     <div key={t.id} className="rounded-xl border border-line-2 px-2.5 py-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[12.5px] font-extrabold">
+                          <p className="text-[0.8333rem] font-extrabold">
                             {t.owner}
                             {t.kind === 'barrel' ? ' · براميل' : ' · تلاجة'}
-                            {t.empty ? <span className="ms-2 rounded-md bg-line-2 px-1.5 py-0.5 text-[10px] font-bold text-ink-3">ما حملش</span> : null}
+                            {t.empty ? <span className="ms-2 rounded-md bg-line-2 px-1.5 py-0.5 text-[0.7778rem] font-bold text-ink-3">ما حملش</span> : null}
                           </p>
-                          <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                          <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                             {t.kind === 'barrel'
                               ? `${plain(t.barrels)} برميل × ${plain(t.boxesPerBarrel)} بوكسة = ${plain(t.boxes)} بوكسة`
                               : t.ice ? 'فيه تلج' : 'مفيش تلج'}
@@ -375,24 +375,24 @@ export default function Harvest() {
                             <Num>{plain(t.kg)}</Num> كجم
                           </p>
                           {t.empty ? (
-                            <p className="mt-0.5 text-[11px] font-extrabold text-ink-3">جت وما شالتش حاجة — مش محسوبة في الطلعة</p>
+                            <p className="mt-0.5 text-[0.7778rem] font-extrabold text-ink-3">جت وما شالتش حاجة — مش محسوبة في الطلعة</p>
                           ) : null}
-                          <p className={`mt-0.5 text-[11px] font-extrabold ${t.empty ? 'hidden' : ''}`}>
+                          <p className={`mt-0.5 text-[0.7778rem] font-extrabold ${t.empty ? 'hidden' : ''}`}>
                             {Number(t.amount) > 0 ? <><Num>{money(t.amount)}</Num> جنيه</> : 'من غير سعر لسه'}
                             {Number(t.amount) > 0 ? (t.paid
-                              ? <span className="ms-2 rounded-md bg-green-soft px-1.5 py-0.5 text-[10px] font-bold text-green">مدفوعة</span>
-                              : <span className="ms-2 rounded-md bg-clay/10 px-1.5 py-0.5 text-[10px] font-bold text-clay">عليها حساب</span>) : null}
+                              ? <span className="ms-2 rounded-md bg-green-soft px-1.5 py-0.5 text-[0.7778rem] font-bold text-green">مدفوعة</span>
+                              : <span className="ms-2 rounded-md bg-clay/10 px-1.5 py-0.5 text-[0.7778rem] font-bold text-clay">عليها حساب</span>) : null}
                           </p>
                           {!t.empty && (t.broker || Number(t.commission) > 0) ? (
-                            <p className="mt-0.5 text-[10.5px] font-bold leading-5 text-ink-3">
+                            <p className="mt-0.5 text-[0.7778rem] font-bold leading-5 text-ink-3">
                               {t.broker ? <>الحلقة: {t.broker}</> : 'من غير سمسار'}
                               {Number(t.commission) > 0 ? <> · عمولة {t.commissionPct !== null ? `${plain(t.commissionPct)}%` : 'مبلغ ثابت'} = <Num>{money(t.commission)}</Num> جنيه</> : null}
-                              {Number(t.commission) > 0 ? <> · صافي في إيدك <b className="text-[11.5px] font-extrabold text-ink"><Num>{money(t.net)}</Num> جنيه</b></> : null}
+                              {Number(t.commission) > 0 ? <> · صافي في إيدك <b className="text-[0.7778rem] font-extrabold text-ink"><Num>{money(t.net)}</Num> جنيه</b></> : null}
                             </p>
                           ) : null}
                         </div>
                         {t.phone ? (
-                          <a href={`tel:${t.phone}`} className="shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold text-ink-2">
+                          <a href={`tel:${t.phone}`} className="shrink-0 rounded-lg border border-line px-2 py-1 text-[0.7778rem] font-bold text-ink-2">
                             اتصل
                           </a>
                         ) : null}
@@ -401,7 +401,7 @@ export default function Harvest() {
                       {t.lines.length ? (
                         <div className="mt-1.5 grid gap-1">
                           {t.lines.map((l) => (
-                            <div key={l.id} className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                            <div key={l.id} className="flex items-center justify-between gap-2 text-[0.7778rem] font-semibold">
                               <span className="min-w-0">
                                 {l.grade}{l.species ? ` · ${l.species}` : ''}
                               </span>
@@ -413,26 +413,26 @@ export default function Harvest() {
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-1.5 text-[10.5px] font-semibold text-ink-3">مفيش سطور لسه</p>
+                        <p className="mt-1.5 text-[0.7778rem] font-semibold text-ink-3">مفيش سطور لسه</p>
                       )}
 
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {t.empty ? (
-                          <button type="button" onClick={() => toggleEmpty(t, false)} className="min-h-9 flex-1 rounded-xl border border-line text-[11.5px] font-bold text-ink-2">
+                          <button type="button" onClick={() => toggleEmpty(t, false)} className="min-h-9 flex-1 rounded-xl border border-line text-[0.7778rem] font-bold text-ink-2">
                             رجّعها
                           </button>
                         ) : (
-                        <button type="button" onClick={() => newLine(t)} className="min-h-9 flex-1 rounded-xl bg-deep text-[11.5px] font-extrabold text-white">
+                        <button type="button" onClick={() => newLine(t)} className="min-h-9 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">
                           ضيف سطر
                         </button>
                         )}
                         {t.empty ? null : (
-                        <button type="button" onClick={() => setInvoice({ day: h, truck: t })} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-2">
+                        <button type="button" onClick={() => setInvoice({ day: h, truck: t })} className="min-h-9 rounded-xl border border-line px-2.5 text-[0.7778rem] font-bold text-ink-2">
                           الفاتورة
                         </button>
                         )}
                         {t.empty ? null : (
-                        <button type="button" onClick={() => editBroker(t)} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-2">
+                        <button type="button" onClick={() => editBroker(t)} className="min-h-9 rounded-xl border border-line px-2.5 text-[0.7778rem] font-bold text-ink-2">
                           الحلقة
                         </button>
                         )}
@@ -441,32 +441,32 @@ export default function Harvest() {
                             href={waLink(t.phone, truckMessage(t, h))}
                             target="_blank"
                             rel="noreferrer"
-                            className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-2 leading-9"
+                            className="min-h-9 rounded-xl border border-line px-2.5 text-[0.7778rem] font-bold text-ink-2 leading-9"
                           >
                             كلّمه
                           </a>
                         ) : null}
                         {t.empty ? null : (
-                          <button type="button" onClick={() => toggleEmpty(t, true)} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-ink-3">
+                          <button type="button" onClick={() => toggleEmpty(t, true)} className="min-h-9 rounded-xl border border-line px-2.5 text-[0.7778rem] font-bold text-ink-3">
                             ما حملتش
                           </button>
                         )}
-                        <button type="button" onClick={() => removeTruck(t)} className="min-h-9 rounded-xl border border-line px-2.5 text-[11.5px] font-bold text-clay">
+                        <button type="button" onClick={() => removeTruck(t)} className="min-h-9 rounded-xl border border-line px-2.5 text-[0.7778rem] font-bold text-clay">
                           امسح
                         </button>
                       </div>
                       {!t.empty && Number(t.amount) > 0 ? (
                         <div className="mt-1.5 flex items-center gap-2">
                           {t.paid ? (
-                            <button type="button" onClick={() => togglePaid(t, false)} className="min-h-9 flex-1 rounded-xl border border-line text-[11px] font-bold text-ink-2">
+                            <button type="button" onClick={() => togglePaid(t, false)} className="min-h-9 flex-1 rounded-xl border border-line text-[0.7778rem] font-bold text-ink-2">
                               رجّعها عليها حساب
                             </button>
                           ) : (
                             <>
-                              <button type="button" onClick={() => togglePaid(t, true)} className="min-h-9 flex-1 rounded-xl bg-green text-[11.5px] font-extrabold text-white">
+                              <button type="button" onClick={() => togglePaid(t, true)} className="min-h-9 flex-1 rounded-xl bg-green text-[0.7778rem] font-extrabold text-white">
                                 اتدفعت النهاردة
                               </button>
-                              <button type="button" onClick={() => settle(t)} className="min-h-9 flex-1 rounded-xl border border-line text-[11.5px] font-bold text-ink-2">
+                              <button type="button" onClick={() => settle(t)} className="min-h-9 flex-1 rounded-xl border border-line text-[0.7778rem] font-bold text-ink-2">
                                 دفعة
                               </button>
                             </>
@@ -477,10 +477,10 @@ export default function Harvest() {
                   ))}
 
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => newTruck(h)} className="min-h-10 flex-1 rounded-xl bg-deep text-[12px] font-extrabold text-white">
+                    <button type="button" onClick={() => newTruck(h)} className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">
                       ضيف عربية
                     </button>
-                    <button type="button" onClick={() => removeDay(h)} className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">
+                    <button type="button" onClick={() => removeDay(h)} className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">
                       امسح الطلعة
                     </button>
                   </div>
@@ -498,12 +498,12 @@ export default function Harvest() {
             {ownerList.map((o) => (
               <Card key={`${o.owner}·${o.phone}`} className="p-3">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[12.5px] font-extrabold">{o.owner}</p>
-                  <p className="text-[11px] font-semibold text-ink-3">
+                  <p className="text-[0.8333rem] font-extrabold">{o.owner}</p>
+                  <p className="text-[0.7778rem] font-semibold text-ink-3">
                     آخر مرة {arDate(o.last)}{o.lastEmpty ? ' · ما حملش' : ''}
                   </p>
                 </div>
-                <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                   <Counted n={o.visits} forms={NOUN.truck} />
                   {o.boxes || o.kg
                     ? <> {' · '} <Num>{plain(o.boxes)}</Num> بوكسة · <Num>{plain(o.kg)}</Num> كجم</>
@@ -525,17 +525,17 @@ export default function Harvest() {
               {grades.map((g) => (
                 <div key={g.id} className="flex items-center justify-between gap-2 rounded-xl bg-paper-2 px-2.5 py-2">
                   <button type="button" onClick={() => editGrade(g)} className="min-w-0 text-start">
-                    <p className="text-[12px] font-extrabold">{g.name}</p>
-                    <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">{g.band || 'من غير وزن محدد'}</p>
+                    <p className="text-[0.7778rem] font-extrabold">{g.name}</p>
+                    <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{g.band || 'من غير وزن محدد'}</p>
                   </button>
-                  <button type="button" onClick={() => removeGrade(g)} className="shrink-0 text-[11px] font-bold text-clay">
+                  <button type="button" onClick={() => removeGrade(g)} className="shrink-0 text-[0.7778rem] font-bold text-clay">
                     امسح
                   </button>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+            <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
               الدرجات اللي بتتعبى بيها من الأكبر للأصغر، والوزن لو عارفه.
             </p>
           )}

@@ -54,24 +54,24 @@ export default function Lists() {
             <Card key={k.key} className="p-3">
               <div className="flex items-center gap-2">
                 <div className="min-w-0">
-                  <p className="text-[13.5px] font-extrabold">{k.title}</p>
-                  <p className="text-[10.5px] font-semibold text-ink-3">{k.line}</p>
+                  <p className="text-[1rem] font-extrabold">{k.title}</p>
+                  <p className="text-[0.7778rem] font-semibold text-ink-3">{k.line}</p>
                 </div>
-                <button className="ms-auto shrink-0 rounded-xl bg-green px-3 py-1.5 text-[11.5px] font-extrabold text-white" onClick={() => edit(k.key, null)}>ضيف</button>
+                <button className="ms-auto shrink-0 rounded-xl bg-green px-3 py-1.5 text-[0.7778rem] font-extrabold text-white" onClick={() => edit(k.key, null)}>ضيف</button>
               </div>
               <div className="mt-2 divide-y divide-line-2 border-t border-line-2">
                 {rows.length ? rows.map((it) => (
                   <div key={it.id} className="flex items-center gap-2 py-2">
-                    <span className={`text-[12.5px] font-bold ${it.active ? '' : 'text-ink-3 line-through'}`}>{it.name}</span>
+                    <span className={`text-[0.8333rem] font-bold ${it.active ? '' : 'text-ink-3 line-through'}`}>{it.name}</span>
                     {it.active ? null : <Pill tone="line">مش في الاختيار</Pill>}
                     <span className="ms-auto flex shrink-0 items-center gap-1">
-                      <button className="rounded-lg bg-paper-2 px-2 py-1 text-[11px] font-bold" onClick={() => edit(k.key, it)}>عدّل</button>
+                      <button className="rounded-lg bg-paper-2 px-2 py-1 text-[0.7778rem] font-bold" onClick={() => edit(k.key, it)}>عدّل</button>
                       {it.active
-                        ? <button className="rounded-lg bg-clay-soft px-2 py-1 text-[11px] font-bold text-clay" onClick={() => remove(it)}>امسح</button>
-                        : <button className="rounded-lg bg-green-soft px-2 py-1 text-[11px] font-bold text-green" onClick={() => restore(it)}>رجّعه</button>}
+                        ? <button className="rounded-lg bg-clay-soft px-2 py-1 text-[0.7778rem] font-bold text-clay" onClick={() => remove(it)}>امسح</button>
+                        : <button className="rounded-lg bg-green-soft px-2 py-1 text-[0.7778rem] font-bold text-green" onClick={() => restore(it)}>رجّعه</button>}
                     </span>
                   </div>
-                )) : <p className="py-2 text-[11.5px] font-semibold text-ink-3">مفيش بنود</p>}
+                )) : <p className="py-2 text-[0.7778rem] font-semibold text-ink-3">مفيش بنود</p>}
               </div>
             </Card>
           )

@@ -117,15 +117,15 @@ export default function Workers() {
         <Card className="p-4">
           <div className="flex items-end justify-between">
             <div>
-              <div className="text-[11.5px] font-semibold text-ink-3">فاضل لهم</div>
-              <div className="mt-0.5 text-[24px] font-extrabold"><Money value={due} /></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">فاضل لهم</div>
+              <div className="mt-0.5 text-[1.5556rem] font-extrabold"><Money value={due} /></div>
             </div>
             <div className="text-end">
-              <div className="text-[11.5px] font-semibold text-ink-3">اتدفع</div>
-              <div className="mt-0.5 text-[14px] font-extrabold text-ink-2"><Money value={paid} /></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">اتدفع</div>
+              <div className="mt-0.5 text-[1rem] font-extrabold text-ink-2"><Money value={paid} /></div>
             </div>
           </div>
-          <p className="mt-2 border-t border-line-2 pt-2 text-[11.5px] font-semibold leading-5 text-ink-3">
+          <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold leading-5 text-ink-3">
             كل دفعة بتتسجل مصروف على الدورة الشغالة، فبتدخل في تكلفة الكيلو.
             {unknownCount ? <> الرقم فوق مش شامل <Num>{unknownCount}</Num> أجره باليوم وأيامه مش مسجلة.</> : null}
           </p>
@@ -136,8 +136,8 @@ export default function Workers() {
       <div className="grid gap-2 px-5">
         {workers.length === 0 ? (
           <Card className="p-4 text-center">
-            <p className="text-[13.5px] font-extrabold">مفيش عمال مسجّلين</p>
-            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">ضيف الاسم والوظيفة وطريقة الأجر، والنظام يحسب اللي ليه واللي اتدفع.</p>
+            <p className="text-[1rem] font-extrabold">مفيش عمال مسجّلين</p>
+            <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">ضيف الاسم والوظيفة وطريقة الأجر، والنظام يحسب اللي ليه واللي اتدفع.</p>
           </Card>
         ) : workers.map((w) => (
           <Card key={w.id} className={`p-3.5 ${w.active ? '' : 'opacity-70'}`}>
@@ -148,21 +148,21 @@ export default function Workers() {
               </button>
               <button type="button" onClick={() => pay(w)} className="min-w-0 flex-1 text-start">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-[13.5px] font-extrabold">{w.name}</p>
+                  <p className="truncate text-[1rem] font-extrabold">{w.name}</p>
                   <Pill>{w.role}</Pill>
                   {!w.active ? <Pill tone="clay">موقوف</Pill> : null}
                 </div>
-                <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                   {payLine(w)}
                   {w.hiredOn ? <> · من <DateText>{arDateFull(w.hiredOn)}</DateText></> : null}
                   {w.payments.length ? <> · آخر دفعة <DateText>{arDateFull(w.payments[0].date)}</DateText></> : null}
                 </p>
               </button>
               <div className="text-end">
-                <div className={`text-[14px] font-extrabold ${w.due === null ? 'text-ink-3' : w.due > 0 ? 'text-clay' : 'text-green'}`}>
+                <div className={`text-[1rem] font-extrabold ${w.due === null ? 'text-ink-3' : w.due > 0 ? 'text-clay' : 'text-green'}`}>
                   {w.due === null ? 'مش معروف' : w.due > 0 ? <Money value={w.due} currency="" /> : w.due < 0 ? `+${money(-w.due)}` : '—'}
                 </div>
-                <div className="text-[10.5px] font-bold text-ink-3">{w.due === null ? 'أيامه مش مسجلة' : w.due > 0 ? 'فاضل له' : w.due < 0 ? 'زيادة' : 'متساوي'}</div>
+                <div className="text-[0.7778rem] font-bold text-ink-3">{w.due === null ? 'أيامه مش مسجلة' : w.due > 0 ? 'فاضل له' : w.due < 0 ? 'زيادة' : 'متساوي'}</div>
               </div>
             </div>
 
@@ -173,23 +173,23 @@ export default function Workers() {
                 ['حوادث على اسمه', w.incidents ? money(w.incidentValue) : '—', w.incidents ? countedText(w.incidents, NOUN.incident) : 'مفيش'],
               ].map(([l, v, sub], i) => (
                 <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
-                  <div className="text-[10px] font-semibold text-ink-3">{l}</div>
-                  <div className="mt-0.5 text-[12.5px] font-extrabold"><Num>{v}</Num></div>
-                  <div className="text-[9.5px] font-semibold text-ink-3">{sub}</div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-[0.8333rem] font-extrabold"><Num>{v}</Num></div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">{sub}</div>
                 </div>
               ))}
             </div>
 
             <div className="mt-2.5 flex items-center gap-2">
               <button type="button" onClick={() => pay(w)}
-                className="min-h-9 rounded-lg bg-deep px-3 text-[12px] font-extrabold text-white">سجّل دفعة</button>
+                className="min-h-9 rounded-lg bg-deep px-3 text-[0.7778rem] font-extrabold text-white">سجّل دفعة</button>
               <button type="button" onClick={() => editOne(w)}
-                className="min-h-9 rounded-lg border border-line px-3 text-[12px] font-bold text-ink-2">عدّل</button>
+                className="min-h-9 rounded-lg border border-line px-3 text-[0.7778rem] font-bold text-ink-2">عدّل</button>
               {w.phone ? (
-                <a href={`tel:${w.phone}`} className="min-h-9 rounded-lg border border-line px-3 text-[12px] font-bold text-ink-2 leading-9">اتصل</a>
+                <a href={`tel:${w.phone}`} className="min-h-9 rounded-lg border border-line px-3 text-[0.7778rem] font-bold text-ink-2 leading-9">اتصل</a>
               ) : null}
               <button type="button" onClick={() => removeOne(w)}
-                className="ms-auto min-h-9 rounded-lg border border-line px-3 text-[12px] font-bold text-clay">امسح</button>
+                className="ms-auto min-h-9 rounded-lg border border-line px-3 text-[0.7778rem] font-bold text-clay">امسح</button>
             </div>
           </Card>
         ))}
@@ -197,7 +197,7 @@ export default function Workers() {
 
       <div className="mt-3 px-5 pb-4">
         <button type="button" onClick={addOne}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[13px] font-bold text-ink-2">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
           <Icon name="plus" size={16} /> ضيف عامل
         </button>
       </div>

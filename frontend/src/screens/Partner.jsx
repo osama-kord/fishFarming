@@ -37,7 +37,7 @@ export default function Partner() {
         <EmptyState icon="handshake" title={setting.hasPartner ? 'مفيش شريك مسجّل' : 'مفيش شريك على المزرعة'} line="الربح كله ليك. لو دخل شريك، حدّد نسبته والحساب يطلع لوحده." action="حدّد الشريك" onAction={openSetting} />
         <div className="mt-3 px-5">
           <button type="button" onClick={openSetting}
-            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-bold text-ink-2">
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
             <Icon name="handshake" size={16} /> إعداد الشريك
           </button>
         </div>
@@ -132,23 +132,23 @@ export default function Partner() {
         <Card className="p-4">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-[11.5px] font-semibold text-ink-3">نصيب {p.name} من الدورة اللي قفلت</div>
-              <div className="mt-1 text-[30px] font-black"><Money value={p.his} /></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">نصيب {p.name} من الدورة اللي قفلت</div>
+              <div className="mt-1 text-[1.6667rem] font-black"><Money value={p.his} /></div>
             </div>
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-paper-2 text-deep"><Icon name="user" size={18} /></div>
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-paper-2 text-deep"><Icon name="user" size={18} /></div>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line-2 pt-3">
             <div>
-              <div className="text-[10.5px] font-semibold text-ink-3">ربح الدورة</div>
-              <div className="text-[13.5px] font-extrabold"><Money value={p.profit} currency="" /></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">ربح الدورة</div>
+              <div className="text-[1rem] font-extrabold"><Money value={p.profit} currency="" /></div>
             </div>
             <div className="border-s border-line-2 ps-2">
-              <div className="text-[10.5px] font-semibold text-ink-3">المسحوبات</div>
-              <div className="text-[13.5px] font-extrabold"><Money value={p.advances} currency="" /></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">المسحوبات</div>
+              <div className="text-[1rem] font-extrabold"><Money value={p.advances} currency="" /></div>
             </div>
             <div className="border-s border-line-2 ps-2">
-              <div className="text-[10.5px] font-semibold text-ink-3">نصيبك</div>
-              <div className="text-[13.5px] font-extrabold"><Money value={p.mine} currency="" /></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">نصيبك</div>
+              <div className="text-[1rem] font-extrabold"><Money value={p.mine} currency="" /></div>
             </div>
           </div>
         </Card>
@@ -159,28 +159,28 @@ export default function Partner() {
         <Card className="p-4">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-[11.5px] font-semibold text-ink-3">الرصيد اللي في الدفتر</div>
-              <div className={`mt-1 text-[26px] font-black ${p.balance >= 0 ? 'text-deep' : 'text-clay'}`}>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">الرصيد اللي في الدفتر</div>
+              <div className={`mt-1 text-[1.6667rem] font-black ${p.balance >= 0 ? 'text-deep' : 'text-clay'}`}>
                 <Money value={Math.abs(p.balance || 0)} />
               </div>
-              <div className="mt-0.5 text-[11px] font-semibold text-ink-3">
+              <div className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                 {p.balance >= 0 ? `المزرعة مدينة لـ${p.name} بالمبلغ ده` : `${p.name} خد أكتر من حسابه`}
               </div>
             </div>
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-gold-soft text-deep"><Icon name="receipt" size={18} /></div>
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-gold-soft text-deep"><Icon name="receipt" size={18} /></div>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line-2 pt-3">
             <div>
-              <div className="text-[10.5px] font-semibold text-ink-3">نصيبه من الدورات</div>
-              <div className="text-[13px] font-extrabold"><Num>{money(p.shareAll || 0)}</Num></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">نصيبه من الدورات</div>
+              <div className="text-[0.8333rem] font-extrabold"><Num>{money(p.shareAll || 0)}</Num></div>
             </div>
             <div className="border-s border-line-2 ps-2">
-              <div className="text-[10.5px] font-semibold text-ink-3">حطّ نقدي + عيني</div>
-              <div className="text-[13px] font-extrabold"><Num>{money((p.cash || 0) + (p.inkind || 0))}</Num></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">حطّ نقدي + عيني</div>
+              <div className="text-[0.8333rem] font-extrabold"><Num>{money((p.cash || 0) + (p.inkind || 0))}</Num></div>
             </div>
             <div className="border-s border-line-2 ps-2">
-              <div className="text-[10.5px] font-semibold text-ink-3">خد</div>
-              <div className="text-[13px] font-extrabold"><Num>{money((p.withdrawn || 0) + (p.advances || 0))}</Num></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">خد</div>
+              <div className="text-[0.8333rem] font-extrabold"><Num>{money((p.withdrawn || 0) + (p.advances || 0))}</Num></div>
             </div>
           </div>
         </Card>
@@ -188,11 +188,11 @@ export default function Partner() {
 
       <div className="mt-3 grid gap-2 px-5">
         <button type="button" onClick={addMove}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
           <Icon name="plus" size={16} className="text-gold" /> سجّل حركة في الدفتر
         </button>
         <button type="button" onClick={closePeriod}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-bold text-ink-2">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
           <Icon name="check" size={16} /> اقفل فترة ووقّع
         </button>
       </div>
@@ -202,19 +202,19 @@ export default function Partner() {
           <Card className="divide-y divide-line-2 px-4">
             {(p.ledger || []).slice().reverse().map((row) => (
               <div key={row.id} className="flex items-center gap-3 py-2.5">
-                <div className={`grid h-8 w-8 flex-none place-items-center rounded-lg text-[10px] font-extrabold ${
+                <div className={`grid h-8 w-8 flex-none place-items-center rounded-lg text-[0.7778rem] font-extrabold ${
                   row.kind === 'withdraw' ? 'bg-clay-soft text-clay' : 'bg-green-soft text-green'}`}>
                   {row.kind === 'cash' ? 'فلوس' : row.kind === 'inkind' ? 'عينيّ' : 'خد'}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12.5px] font-extrabold">
+                  <p className="truncate text-[0.8333rem] font-extrabold">
                     {row.kind === 'withdraw' ? 'مسحوبات' : row.kind === 'inkind' ? (row.item || 'بضاعة') : 'فلوس حطّها'}
                   </p>
-                  <p className="text-[11px] font-semibold text-ink-3">
+                  <p className="text-[0.7778rem] font-semibold text-ink-3">
                     <DateText>{arDate(row.date)}</DateText>{row.periodId ? ' · مقفولة' : ''}{row.note ? ` · ${row.note}` : ''}
                   </p>
                 </div>
-                <p className={`text-[13px] font-extrabold ${row.kind === 'withdraw' ? 'text-clay' : ''}`}>
+                <p className={`text-[0.8333rem] font-extrabold ${row.kind === 'withdraw' ? 'text-clay' : ''}`}>
                   <Num>{money(row.amount)}</Num>
                 </p>
                 {row.locked ? null : (
@@ -236,25 +236,25 @@ export default function Partner() {
             {(p.periods || []).slice().reverse().map((pr) => (
               <div key={pr.id} className="py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[12.5px] font-extrabold">
+                  <p className="text-[0.8333rem] font-extrabold">
                     <DateText>{arDate(pr.from)}</DateText> — <DateText>{arDate(pr.to)}</DateText>
                   </p>
                   <div className="flex items-center gap-2">
                     {pr.reversedAt ? <Pill tone="clay">مرجّعة</Pill> : null}
-                    <p className="text-[13px] font-extrabold"><Num>{money(pr.balance)}</Num></p>
+                    <p className="text-[0.8333rem] font-extrabold"><Num>{money(pr.balance)}</Num></p>
                   </div>
                 </div>
-                <p className="text-[11px] font-semibold text-ink-3">
+                <p className="text-[0.7778rem] font-semibold text-ink-3">
                   نصيبه {money(pr.share)} · حطّ {money(pr.cash + pr.inkind)} · خد {money(pr.withdraw)} · وقّع {pr.signedBy || '—'}
                 </p>
                 {pr.reversedAt ? (
-                  <p className="mt-1 rounded-lg bg-clay-soft px-2 py-1.5 text-[11px] font-semibold leading-5 text-clay">
+                  <p className="mt-1 rounded-lg bg-clay-soft px-2 py-1.5 text-[0.7778rem] font-semibold leading-5 text-clay">
                     رجّعها {pr.reversedBy || 'صاحب المزرعة'}
                     {pr.reverseReason ? ` · السبب: ${pr.reverseReason}` : ''}
                   </p>
                 ) : (d.me && d.me.role === 'owner') ? (
                   <button type="button" onClick={() => reversePeriod(pr)}
-                    className="mt-1.5 flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[11.5px] font-bold text-ink-2">
+                    className="mt-1.5 flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[0.7778rem] font-bold text-ink-2">
                     <Icon name="back" size={13} /> رجّع الفترة
                   </button>
                 ) : null}
@@ -269,14 +269,14 @@ export default function Partner() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-[11.5px] font-semibold text-ink-3">{p.settle >= 0 ? `المتبقي لـ${p.name}` : 'الشريك خد أكتر من نصيبه'}</div>
-              <div className={`mt-0.5 text-[22px] font-extrabold ${p.settle >= 0 ? 'text-deep' : 'text-clay'}`}>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">{p.settle >= 0 ? `المتبقي لـ${p.name}` : 'الشريك خد أكتر من نصيبه'}</div>
+              <div className={`mt-0.5 text-[1.5556rem] font-extrabold ${p.settle >= 0 ? 'text-deep' : 'text-clay'}`}>
                 <Money value={Math.abs(p.settle)} />
               </div>
             </div>
             <Pill tone={p.settle >= 0 ? 'sky' : 'clay'}>{p.settle >= 0 ? 'عليك' : 'ليه'}</Pill>
           </div>
-          <p className="mt-2 text-[11.5px] font-semibold leading-6 text-ink-3">
+          <p className="mt-2 text-[0.7778rem] font-semibold leading-6 text-ink-3">
             الحساب: نصيبه <Num>{money(p.his)}</Num> ناقص المسحوبات <Num>{money(p.advances)}</Num>.
           </p>
         </Card>
@@ -284,15 +284,15 @@ export default function Partner() {
 
       <div className="mt-3 grid gap-2 px-5">
         <button type="button" onClick={addAdvance}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
           <Icon name="plus" size={16} className="text-gold" /> سجّل مسحوبات
         </button>
         <button type="button" onClick={openSetting}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-bold text-ink-2">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
           <Icon name="handshake" size={16} /> إعداد الشريك
         </button>
         <a href={reportUrl('partner', 'csv')} download
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-bold text-ink-2">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
           <Icon name="download" size={16} /> كشف الشريك Excel
         </a>
       </div>

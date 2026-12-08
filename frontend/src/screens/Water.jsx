@@ -73,7 +73,7 @@ export default function Water() {
       <div className="px-5 pt-3">
         <WaterTurnCard turns={d.waterTurns} onAnswer={answer} />
         <button type="button" onClick={addTurn}
-          className="mt-2.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-deep text-[13px] font-extrabold text-white">
+          className="mt-2.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-deep text-[0.8333rem] font-extrabold text-white">
           <Icon name="plus" size={16} className="text-gold" /> سجّل مناوبة
         </button>
       </div>
@@ -87,11 +87,11 @@ export default function Water() {
           <Card key={t.id} className="p-3">
             <div className="flex items-center gap-2">
               <div className="min-w-0">
-                <p className="truncate text-[13.5px] font-extrabold">
+                <p className="truncate text-[1rem] font-extrabold">
                   <DateText>{arDate(t.date)}</DateText>
                   <span className="font-semibold text-ink-3"> · <DateText>{turnWindow(t)}</DateText></span>
                 </p>
-                <p className="text-[11px] font-semibold text-ink-3">
+                <p className="text-[0.7778rem] font-semibold text-ink-3">
                   {t.source || 'مش محدد'}
                   {t.readings ? <> · <Counted n={t.readings} forms={NOUN.reading} /> عليها</> : null}
                   {t.note ? ` · ${t.note}` : null}
@@ -105,7 +105,7 @@ export default function Water() {
                 </button>
               </div>
             </div>
-            <p className="mt-1 text-[11px] font-semibold text-ink-3">
+            <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
               {t.answer
                 ? <>{answerLabel(t)}{t.answeredAt ? <> · اتسجل <DateText>{tapTime(t.answeredAt)}</DateText></> : null}{t.answeredBy ? ` · ${t.answeredBy}` : null}</>
                 : turnState(t, now) === 'soon' ? <><DateText>{turnDay(t, now)}</DateText> · لسه ماجتش</> : 'محدش قال وصلت ولا لأ'}
@@ -113,11 +113,11 @@ export default function Water() {
             {turnState(t, now) !== 'soon' ? (
               <div className="mt-2 flex gap-2">
                 <button type="button" onClick={() => answer(t, t.answer === 'arrived' ? null : 'arrived')}
-                  className={`min-h-9 flex-1 rounded-xl text-[12px] font-extrabold ${t.answer === 'arrived' ? 'bg-green-soft text-green' : 'border border-line text-ink-2'}`}>
+                  className={`min-h-9 flex-1 rounded-xl text-[0.7778rem] font-extrabold ${t.answer === 'arrived' ? 'bg-green-soft text-green' : 'border border-line text-ink-2'}`}>
                   وصلت المية
                 </button>
                 <button type="button" onClick={() => answer(t, t.answer === 'missed' ? null : 'missed')}
-                  className={`min-h-9 flex-1 rounded-xl text-[12px] font-extrabold ${t.answer === 'missed' ? 'bg-clay-soft text-clay' : 'border border-line text-ink-2'}`}>
+                  className={`min-h-9 flex-1 rounded-xl text-[0.7778rem] font-extrabold ${t.answer === 'missed' ? 'bg-clay-soft text-clay' : 'border border-line text-ink-2'}`}>
                   ماوصلتش
                 </button>
               </div>
@@ -136,10 +136,10 @@ export default function Water() {
           return (
             <Card key={w.id} className="flex items-center gap-2 p-2.5">
               <div className="min-w-0">
-                <p className="truncate text-[12.5px] font-extrabold">
+                <p className="truncate text-[0.8333rem] font-extrabold">
                   {pondName(w.pondId)} · <DateText>{arDate(w.date)}</DateText>
                 </p>
-                <p className="text-[10.5px] font-semibold text-ink-3">
+                <p className="text-[0.7778rem] font-semibold text-ink-3">
                   {t ? <>على مناوبة <DateText>{turnWindow(t)}</DateText></> : 'من غير مناوبة'}
                   {w.flags && w.flags.length ? ` · ${countedText(w.flags.length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' })} برا المعدل` : ''}
                 </p>

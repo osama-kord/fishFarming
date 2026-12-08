@@ -104,12 +104,12 @@ export default function Cash() {
           {hands.map((h) => (
             <Card key={h.name} className="p-3.5">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[13px] font-extrabold">{h.name}</span>
-                <span className={`text-[18px] font-extrabold ${h.inHand < 0 ? 'text-clay' : ''}`}>
+                <span className="text-[0.8333rem] font-extrabold">{h.name}</span>
+                <span className={`text-[1.2222rem] font-extrabold ${h.inHand < 0 ? 'text-clay' : ''}`}>
                   <MoneyText value={h.inHand} />
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] font-semibold text-ink-3">
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[0.7778rem] font-semibold text-ink-3">
                 {h.received > 0 && <span>استلم {money(h.received)}</span>}
                 {h.taken > 0 && <span>حد سلّمه {money(h.taken)}</span>}
                 {h.handedOver > 0 && <span>سلّم {money(h.handedOver)}</span>}
@@ -122,9 +122,9 @@ export default function Cash() {
 
       <div className="mt-3 grid grid-cols-2 gap-2 px-5">
         <button type="button" onClick={newPayment}
-          className="min-h-11 rounded-xl bg-deep text-[13px] font-extrabold text-white">سجّل دفعة</button>
+          className="min-h-11 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">سجّل دفعة</button>
         <button type="button" onClick={newHandover}
-          className="min-h-11 rounded-xl border border-line bg-surface text-[13px] font-extrabold text-ink-2">سلّم فلوس</button>
+          className="min-h-11 rounded-xl border border-line bg-surface text-[0.8333rem] font-extrabold text-ink-2">سلّم فلوس</button>
       </div>
 
       <SectionHead title="آخر الدفعات" note={<Counted n={payments.length} forms={NOUN.payment} />} />
@@ -135,19 +135,19 @@ export default function Cash() {
           {payments.slice(0, 20).map((p) => (
             <Card key={p.id} className="p-3.5">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate text-[12.5px] font-extrabold">{p.payer}</span>
-                <span className="text-[14px] font-extrabold"><MoneyText value={p.amount} /></span>
+                <span className="min-w-0 truncate text-[0.8333rem] font-extrabold">{p.payer}</span>
+                <span className="text-[1rem] font-extrabold"><MoneyText value={p.amount} /></span>
               </div>
-              <div className="mt-1 text-[10.5px] font-semibold text-ink-3">
+              <div className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
                 {arDate(p.date)} · {METHOD_LABEL[p.method] || 'نقدي'} · استلمها {p.receivedBy}
               </div>
               <div className="mt-2 flex items-center gap-2">
                 <button type="button" onClick={() => setReceipt({ kind: 'payment', ...p })}
-                  className="flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[11.5px] font-extrabold text-ink-2">
+                  className="flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[0.7778rem] font-extrabold text-ink-2">
                   <Icon name="receipt" className="h-3.5 w-3.5" /> الوصل
                 </button>
                 <button type="button" onClick={() => removePayment(p)}
-                  className="min-h-9 rounded-lg border border-line px-2.5 text-[11.5px] font-extrabold text-clay">امسح</button>
+                  className="min-h-9 rounded-lg border border-line px-2.5 text-[0.7778rem] font-extrabold text-clay">امسح</button>
               </div>
             </Card>
           ))}
@@ -162,17 +162,17 @@ export default function Cash() {
           {handovers.slice(0, 20).map((h) => (
             <Card key={h.id} className="p-3.5">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate text-[12.5px] font-extrabold">{h.from} ← {h.to}</span>
-                <span className="text-[14px] font-extrabold"><MoneyText value={h.amount} /></span>
+                <span className="min-w-0 truncate text-[0.8333rem] font-extrabold">{h.from} ← {h.to}</span>
+                <span className="text-[1rem] font-extrabold"><MoneyText value={h.amount} /></span>
               </div>
-              <div className="mt-1 text-[10.5px] font-semibold text-ink-3">{arDate(h.date)}</div>
+              <div className="mt-1 text-[0.7778rem] font-semibold text-ink-3">{arDate(h.date)}</div>
               <div className="mt-2 flex items-center gap-2">
                 <button type="button" onClick={() => setReceipt({ kind: 'handover', ...h })}
-                  className="flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[11.5px] font-extrabold text-ink-2">
+                  className="flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[0.7778rem] font-extrabold text-ink-2">
                   <Icon name="receipt" className="h-3.5 w-3.5" /> الوصل
                 </button>
                 <button type="button" onClick={() => removeHandover(h)}
-                  className="min-h-9 rounded-lg border border-line px-2.5 text-[11.5px] font-extrabold text-clay">امسح</button>
+                  className="min-h-9 rounded-lg border border-line px-2.5 text-[0.7778rem] font-extrabold text-clay">امسح</button>
               </div>
             </Card>
           ))}

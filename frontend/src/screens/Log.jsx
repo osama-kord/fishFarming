@@ -33,7 +33,7 @@ export default function Log() {
       <div className="tab-fade mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1 no-scrollbar">
         {KINDS.map((x) => (
           <button key={x.key} type="button" onClick={() => setK(x.key)}
-            className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[12px] font-bold ${
+            className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[0.7778rem] font-bold ${
               k === x.key ? 'border-deep bg-deep text-white' : 'border-line bg-surface text-ink-2'}`}>
             {x.label}
           </button>
@@ -44,7 +44,7 @@ export default function Log() {
         <input value={q} onChange={(ev) => setQ(ev.target.value)} inputMode="search"
           placeholder="دوّر على حركة: اسمها أو يومها"
           aria-label="دوّر على حركة"
-          className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[14px] font-semibold text-ink outline-none focus:border-gold" />
+          className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[1rem] font-semibold text-ink outline-none focus:border-gold" />
       </div>
 
       <SectionHead title="حركات الدورة" note={<Counted n={rows.length} forms={NOUN.entry} />} />
@@ -62,8 +62,8 @@ export default function Log() {
                   <Icon name={ICON[e.kind] || 'receipt'} size={16} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] font-extrabold">{e.title}</p>
-                  <p className="text-[11px] font-semibold text-ink-3">
+                  <p className="truncate text-[1rem] font-extrabold">{e.title}</p>
+                  <p className="text-[0.7778rem] font-semibold text-ink-3">
                     {e.pondName ? `${e.pondName} · ` : ''}
                     <DateText>{arDate(e.date)}</DateText>
                     {e.unit === 'شكارة' && e.qty && e.sackKg
@@ -87,7 +87,7 @@ export default function Log() {
                     </div>
                   ) : null}
                 </div>
-                <div className={`text-[14px] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
+                <div className={`text-[1rem] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
                   <Money value={e.amount} currency="" />
                 </div>
                 <button type="button" aria-label={`امسح ${e.title}`}
@@ -102,7 +102,7 @@ export default function Log() {
                       reload()
                     } catch (err) { showToast(err?.message || 'مش قادر أحذف دلوقتي', 'error') }
                   }}
-                  className="grid h-10 w-10 flex-none place-items-center rounded-xl text-ink-3 active:bg-paper-2">
+                  className="grid h-11 w-11 flex-none place-items-center rounded-xl text-ink-3 active:bg-paper-2">
                   <Icon name="x" size={15} />
                 </button>
               </div>

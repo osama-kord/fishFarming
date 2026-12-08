@@ -78,7 +78,7 @@ export default function Feed() {
     try { await deleteFeedMove(m.id); showToast('اتمسحت الحركة'); load() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
-  if (state.loading) return <div className="px-5 pt-6 text-[12px] font-semibold text-ink-3">بجيب المخزن…</div>
+  if (state.loading) return <div className="px-5 pt-6 text-[0.7778rem] font-semibold text-ink-3">بجيب المخزن…</div>
   if (state.error) return <div className="px-5 pt-6"><EmptyState icon="sack" title="مش قادر أجيب المخزن" line={state.error} action="جرّب تاني" onAction={load} /></div>
 
   return (
@@ -92,38 +92,38 @@ export default function Feed() {
       <div className="grid gap-2 px-5">
         {hasIn ? (
           <Card className="min-w-0 p-4">
-            <div className="text-[11.5px] font-semibold text-ink-3">فاضل في المخزن</div>
+            <div className="text-[0.7778rem] font-semibold text-ink-3">فاضل في المخزن</div>
             {leftKnown ? (
             <div className={`mt-1 flex items-end gap-2 ${leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
-              <Num className="text-[30px] font-extrabold leading-none">{one(leftKg)}</Num>
-              <span className="pb-0.5 text-[12px] font-semibold text-ink-3">كجم</span>
+              <Num className="text-[1.6667rem] font-extrabold leading-none">{one(leftKg)}</Num>
+              <span className="pb-0.5 text-[0.7778rem] font-semibold text-ink-3">كجم</span>
             </div>
             ) : (
-            <div className="mt-1 text-[20px] font-extrabold leading-tight text-ink-3">مش معروف</div>
+            <div className="mt-1 text-[1.2222rem] font-extrabold leading-tight text-ink-3">مش معروف</div>
             )}
-            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+            <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
               {leftKnown ? <><Num>{one(t.leftSacks)}</Num> {count(t.leftSacks, NOUN.sack)} — الشوال <Num>{one(t.sackKgRef)}</Num> كجم</> : `الشوال ${one(t.sackKgRef)} كجم`}
             </p>
             {leftKg < 0 ? (
-              <p className="mt-2 rounded-xl bg-clay-soft px-3 py-2 text-[11.5px] font-bold text-clay">
+              <p className="mt-2 rounded-xl bg-clay-soft px-3 py-2 text-[0.7778rem] font-bold text-clay">
                 الأحواض أكلت أكتر من اللي مسجّل إنه دخل. سجّل الشوالات اللي جبتها.
               </p>
             ) : null}
             <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line/70 pt-3">
               <div>
-                <div className="text-[11px] font-semibold text-ink-3">دخل</div>
-                <div className="mt-0.5 text-[14px] font-extrabold"><Num>{one(t.kgIn)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">كجم</span></div>
-                <div className="text-[10.5px] font-semibold text-ink-3"><Num>{one(t.sacksIn)}</Num> {count(t.sacksIn, NOUN.sack)}</div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3">دخل</div>
+                <div className="mt-0.5 text-[1rem] font-extrabold"><Num>{one(t.kgIn)}</Num> <span className="text-[0.7778rem] font-semibold text-ink-3">كجم</span></div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3"><Num>{one(t.sacksIn)}</Num> {count(t.sacksIn, NOUN.sack)}</div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-ink-3">الأحواض أكلت</div>
-                <div className="mt-0.5 text-[14px] font-extrabold"><Num>{one(t.eatenKg)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">كجم</span></div>
-                <div className="text-[10.5px] font-semibold text-ink-3"><Num>{one(t.eatenSacks)}</Num> {count(t.eatenSacks, NOUN.sack)}</div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3">الأحواض أكلت</div>
+                <div className="mt-0.5 text-[1rem] font-extrabold"><Num>{one(t.eatenKg)}</Num> <span className="text-[0.7778rem] font-semibold text-ink-3">كجم</span></div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3"><Num>{one(t.eatenSacks)}</Num> {count(t.eatenSacks, NOUN.sack)}</div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-ink-3">كلفة الشوال</div>
-                <div className="mt-0.5 text-[14px] font-extrabold">{t.avgSackPrice ? <><Num>{one(t.avgSackPrice)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">جنيه</span></> : <span className="text-ink-3">—</span>}</div>
-                <div className="text-[10.5px] font-semibold text-ink-3">{t.cost ? `${money(t.cost)} جنيه جملة` : 'مسجّلش سعر'}</div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3">كلفة الشوال</div>
+                <div className="mt-0.5 text-[1rem] font-extrabold">{t.avgSackPrice ? <><Num>{one(t.avgSackPrice)}</Num> <span className="text-[0.7778rem] font-semibold text-ink-3">جنيه</span></> : <span className="text-ink-3">—</span>}</div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3">{t.cost ? `${money(t.cost)} جنيه جملة` : 'مسجّلش سعر'}</div>
               </div>
             </div>
           </Card>
@@ -141,9 +141,9 @@ export default function Feed() {
 
         {types.length > 1 ? (
           <Card className="min-w-0 p-4">
-            <div className="text-[12px] font-extrabold">الأنواع</div>
+            <div className="text-[0.7778rem] font-extrabold">الأنواع</div>
             {Number(t.eatenUnnamedKg || 0) > 0 ? (
-              <p className="mt-1 text-[11px] font-semibold leading-relaxed text-ink-3">
+              <p className="mt-1 text-[0.7778rem] font-semibold leading-relaxed text-ink-3">
                 الأحواض سجّلت <Num>{one(t.eatenUnnamedKg)}</Num> كجم أكل من غير ما يتحدد نوع العلف، فاتوزّع على الأنواع بنسبة اللي دخل منها.
               </p>
             ) : null}
@@ -151,15 +151,15 @@ export default function Feed() {
               {types.map((x) => (
                 <div key={x.name} className="flex items-center justify-between gap-2 border-b border-line/60 pb-2 last:border-0 last:pb-0">
                   <div className="min-w-0">
-                    <p className="truncate text-[12.5px] font-bold">{x.name}</p>
-                    <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                    <p className="truncate text-[0.8333rem] font-bold">{x.name}</p>
+                    <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                       دخل <Num>{one(x.kgIn)}</Num> كجم · أكلوا <Num>{one(x.eatenKg)}</Num> كجم
                     </p>
                   </div>
-                  <div className={`shrink-0 text-[13px] font-extrabold ${x.leftKg !== null && x.leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
+                  <div className={`shrink-0 text-[0.8333rem] font-extrabold ${x.leftKg !== null && x.leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
                     {x.leftKg === null || x.leftKg === undefined
                       ? <span className="text-ink-3">مش معروف</span>
-                      : <><Num>{one(x.leftKg)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">كجم</span></>}
+                      : <><Num>{one(x.leftKg)}</Num> <span className="text-[0.7778rem] font-semibold text-ink-3">كجم</span></>}
                   </div>
                 </div>
               ))}
@@ -174,10 +174,10 @@ export default function Feed() {
                 <Icon name="sack" size={17} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-extrabold">
+                <p className="truncate text-[0.8333rem] font-extrabold">
                   <Num>{one(m.sacks)}</Num> {count(m.sacks, NOUN.sack)} {m.feed} {m.kind === 'in' ? 'داخلة' : 'خارجة'}
                 </p>
-                <p className="mt-0.5 truncate text-[11px] font-semibold text-ink-3">
+                <p className="mt-0.5 truncate text-[0.7778rem] font-semibold text-ink-3">
                   <Num>{one(m.kg)}</Num> كجم · الشوال <Num>{one(m.sackKg)}</Num> كجم · <DateText>{arDate(m.date)}</DateText>
                   {m.who ? ` · ${m.who}` : ''}{m.author ? ` · ${m.author}` : ''}
                 </p>
@@ -195,7 +195,7 @@ export default function Feed() {
 
       {hasIn ? <div className="mt-3 px-5">
         <button type="button" onClick={addMove}
-          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-[12.5px] font-bold text-ink-2 active:bg-paper-2">
+          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-[0.8333rem] font-bold text-ink-2 active:bg-paper-2">
           <Icon name="plus" size={16} /> ضيف شوالات
         </button>
       </div> : null}
@@ -211,22 +211,22 @@ function ReorderCard({ ro }) {
   return (
     <div className={`rounded-2xl border ${tone} bg-surface p-3.5`}>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[12.5px] font-extrabold">إعادة طلب العلف</span>
+        <span className="text-[0.8333rem] font-extrabold">إعادة طلب العلف</span>
         {ro.known ? (
-          <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${ro.need ? 'bg-clay/10 text-clay' : 'bg-green-soft text-green'}`}>
+          <span className={`rounded-md px-1.5 py-0.5 text-[0.7778rem] font-bold ${ro.need ? 'bg-clay/10 text-clay' : 'bg-green-soft text-green'}`}>
             {ro.need ? 'اطلب دلوقتي' : 'لسه معاك'}
           </span>
         ) : null}
       </div>
       {ro.known ? (
-        <p className="mt-1 text-[11.5px] font-semibold leading-6 text-ink-2">
+        <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-2">
           بتاكل <b><Num>{money(ro.dailyKg)}</Num></b> كجم في اليوم ({money(ro.windowKg)} كجم ÷ {countedText(ro.days, NOUN.day)}).
           {' '}عندك <b><Num>{money(ro.leftKg)}</Num></b> كجم، يعني <b>{money(ro.daysLeft)}</b> يوم.
           {' '}الطلب بيوصلك نفس اليوم، فاطلب لما يبقى معاك {countedText(ro.reserveDays, NOUN.day)} = <b><Num>{money(ro.pointKg)}</Num></b> كجم
           {ro.pointSacks ? <> (حوالي <Num>{money(ro.pointSacks)}</Num> شوال)</> : null}.
         </p>
       ) : (
-        <p className="mt-1 text-[11.5px] font-semibold leading-6 text-ink-3">
+        <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
           مش قادر أحسب لسه. محتاج شوالات علف مسجّلة في المخزن، وحركات علف بالكيلو في السجل.
         </p>
       )}

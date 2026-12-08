@@ -42,10 +42,10 @@ function salesByBuyer(entries) {
 function PrintBar({ title, onBack }) {
   return (
     <div className="no-print mb-3 flex items-center justify-between px-5">
-      <button type="button" onClick={onBack} className="min-h-9 rounded-full border border-line bg-surface px-3.5 text-[12px] font-bold text-ink-2">
+      <button type="button" onClick={onBack} className="min-h-9 rounded-full border border-line bg-surface px-3.5 text-[0.7778rem] font-bold text-ink-2">
         رجوع
       </button>
-      <button type="button" onClick={() => window.print()} className="min-h-9 rounded-full bg-deep px-4 text-[12px] font-extrabold text-white">
+      <button type="button" onClick={() => window.print()} className="min-h-9 rounded-full bg-deep px-4 text-[0.7778rem] font-extrabold text-white">
         اطبع {title}
       </button>
     </div>
@@ -64,16 +64,16 @@ function DeliveryNote({ sale, farm, onBack }) {
         <div className="print-doc rounded-2xl border border-line bg-white p-5">
           <div className="flex items-start justify-between border-b border-line pb-3">
             <div>
-              <p className="text-[15px] font-extrabold">{farm?.name || 'المزرعة'}</p>
-              <p className="text-[11px] font-semibold text-ink-3">{farm?.place || ''}</p>
+              <p className="text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
+              <p className="text-[0.7778rem] font-semibold text-ink-3">{farm?.place || ''}</p>
             </div>
             <div className="text-end">
-              <p className="text-[13px] font-extrabold">إذن تسليم</p>
-              <p className="text-[11px] font-semibold text-ink-3">رقم الحركة {sale.id}</p>
+              <p className="text-[0.8333rem] font-extrabold">إذن تسليم</p>
+              <p className="text-[0.7778rem] font-semibold text-ink-3">رقم الحركة {sale.id}</p>
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-y-2 text-[12px]">
+          <div className="mt-3 grid grid-cols-2 gap-y-2 text-[0.7778rem]">
             <p className="font-semibold text-ink-3">المشتري</p>
             <p className="font-extrabold">{sale.party || NO_BUYER}</p>
             <p className="font-semibold text-ink-3">التاريخ</p>
@@ -83,7 +83,7 @@ function DeliveryNote({ sale, farm, onBack }) {
           </div>
 
           {boxes.length ? (
-            <table className="mt-4 w-full text-[11.5px]">
+            <table className="mt-4 w-full text-[0.7778rem]">
               <thead>
                 <tr className="border-y border-line text-ink-3">
                   <th className="py-1.5 text-start font-bold">بوكسة</th>
@@ -111,18 +111,18 @@ function DeliveryNote({ sale, farm, onBack }) {
             </table>
           ) : null}
 
-          <div className="mt-3 grid grid-cols-2 gap-y-1.5 text-[12.5px]">
+          <div className="mt-3 grid grid-cols-2 gap-y-1.5 text-[0.8333rem]">
             <p className="font-semibold text-ink-3">الصافي</p>
             <p className="font-extrabold"><Num>{money2(sale.kg)}</Num> كجم</p>
             <p className="font-semibold text-ink-3">سعر الكيلو</p>
             <p className="font-extrabold"><Money value={sale.unit_price} /></p>
             <p className="font-semibold text-ink-3">الإجمالي</p>
-            <p className="text-[14px] font-extrabold"><Money value={sale.amount} /></p>
+            <p className="text-[1rem] font-extrabold"><Money value={sale.amount} /></p>
             <p className="font-semibold text-ink-3">الدفع</p>
             <p className="font-extrabold">{sale.credit ? 'آجل — على الحساب' : 'نقدي'}</p>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-4 text-[11px] font-semibold text-ink-3">
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-4 text-[0.7778rem] font-semibold text-ink-3">
             <div>
               <p>توقيع المزرعة</p>
               <div className="mt-6 border-t border-line-2" />
@@ -148,18 +148,18 @@ function BuyerStatement({ buyer, farm, onOpen, onBack }) {
         <div className="print-doc rounded-2xl border border-line bg-white p-5">
           <div className="flex items-start justify-between border-b border-line pb-3">
             <div>
-              <p className="text-[15px] font-extrabold">{farm?.name || 'المزرعة'}</p>
-              <p className="text-[11px] font-semibold text-ink-3">كشف حساب مشتري</p>
+              <p className="text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
+              <p className="text-[0.7778rem] font-semibold text-ink-3">كشف حساب مشتري</p>
             </div>
             <div className="text-end">
-              <p className="text-[13px] font-extrabold">{buyer.who}</p>
-              <p className="text-[11px] font-semibold text-ink-3">
+              <p className="text-[0.8333rem] font-extrabold">{buyer.who}</p>
+              <p className="text-[0.7778rem] font-semibold text-ink-3">
                 من {arDate(first.date)} لـ {arDate(last.date)}
               </p>
             </div>
           </div>
 
-          <table className="mt-4 w-full text-[11.5px]">
+          <table className="mt-4 w-full text-[0.7778rem]">
             <thead>
               <tr className="border-y border-line text-ink-3">
                 <th className="py-1.5 text-start font-bold">التاريخ</th>
@@ -185,20 +185,20 @@ function BuyerStatement({ buyer, farm, onOpen, onBack }) {
             </tbody>
           </table>
 
-          <div className="mt-3 grid grid-cols-2 gap-y-1.5 text-[12.5px]">
+          <div className="mt-3 grid grid-cols-2 gap-y-1.5 text-[0.8333rem]">
             <p className="font-semibold text-ink-3">عدد البيعات</p>
             <p className="font-extrabold"><Counted n={buyer.list.length} forms={NOUN.entry} /></p>
             <p className="font-semibold text-ink-3">إجمالي الكيلو</p>
             <p className="font-extrabold"><Num>{money2(buyer.kg)}</Num> كجم</p>
             <p className="font-semibold text-ink-3">إجمالي المبلغ</p>
-            <p className="text-[14px] font-extrabold"><Money value={buyer.amount} /></p>
+            <p className="text-[1rem] font-extrabold"><Money value={buyer.amount} /></p>
             <p className="font-semibold text-ink-3">اتقبض</p>
             <p className="font-extrabold"><Money value={buyer.amount - buyer.credit} /></p>
             <p className="font-semibold text-ink-3">الباقي عليه</p>
-            <p className="text-[14px] font-extrabold text-clay"><Money value={buyer.credit} /></p>
+            <p className="text-[1rem] font-extrabold text-clay"><Money value={buyer.credit} /></p>
           </div>
 
-          <p className="no-print mt-4 text-[11px] font-semibold text-ink-3">
+          <p className="no-print mt-4 text-[0.7778rem] font-semibold text-ink-3">
             اضغط على أي بيعة تطلع إذن التسليم بتاعها بالبوكسات والطرح.
           </p>
         </div>
@@ -236,16 +236,16 @@ export default function Papers() {
           <Card className="p-4">
             <div className="grid grid-cols-3 gap-2 text-center">
               <div>
-                <p className="text-[11px] font-semibold text-ink-3">كيلو</p>
-                <p className="text-[15px] font-extrabold"><Num>{money2(totalKg)}</Num></p>
+                <p className="text-[0.7778rem] font-semibold text-ink-3">كيلو</p>
+                <p className="text-[1rem] font-extrabold"><Num>{money2(totalKg)}</Num></p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-ink-3">مبيعات</p>
-                <p className="text-[15px] font-extrabold"><Num>{money(totalMoney)}</Num></p>
+                <p className="text-[0.7778rem] font-semibold text-ink-3">مبيعات</p>
+                <p className="text-[1rem] font-extrabold"><Num>{money(totalMoney)}</Num></p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-ink-3">آجل</p>
-                <p className={`text-[15px] font-extrabold ${totalCredit ? 'text-clay' : ''}`}><Num>{money(totalCredit)}</Num></p>
+                <p className="text-[0.7778rem] font-semibold text-ink-3">آجل</p>
+                <p className={`text-[1rem] font-extrabold ${totalCredit ? 'text-clay' : ''}`}><Num>{money(totalCredit)}</Num></p>
               </div>
             </div>
           </Card>
@@ -259,13 +259,13 @@ export default function Papers() {
                     <Icon name="truck" size={16} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-extrabold">{b.who}</p>
-                    <p className="text-[11px] font-semibold text-ink-3">
+                    <p className="truncate text-[1rem] font-extrabold">{b.who}</p>
+                    <p className="text-[0.7778rem] font-semibold text-ink-3">
                       <Counted n={b.list.length} forms={NOUN.entry} /> · <Num>{money2(b.kg)}</Num> كجم
                       {b.credit ? ` · آجل ${money(b.credit)}` : ''}
                     </p>
                   </div>
-                  <p className="text-[13.5px] font-extrabold"><Num>{money(b.amount)}</Num></p>
+                  <p className="text-[1rem] font-extrabold"><Num>{money(b.amount)}</Num></p>
                 </button>
               ))}
             </Card>

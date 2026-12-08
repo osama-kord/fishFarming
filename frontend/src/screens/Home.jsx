@@ -84,7 +84,7 @@ function FarmPhoto({ photo, onChanged }) {
         {photo ? (
           <>
             <img src={photo} alt="صورة المزرعة" className="h-[104px] w-full object-cover" />
-            <span className="absolute bottom-2 start-2 rounded-lg bg-black/45 px-2 py-1 text-[10.5px] font-bold text-white">
+            <span className="absolute bottom-2 start-2 rounded-lg bg-black/45 px-2 py-1 text-[0.7778rem] font-bold text-white">
               {busy ? 'بيرفع…' : 'غيّر الصورة'}
             </span>
           </>
@@ -92,7 +92,7 @@ function FarmPhoto({ photo, onChanged }) {
           <span className="relative block h-[104px] w-full overflow-hidden bg-green-soft">
             <FarmArt className="absolute inset-0 h-full w-full" />
             <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/45 to-transparent px-3 pb-2 pt-6">
-              <span className="min-w-0 text-[11px] font-extrabold text-white">
+              <span className="min-w-0 text-[0.7778rem] font-extrabold text-white">
                 {busy ? 'بيرفع الصورة…' : 'صوّر مزرعتك — صورة واحدة تفضل هنا'}
               </span>
               <span className="ms-auto grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/90 text-ink-2"><Icon name="plus" size={14} /></span>
@@ -181,33 +181,33 @@ export default function Home({ onOpen, onTab }) {
             style={{ background: 'radial-gradient(circle, rgba(201,166,90,.22), rgba(201,166,90,0) 68%)' }} />
           {closed ? (
             <>
-              <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-gold">
+              <div className="flex items-center gap-1.5 text-[0.7778rem] font-bold text-gold">
                 <i className="h-1.5 w-1.5 rounded-full bg-gold" /> آخر دورة قفلت
               </div>
               <div className="mt-1 flex items-baseline gap-2">
-                <b className="money text-[38px] font-black leading-[44px]">{money(closed.profit)}</b>
-                <span className="text-[14px] font-semibold text-white/70">جنيه</span>
+                <b className="money text-[1.8889rem] font-black leading-[44px]">{money(closed.profit)}</b>
+                <span className="text-[1rem] font-semibold text-white/70">جنيه</span>
               </div>
-              <p className="text-[12.5px] font-semibold text-white/75">
+              <p className="text-[0.8333rem] font-semibold text-white/75">
                 {closed.pond ? `${closed.pond.name} · ` : ''}{closed.cycle.name}
                 {closed.cycle.end_date ? <> · خلصت <DateText>{arDate(closed.cycle.end_date)}</DateText></> : null}
               </p>
               <div className="mt-3 flex border-t border-white/15 pt-3">
                 {[['تكلفة الكيلو', one(closed.costPerKg)], ['اتبيع بـ', one(closed.avgPrice)], ['ربح الكيلو', closed.avgPrice !== null && closed.costPerKg !== null ? one(closed.avgPrice - closed.costPerKg) : '—']].map(([l, v], i) => (
                   <div key={l} className={`flex-1 ${i ? 'border-s border-white/15 ps-3' : ''}`}>
-                    <div className="text-[11px] font-semibold text-white/55">{l}</div>
-                    <div className="mt-0.5 text-[16px] font-extrabold">{v}</div>
+                    <div className="text-[0.7778rem] font-semibold text-white/55">{l}</div>
+                    <div className="mt-0.5 text-[1.1111rem] font-extrabold">{v}</div>
                   </div>
                 ))}
               </div>
             </>
           ) : (
             <>
-              <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-gold">
+              <div className="flex items-center gap-1.5 text-[0.7778rem] font-bold text-gold">
                 <i className="h-1.5 w-1.5 rounded-full bg-gold" /> لسه مفيش دورة قفلت
               </div>
-              <div className="mt-2 text-[17px] font-extrabold leading-7">أول دورة تقفلها هتلاقي أرقامها هنا</div>
-              <p className="mt-1 text-[12.5px] font-semibold text-white/75">
+              <div className="mt-2 text-[1.1111rem] font-extrabold leading-7">أول دورة تقفلها هتلاقي أرقامها هنا</div>
+              <p className="mt-1 text-[0.8333rem] font-semibold text-white/75">
                 سجّل العلف والمصاريف والبيع على الدورة الشغالة، ولما تقفلها بيطلعلك الربح وتكلفة الكيلو.
               </p>
             </>
@@ -229,19 +229,19 @@ export default function Home({ onOpen, onTab }) {
         {closed ? (
           <Card className="p-3">
             <div className="flex items-center gap-2">
-              <b className="text-[15px] font-extrabold">{closed.pond ? closed.pond.name : closed.cycle.name}</b>
+              <b className="text-[1rem] font-extrabold">{closed.pond ? closed.pond.name : closed.cycle.name}</b>
               <Pill>مقفولة</Pill>
               <div className="ms-auto text-end">
-                <div className="text-[11px] font-semibold text-ink-3">الربح</div>
-                <div className="text-[22px] font-extrabold leading-7 text-green">{money(closed.profit)}</div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3">الربح</div>
+                <div className="text-[1.5556rem] font-extrabold leading-7 text-green">{money(closed.profit)}</div>
               </div>
             </div>
-            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+            <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
               {cycleLine(closed.cycle, closed.pond, closed.cycle.end_date ? `لـ ${arDate(closed.cycle.end_date)}` : null)}
               {closed.kgSold ? <> · خرج <Num>{money(closed.kgSold)}</Num> كجم</> : null}
             </p>
             <div className="mt-2"><Bar parts={parts} /></div>
-            <div className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] font-semibold text-ink-3">
+            <div className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[0.7778rem] font-semibold text-ink-3">
               {top.map((c) => (
                 <span key={c.key} className="inline-flex items-center gap-1">
                   <i className="h-1.5 w-1.5 rounded-sm" style={{ background: c.color }} />
@@ -258,21 +258,21 @@ export default function Home({ onOpen, onTab }) {
         {running ? (
           <Card className="p-3">
             <div className="flex items-center gap-2">
-              <b className="text-[15px] font-extrabold">{running.pond ? running.pond.name : running.cycle.name}</b>
+              <b className="text-[1rem] font-extrabold">{running.pond ? running.pond.name : running.cycle.name}</b>
               <Pill tone="green">شغالة</Pill>
               <div className="ms-auto text-end">
-                <div className="text-[11px] font-semibold text-ink-3">صرفت</div>
-                <div className="text-[22px] font-extrabold leading-7">{money(running.cost)}</div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3">صرفت</div>
+                <div className="text-[1.5556rem] font-extrabold leading-7">{money(running.cost)}</div>
               </div>
             </div>
-            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+            <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
               {cycleLine(running.cycle, running.pond, running.day ? `يوم ${running.day}` : null)}
             </p>
             <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line-2 pt-2.5">
               {[['في الحوض', running.inPondKg === null || running.inPondKg === undefined ? 'مش معروف' : money(running.inPondKg), running.inPondKg === null || running.inPondKg === undefined ? '' : 'كجم'], [running.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', one(running.costPerKg), ''], ['متوسط الوزن', running.avgWeightG ? money(running.avgWeightG) : '—', running.avgWeightG ? 'جم' : '']].map(([l, v, u], i) => (
                 <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
-                  <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
-                  <div className="mt-0.5 text-[13.5px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.66em] font-semibold opacity-70"> {u}</span> : null}</div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-[1rem] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.66em] font-semibold opacity-70"> {u}</span> : null}</div>
                 </div>
               ))}
             </div>
@@ -286,25 +286,25 @@ export default function Home({ onOpen, onTab }) {
           return (
             <Card className="mt-2 p-3">
               <div className="flex items-center gap-2">
-                <b className="text-[13.5px] font-extrabold">العمولات</b>
-                <span className="text-[11px] font-semibold text-ink-3">على {running.cycle.name}</span>
-                <span className="ms-auto text-[11px] font-bold text-ink-3">{cRows.length ? <><Num>{cRows.length}</Num> عمولة</> : 'مفيش'}</span>
+                <b className="text-[1rem] font-extrabold">العمولات</b>
+                <span className="text-[0.7778rem] font-semibold text-ink-3">على {running.cycle.name}</span>
+                <span className="ms-auto text-[0.7778rem] font-bold text-ink-3">{cRows.length ? <><Num>{cRows.length}</Num> عمولة</> : 'مفيش'}</span>
               </div>
-              <p className="mt-1 text-[10.5px] font-semibold leading-4 text-ink-3">{cMine ? 'عمولتك دخل تاني: بتدخل الربح وإيدك، ومش جزء من إيراد البيعة.' : 'فوق سعر البيع — مش مصروف على الدورة ومش بتقلل الربح.'}</p>
+              <p className="mt-1 text-[0.7778rem] font-semibold leading-4 text-ink-3">{cMine ? 'عمولتك دخل تاني: بتدخل الربح وإيدك، ومش جزء من إيراد البيعة.' : 'فوق سعر البيع — مش مصروف على الدورة ومش بتقلل الربح.'}</p>
               <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line-2 pt-2">
-                <span className="text-[12px] font-bold">واخدها غيرك</span>
-                <span className="text-[13px] font-extrabold">{cOther ? <Money value={cOther} /> : <span className="font-bold text-ink-3">مفيش</span>}</span>
+                <span className="text-[0.7778rem] font-bold">واخدها غيرك</span>
+                <span className="text-[0.8333rem] font-extrabold">{cOther ? <Money value={cOther} /> : <span className="font-bold text-ink-3">مفيش</span>}</span>
               </div>
               <div className="mt-1 flex items-baseline justify-between gap-3">
-                <span className="text-[12px] font-bold">ليك إنت</span>
-                <span className="text-[13px] font-extrabold text-green">{cMine ? <Money value={cMine} /> : <span className="font-bold text-ink-3">مفيش</span>}</span>
+                <span className="text-[0.7778rem] font-bold">ليك إنت</span>
+                <span className="text-[0.8333rem] font-extrabold text-green">{cMine ? <Money value={cMine} /> : <span className="font-bold text-ink-3">مفيش</span>}</span>
               </div>
               {cRows.length ? (
                 <div className="mt-1.5 border-t border-line-2 pt-1">
                   {cRows.map((e) => (
                     <div key={e.id} className="flex items-center justify-between gap-2 py-1">
-                      <span className="truncate text-[11.5px] font-bold">{e.party || e.title}</span>
-                      <span className="shrink-0 text-[11.5px] font-extrabold"><Money value={e.commission} /></span>
+                      <span className="truncate text-[0.7778rem] font-bold">{e.party || e.title}</span>
+                      <span className="shrink-0 text-[0.7778rem] font-extrabold"><Money value={e.commission} /></span>
                     </div>
                   ))}
                 </div>
@@ -328,7 +328,7 @@ export default function Home({ onOpen, onTab }) {
       <div className="grid grid-cols-3 gap-2 px-5">
         {QUICK.map((q) => (
           <button key={q.key} type="button" onClick={() => quick(q)}
-            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border text-[12.5px] font-bold ${
+            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border text-[0.8333rem] font-bold ${
               q.primary ? 'border-deep bg-deep text-white' : 'border-line bg-surface text-ink'}`}>
             <Icon name={q.icon} size={19} className={q.primary ? 'text-gold' : 'text-green'} />
             {q.label}
@@ -343,15 +343,15 @@ export default function Home({ onOpen, onTab }) {
         ) : dues.slice(0, 2).map((o) => {
           const days = daysUntil(o.due)
           return (
-            <Card key={o.id} className="flex items-center gap-3 p-3.5">
+            <Card key={o.id} className="flex items-center gap-3 p-3.5 overflow-hidden">
               <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="cal" size={17} /></div>
-              <div className="min-w-0">
-                <p className="truncate text-[13.5px] font-extrabold">{o.title}</p>
-                <p className="text-[11px] font-semibold text-ink-3">مستحق <DateText>{arDate(o.due)}</DateText></p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[1rem] font-extrabold">{o.title}</p>
+                <p className="text-[0.7778rem] font-semibold text-ink-3">مستحق <DateText>{arDate(o.due)}</DateText></p>
               </div>
               <div className="ms-auto text-end">
-                <div className="text-[14px] font-extrabold"><Money value={o.amount} /></div>
-                <div className={`text-[11px] font-bold ${days !== null && days < 0 ? 'text-clay' : 'text-ink-3'}`}>{dueText(days)}</div>
+                <div className="text-[1rem] font-extrabold"><Money value={o.amount} /></div>
+                <div className={`text-[0.7778rem] font-bold ${days !== null && days < 0 ? 'text-clay' : 'text-ink-3'}`}>{dueText(days)}</div>
               </div>
             </Card>
           )
@@ -386,22 +386,22 @@ function FeedDays({ entries, running }) {
   return (
     <Card className="mt-2 p-3">
       <div className="flex items-baseline gap-2">
-        <b className="text-[14px] font-extrabold">العلف يوم بيوم</b>
-        <span className="ms-auto text-[11px] font-semibold text-ink-3">
+        <b className="text-[1rem] font-extrabold">العلف يوم بيوم</b>
+        <span className="ms-auto text-[0.7778rem] font-semibold text-ink-3">
           علف في <Num>{fedDays}</Num> {daysWord(fedDays)} من <Num>{days.length}</Num> يوم
         </span>
       </div>
       <div className="mt-2 grid grid-cols-7 gap-1">
         {last.map((x) => (
           <div key={x.key} className={`rounded-lg px-1 py-1.5 text-center ${x.kg > 0 ? 'bg-green-soft' : 'bg-paper-2'}`}>
-            <div className="text-[9.5px] font-semibold text-ink-3"><Num>{x.day}</Num></div>
-            <div className={`text-[10.5px] font-extrabold ${x.kg > 0 ? 'text-green' : 'text-ink-3'}`}>
+            <div className="text-[0.7778rem] font-semibold text-ink-3"><Num>{x.day}</Num></div>
+            <div className={`text-[0.7778rem] font-extrabold ${x.kg > 0 ? 'text-green' : 'text-ink-3'}`}>
               {x.kg > 0 ? <Num>{money(x.kg)}</Num> : '—'}
             </div>
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] font-semibold leading-5 text-ink-3">
+      <p className="mt-2 text-[0.7778rem] font-semibold leading-5 text-ink-3">
         آخر <Num>{last.length}</Num> يوم. إجمالي الدورة <Num>{money(totalKg)}</Num> كجم في <Num>{fedDays}</Num> {daysWord(fedDays)} علف.
       </p>
     </Card>

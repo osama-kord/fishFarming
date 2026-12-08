@@ -114,31 +114,31 @@ export default function Obligations() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <p className={`truncate text-[13.5px] font-extrabold ${o.paid ? 'line-through' : ''}`}>{o.title}</p>
+              <p className={`truncate text-[1rem] font-extrabold ${o.paid ? 'line-through' : ''}`}>{o.title}</p>
               <Pill>{KIND_LABEL[o.kind] || 'استحقاق'}</Pill>
             </div>
-            <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+            <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
               <DateText>{arDateFull(o.due)}</DateText>
               {o.paid ? ' · اتسدد' : (o.paidAmount > 0 ? <> · باقي <Num>{o.leftAmount}</Num></> : <> · تنبيه قبلها <Num>{o.warn}</Num> يوم</>)}
             </p>
           </div>
           <div className="text-end">
-            <div className="text-[14px] font-extrabold"><Money value={o.amount} currency="" /></div>
-            {!o.paid && <div className={`text-[11px] font-bold ${soon ? 'text-clay' : 'text-ink-3'}`}>فاضل <Num>{days}</Num> يوم</div>}
-            {!o.paid && o.paidAmount > 0 ? <div className="text-[10.5px] font-bold text-ink-3">اتدفع منه <Num>{o.paidAmount}</Num></div> : null}
+            <div className="text-[1rem] font-extrabold"><Money value={o.amount} currency="" /></div>
+            {!o.paid && <div className={`text-[0.7778rem] font-bold ${soon ? 'text-clay' : 'text-ink-3'}`}>فاضل <Num>{days}</Num> يوم</div>}
+            {!o.paid && o.paidAmount > 0 ? <div className="text-[0.7778rem] font-bold text-ink-3">اتدفع منه <Num>{o.paidAmount}</Num></div> : null}
           </div>
         </div>
         <div className="mt-2.5 flex gap-1.5 border-t border-line-2 pt-2.5">
           <button type="button" onClick={() => (o.paid ? undoPay(o) : payFor(o))}
-            className={`flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border text-[11px] font-extrabold ${o.paid ? 'border-line text-ink-2' : 'border-green/40 bg-green-soft text-deep'}`}>
+            className={`flex h-11 flex-1 items-center justify-center gap-1 rounded-lg border text-[0.7778rem] font-extrabold ${o.paid ? 'border-line text-ink-2' : 'border-green/40 bg-green-soft text-deep'}`}>
             <Icon name="check" size={13} /> {o.paid ? 'تراجع' : 'اتدفع'}
           </button>
           <button type="button" onClick={() => editObligation(o)}
-            className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-line text-[11px] font-extrabold text-ink-2">
+            className="flex h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-line text-[0.7778rem] font-extrabold text-ink-2">
             <Icon name="paper" size={13} /> عدّل
           </button>
           <button type="button" onClick={() => remove(o)}
-            className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-line text-[11px] font-extrabold text-clay">
+            className="flex h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-line text-[0.7778rem] font-extrabold text-clay">
             <Icon name="x" size={13} /> امسح
           </button>
         </div>
@@ -161,18 +161,18 @@ export default function Obligations() {
             <Card className="p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[11.5px] font-semibold text-ink-3">إجمالي اللي عليه</div>
-                  <div className="mt-0.5 text-[24px] font-extrabold"><Money value={total} /></div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">إجمالي اللي عليه</div>
+                  <div className="mt-0.5 text-[1.5556rem] font-extrabold"><Money value={total} /></div>
                 </div>
                 <div className="text-end">
                   {next ? (
                     <>
-                      <div className="text-[11.5px] font-semibold text-ink-3">أقرب واحد</div>
-                      <div className="mt-0.5 text-[13px] font-extrabold text-clay">{next.title}</div>
-                      <div className="text-[11px] font-bold text-clay">فاضل <Num>{daysUntil(next.due)}</Num> يوم</div>
+                      <div className="text-[0.7778rem] font-semibold text-ink-3">أقرب واحد</div>
+                      <div className="mt-0.5 text-[0.8333rem] font-extrabold text-clay">{next.title}</div>
+                      <div className="text-[0.7778rem] font-bold text-clay">فاضل <Num>{daysUntil(next.due)}</Num> يوم</div>
                     </>
                   ) : (
-                    <div className="text-[12.5px] font-extrabold text-deep">كله متسدد</div>
+                    <div className="text-[0.8333rem] font-extrabold text-deep">كله متسدد</div>
                   )}
                 </div>
               </div>
@@ -199,7 +199,7 @@ export default function Obligations() {
 
           <div className="mt-3 px-5">
             <button type="button" onClick={addObligation}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[13px] font-bold text-ink-2">
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
               <Icon name="plus" size={16} /> ضيف استحقاق
             </button>
           </div>

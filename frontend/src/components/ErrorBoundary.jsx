@@ -19,12 +19,12 @@ export default class ErrorBoundary extends React.Component {
     if (!this.state.failed) return this.props.children
     return (
       <div dir="rtl" className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="text-[16px] font-extrabold">حصلت مشكلة في الشاشة</p>
-        <p className="text-[12.5px] font-semibold text-ink-3">البيانات موجودة، الشاشة بس اللي وقعت.</p>
+        <p className="text-[1.1111rem] font-extrabold">حصلت مشكلة في الشاشة</p>
+        <p className="text-[0.8333rem] font-semibold text-ink-3">البيانات موجودة، الشاشة بس اللي وقعت.</p>
         <button
           type="button"
           onClick={() => this.setState({ failed: false })}
-          className="mt-1 min-h-11 rounded-2xl bg-deep px-5 text-[13px] font-bold text-white"
+          className="mt-1 min-h-11 rounded-2xl bg-deep px-5 text-[0.8333rem] font-bold text-white"
         >
           افتح الشاشة تاني
         </button>

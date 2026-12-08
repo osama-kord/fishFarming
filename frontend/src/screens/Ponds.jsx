@@ -31,8 +31,8 @@ export default function Ponds({ onTab }) {
             <div className="flex items-center gap-2">
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-green-soft text-green"><Icon name="pond" size={17} /></div>
               <div>
-                <p className="text-[14px] font-extrabold">{p.name}</p>
-                <p className="text-[11px] font-semibold text-ink-3">{p.feddan} فدان · {p.species}</p>
+                <p className="text-[1rem] font-extrabold">{p.name}</p>
+                <p className="text-[0.7778rem] font-semibold text-ink-3">{p.feddan} فدان · {p.species}</p>
               </div>
               <div className="ms-auto">{p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>}</div>
             </div>
@@ -42,8 +42,8 @@ export default function Ponds({ onTab }) {
                 : [['صرفت', p.running ? p.running.cost : 'مش معروف', p.running ? 'جنيه' : ''], ['في الحوض', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? p.running.inPondKg : 'مش معروف', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? 'كجم' : ''], ['اليوم', p.running && p.running.day ? p.running.day : 'مش معروف', '']]
               ).map(([l, v, u]) => (
                 <div key={l} className="min-w-0">
-                  <div className="text-[11px] font-semibold text-ink-3">{l}</div>
-                  <div className="mt-0.5 text-[14px] font-extrabold">
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-[1rem] font-extrabold">
                     <Money value={v} currency={u} />
                   </div>
                 </div>
@@ -53,7 +53,7 @@ export default function Ponds({ onTab }) {
         ))}
       </div>
       <div className="mt-3 px-5">
-        <button type="button" onClick={addNewPond} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[13px] font-bold text-ink-2">
+        <button type="button" onClick={addNewPond} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
           <Icon name="plus" size={16} /> ضيف حوض
         </button>
       </div>

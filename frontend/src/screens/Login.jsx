@@ -23,32 +23,32 @@ export default function Login({ onDone }) {
     setBusy(false)
   }
 
-  const field = 'w-full rounded-xl border border-line bg-paper px-3 py-3 text-[15px] font-semibold text-ink outline-none focus:border-gold'
+  const field = 'w-full rounded-xl border border-line bg-paper px-3 py-3 text-[1rem] font-semibold text-ink outline-none focus:border-gold'
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-center bg-paper px-6">
       <div className="mb-6 flex items-center gap-3">
         <div className="grid h-12 w-12 place-items-center rounded-2xl bg-deep text-gold"><Icon name="fish" size={24} /></div>
         <div>
-          <p className="text-[18px] font-extrabold">إدارة المزرعة</p>
-          <p className="text-[11.5px] font-semibold text-ink-3">دخول المزرعة بتاعتك</p>
+          <p className="text-[1.2222rem] font-extrabold">إدارة المزرعة</p>
+          <p className="text-[0.7778rem] font-semibold text-ink-3">دخول المزرعة بتاعتك</p>
         </div>
       </div>
       <form onSubmit={submit} className="grid gap-3">
         <div>
-          <label htmlFor="u" className="mb-1 block text-[12.5px] font-bold text-ink-2">اسم المستخدم</label>
+          <label htmlFor="u" className="mb-1 block text-[0.8333rem] font-bold text-ink-2">اسم المستخدم</label>
           <input id="u" value={username} onChange={(e) => { setUsername(e.target.value); try { sessionStorage.setItem('ff_login_user', e.target.value) } catch { /* ignore */ } }} autoComplete="username" dir="ltr" className={field} />
         </div>
         <div>
-          <label htmlFor="p" className="mb-1 block text-[12.5px] font-bold text-ink-2">كلمة السر</label>
+          <label htmlFor="p" className="mb-1 block text-[0.8333rem] font-bold text-ink-2">كلمة السر</label>
           <input id="p" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" dir="ltr" className={field} />
         </div>
         <button type="submit" disabled={busy}
-          className="mt-1 min-h-12 rounded-xl bg-deep text-[14px] font-extrabold text-white disabled:opacity-60">
+          className="mt-1 min-h-12 rounded-xl bg-deep text-[1rem] font-extrabold text-white disabled:opacity-60">
           {busy ? '…' : 'ادخل'}
         </button>
       </form>
-      <p className="mt-6 text-[11px] font-semibold leading-5 text-ink-3">
+      <p className="mt-6 text-[0.7778rem] font-semibold leading-5 text-ink-3">
         كلمة السر بتتظبط مرة واحدة وقت التركيب. لو عايز تغيّرها، بتتغيّر من إعدادات السيرفر مش من الشاشة دي.
       </p>
     </div>

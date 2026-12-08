@@ -126,13 +126,13 @@ export default function Pond({ pondId, onTab }) {
                     {pondDryings.slice(0, 3).map((x) => (
                       <div key={x.id} className="rounded-xl border border-line-2 bg-paper-2/40 px-2.5 py-2">
                         <div className="flex items-center gap-2">
-                          <p className="min-w-0 text-[12px] font-extrabold">
+                          <p className="min-w-0 text-[0.7778rem] font-extrabold">
                             من <DateText>{arDate(x.from)}</DateText>
                             {x.ready ? <> · جاهز <DateText>{arDate(x.ready)}</DateText></> : null}
                           </p>
                           <span className="ms-auto flex-none">{x.empty ? <Pill tone="clay">قافل</Pill> : null}</span>
                         </div>
-                        <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                        <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                           قعد فاضي <Counted n={x.days} forms={NOUN.day} />
                           {x.treatments ? ` · ${x.treatments}` : ''}
                           {x.cost ? ` · ${money(x.cost)} جنيه` : ''}
@@ -141,12 +141,12 @@ export default function Pond({ pondId, onTab }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                  <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
                     الحوض بين دورة ودورة بيقف فاضي. سجّل القفلة، والتطبيق يعد الأيام ويوريك الحوض قعد فاضي كام يوم.
                   </p>
                 )}
                 <button type="button" onClick={() => onTab('dryings')}
-                  className="mt-2 min-h-10 w-full rounded-xl border border-line text-[12px] font-bold text-ink-2">شاشة التجفيف</button>
+                  className="mt-2 min-h-10 w-full rounded-xl border border-line text-[0.7778rem] font-bold text-ink-2">شاشة التجفيف</button>
               </Card>
             </div>
     </>
@@ -160,8 +160,8 @@ export default function Pond({ pondId, onTab }) {
           <Icon name="back" size={16} className="-scale-x-100" />
         </button>
         <div className="min-w-0">
-          <p className="truncate text-[17px] font-extrabold">{pond.name}</p>
-          <p className="text-[11.5px] font-semibold text-ink-3">
+          <p className="truncate text-[1.1111rem] font-extrabold">{pond.name}</p>
+          <p className="text-[0.7778rem] font-semibold text-ink-3">
             <Counted n={pond.feddan} forms={NOUN.feddan} /> · {pond.species || 'بدون نوع'}
           </p>
         </div>
@@ -174,20 +174,20 @@ export default function Pond({ pondId, onTab }) {
             <Card className="p-4">
               <div className="flex items-center justify-between">
                 <Pill tone="sky">يوم <Num>{Math.max(0, Math.round((new Date(`${today()}T00:00:00`) - new Date(`${live.start_date}T00:00:00`)) / 86400000))}</Num></Pill>
-                <span className="text-[11.5px] font-semibold text-ink-3">اتسكنت <DateText>{arDate(live.start_date)}</DateText></span>
+                <span className="text-[0.7778rem] font-semibold text-ink-3">اتسكنت <DateText>{arDate(live.start_date)}</DateText></span>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 <div>
-                  <div className="text-[10.5px] font-semibold text-ink-3">التكلفة لحد دلوقتي</div>
-                  <div className="text-[15px] font-extrabold"><Money value={live.totals.cost} currency="" /></div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">التكلفة لحد دلوقتي</div>
+                  <div className="text-[1rem] font-extrabold"><Money value={live.totals.cost} currency="" /></div>
                 </div>
                 <div className="border-s border-line-2 ps-2">
-                  <div className="text-[10.5px] font-semibold text-ink-3">في الحوض</div>
-                  <div className="text-[15px] font-extrabold">{live.totals.inPondKg === null || live.totals.inPondKg === undefined ? 'مش معروف' : <Money value={live.totals.inPondKg} currency="كجم" />}</div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">في الحوض</div>
+                  <div className="text-[1rem] font-extrabold">{live.totals.inPondKg === null || live.totals.inPondKg === undefined ? 'مش معروف' : <Money value={live.totals.inPondKg} currency="كجم" />}</div>
                 </div>
                 <div className="border-s border-line-2 ps-2">
-                  <div className="text-[10.5px] font-semibold text-ink-3">تكلفة الكيلو</div>
-                  <div className="text-[15px] font-extrabold"><Num>{one(live.totals.costPerKg)}</Num></div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة الكيلو</div>
+                  <div className="text-[1rem] font-extrabold"><Num>{one(live.totals.costPerKg)}</Num></div>
                 </div>
               </div>
             </Card>
@@ -204,7 +204,7 @@ export default function Pond({ pondId, onTab }) {
                     {last ? (
                       <>
                         <div className="flex items-center justify-between">
-                          <span className="text-[11.5px] font-semibold text-ink-3">آخر قراية <DateText>{arDate(last.date)}</DateText></span>
+                          <span className="text-[0.7778rem] font-semibold text-ink-3">آخر قراية <DateText>{arDate(last.date)}</DateText></span>
                           {last.flags && last.flags.length ? <Pill tone="clay">{countedText(last.flags.length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' })} برا المعدل</Pill> : <Pill tone="green">في المعدل</Pill>}
                         </div>
                         <div className="mt-2 grid grid-cols-4 gap-1.5">
@@ -212,20 +212,20 @@ export default function Pond({ pondId, onTab }) {
                             const bad = (last.flags || []).some((f) => f.label === l)
                             return (
                               <div key={l} className={`rounded-xl px-1.5 py-1.5 text-center ${bad ? 'bg-clay-soft' : 'bg-paper-2'}`}>
-                                <div className="text-[10px] font-semibold text-ink-3">{l}</div>
-                                <div className={`text-[13px] font-extrabold ${bad ? 'text-clay' : ''}`}>{v === null ? '—' : <Num>{v}</Num>}{u ? <span className="text-[9px] font-semibold opacity-70"> {u}</span> : null}</div>
+                                <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+                                <div className={`text-[0.8333rem] font-extrabold ${bad ? 'text-clay' : ''}`}>{v === null ? '—' : <Num>{v}</Num>}{u ? <span className="text-[0.7778rem] font-semibold opacity-70"> {u}</span> : null}</div>
                               </div>
                             )
                           })}
                         </div>
                         {last.flags && last.flags.length ? (
-                          <p className="mt-2 text-[11px] font-bold leading-5 text-clay">
+                          <p className="mt-2 text-[0.7778rem] font-bold leading-5 text-clay">
                             {last.flags.map((f) => `${f.label} ${f.side === 'low' ? 'أقل من' : 'أعلى من'} ${f.limit}`).join(' · ')}
                           </p>
                         ) : null}
                       </>
                     ) : (
-                      <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                      <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
                         الأكسجين والحرارة وpH والأمونيا — دي اللي بتسبق النافق، وسجّلها كل يوم.
                       </p>
                     )}
@@ -254,7 +254,7 @@ export default function Pond({ pondId, onTab }) {
                           })
                           if (r) { showToast('اتسجلت القراية'); const fresh = await bootstrap(); setD(fresh) }
                         }}
-                        className="min-h-10 flex-1 rounded-xl bg-deep text-[12px] font-extrabold text-white">
+                        className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">
                         سجّل قراية
                       </button>
                       {rows.length ? (
@@ -263,7 +263,7 @@ export default function Pond({ pondId, onTab }) {
                             if (!(await askConfirm(`هنشيل قراية ${arDate(last.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
                             try { await deleteWater(last.id); showToast('اتمسحت القراية'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
                           }}
-                          className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">
+                          className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">
                           امسح الأخيرة
                         </button>
                       ) : null}
@@ -279,12 +279,12 @@ export default function Pond({ pondId, onTab }) {
               {lots.length ? (
                 <>
                   <div className="rounded-xl border border-dashed border-line-2 bg-paper-2/50 px-2.5 pb-2.5 pt-2">
-                  <p className="mb-1.5 text-[10.5px] font-extrabold text-ink-3">إجمالي التسكين</p>
+                  <p className="mb-1.5 text-[0.7778rem] font-extrabold text-ink-3">إجمالي التسكين</p>
                   <div className="grid grid-cols-3 gap-2">
                     {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), lotAvg === null ? '' : 'جم'], ['تكلفة التسكين', money(lotCost), 'جنيه']].map(([l, v, u], i) => (
                       <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
-                        <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
-                        <div className="mt-0.5 text-[13px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
+                        <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+                        <div className="mt-0.5 text-[0.8333rem] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
                       </div>
                     ))}
                   </div>
@@ -292,17 +292,17 @@ export default function Pond({ pondId, onTab }) {
                     {speciesRows.map((s) => (
                       <div key={s.species} className="flex items-center justify-between rounded-xl bg-paper-2 px-2.5 py-2">
                         <div>
-                          <p className="text-[12.5px] font-extrabold">{s.species}</p>
-                          <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                          <p className="text-[0.8333rem] font-extrabold">{s.species}</p>
+                          <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                             <Num>{s.count.toLocaleString('en-US')}</Num> سمكة{s.avgG !== null ? <> · <Num>{s.avgG}</Num> جم</> : null}
                           </p>
                         </div>
-                        <span className="text-[11.5px] font-extrabold"><Num>{money(s.cost)}</Num> <span className="text-[0.8em] font-semibold opacity-70">جنيه</span></span>
+                        <span className="text-[0.7778rem] font-extrabold"><Num>{money(s.cost)}</Num> <span className="text-[0.8em] font-semibold opacity-70">جنيه</span></span>
                       </div>
                     ))}
                   </div>
                   {lots.some((l) => l.dryingDays !== null && l.dryingDays !== undefined) ? (
-                    <p className="mt-2 text-[10.5px] font-semibold text-ink-3">
+                    <p className="mt-2 text-[0.7778rem] font-semibold text-ink-3">
                       الحوض كان قافل <Counted n={Math.max(...lots.map((l) => Number(l.dryingDays) || 0))} forms={NOUN.day} /> قبل التسكين.
                     </p>
                   ) : null}
@@ -311,7 +311,7 @@ export default function Pond({ pondId, onTab }) {
                     {lots.map((l) => (
                       <div key={l.id} className="rounded-xl border border-line-2 px-2.5 py-2">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="min-w-0 text-[12px] font-extrabold">
+                          <p className="min-w-0 text-[0.7778rem] font-extrabold">
                             {l.species} · <Num>{l.count.toLocaleString('en-US')}</Num> سمكة
                           </p>
                           {(() => {
@@ -319,20 +319,20 @@ export default function Pond({ pondId, onTab }) {
                             const unnamed = !l.species || l.species === 'غير محدد'
                             return (
                               <button type="button" onClick={() => nameLot(l)}
-                                className={`shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-bold ${unnamed ? 'text-clay' : 'text-ink-3'}`}>
+                                className={`shrink-0 rounded-lg border border-line px-2 py-1 text-[0.7778rem] font-bold ${unnamed ? 'text-clay' : 'text-ink-3'}`}>
                                 {unnamed ? 'حدّد النوع' : 'غيّر النوع'}
                               </button>
                             )
                           })()}
                         </div>
-                        <p className="mt-0.5 text-[10.5px] font-semibold leading-5 text-ink-3">
+                        <p className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
                           <DateText>{arDate(l.date)}</DateText>
                           {typeof l.days === 'number' ? <> · <Num>{l.days}</Num> يوم في الحوض</> : null}
                           {l.avgG !== null && l.avgG !== undefined ? <> · دخل <Num>{l.avgG}</Num> جم</> : null}
                           {l.nowAvgG !== null && l.nowAvgG !== undefined ? <> · دلوقتي <Num>{l.nowAvgG}</Num> جم</> : null}
                           {l.growthG !== null && l.growthG !== undefined ? <> · نمو <Num>{l.growthG}</Num> جم</> : null}
                         </p>
-                        <p className="mt-0.5 text-[10.5px] font-semibold leading-5 text-ink-3">
+                        <p className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
                           إصبعية <Num>{money(l.cost)}</Num> جنيه
                           {l.costPer1000 ? <> (<Num>{one(l.costPer1000)}</Num> للألف)</> : null}
                           {l.runShare ? <> · نصيبه من تكاليف الحوض <Num>{money(l.runShare)}</Num> تقديري</> : null}
@@ -343,16 +343,16 @@ export default function Pond({ pondId, onTab }) {
                   </div>
                 </>
               ) : (
-                <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
                   سجّل كل نوع لوحده: عدده ووزنه يوم التسكين وسعره. من هنا الحوض يعرف عدده وكتلته.
                 </p>
               )}
               <div className="mt-2 flex items-center gap-2">
                 <button type="button" onClick={lotSheet}
-                  className="min-h-10 flex-1 rounded-xl bg-deep text-[12px] font-extrabold text-white">سجّل تسكينة</button>
+                  className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">سجّل تسكينة</button>
                 {lots.length ? (
                   <button type="button" onClick={() => removeLot(lots[lots.length - 1])}
-                    className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">امسح الأخيرة</button>
+                    className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">امسح الأخيرة</button>
                 ) : null}
               </div>
             </Card>
@@ -370,8 +370,8 @@ export default function Pond({ pondId, onTab }) {
                       <>
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-[13.5px] font-extrabold">{last.product}</p>
-                            <p className="mt-0.5 text-[11px] font-semibold leading-5 text-ink-3">
+                            <p className="text-[1rem] font-extrabold">{last.product}</p>
+                            <p className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
                               {last.dose ? <><Num>{last.dose}</Num> {last.unit || ''} · </> : null}
                               <DateText>{arDate(last.date)}</DateText>
                               {last.reason ? ` · ${last.reason}` : ''}
@@ -382,7 +382,7 @@ export default function Pond({ pondId, onTab }) {
                         {rows.length > 1 ? (
                           <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
                             {rows.slice(1, 4).map((t) => (
-                              <p key={t.id} className="text-[11px] font-semibold text-ink-3">
+                              <p key={t.id} className="text-[0.7778rem] font-semibold text-ink-3">
                                 {t.product} · <DateText>{arDate(t.date)}</DateText>
                               </p>
                             ))}
@@ -390,16 +390,16 @@ export default function Pond({ pondId, onTab }) {
                         ) : null}
                       </>
                     ) : (
-                      <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                      <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
                         الدوا اللي بتحطه، وجرعته، والسبب. التكلفة لو كتبتها بتتحسب مصروف على الدورة.
                       </p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
                       <button type="button" onClick={treatSheet}
-                        className="min-h-10 flex-1 rounded-xl bg-deep text-[12px] font-extrabold text-white">سجّل علاج</button>
+                        className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">سجّل علاج</button>
                       {rows.length ? (
                         <button type="button" onClick={() => removeTreat(rows[0])}
-                          className="min-h-10 rounded-xl border border-line px-3 text-[12px] font-bold text-clay">امسح الأخير</button>
+                          className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">امسح الأخير</button>
                       ) : null}
                     </div>
                   </>
@@ -411,7 +411,7 @@ export default function Pond({ pondId, onTab }) {
           <div className="px-5">
             <Card className="p-3.5">
               {(live.samples || []).length === 0 ? (
-                <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+                <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
                   سجّل عينة وزن من الرئيسية، ومتوسط الوزن وكيلو الحوض بيتحدّثوا لوحدهم.
                 </p>
               ) : (
@@ -420,8 +420,8 @@ export default function Pond({ pondId, onTab }) {
                   <div className="mt-2 divide-y divide-line-2">
                     {[...(live.samples || [])].reverse().map((sm) => (
                       <div key={sm.id} className="flex items-center gap-2 py-2">
-                        <span className="min-w-0 flex-1 text-[11.5px] font-semibold text-ink-3"><DateText>{arDate(sm.date)}</DateText>{sm.fishCount ? <> · <Num>{sm.fishCount}</Num> سمكة</> : null}</span>
-                        <span className="text-[13px] font-extrabold"><Num>{one(sm.avgG)}</Num> <span className="text-[10.5px] font-semibold text-ink-3">جم</span></span>
+                        <span className="min-w-0 flex-1 text-[0.7778rem] font-semibold text-ink-3"><DateText>{arDate(sm.date)}</DateText>{sm.fishCount ? <> · <Num>{sm.fishCount}</Num> سمكة</> : null}</span>
+                        <span className="text-[0.8333rem] font-extrabold"><Num>{one(sm.avgG)}</Num> <span className="text-[0.7778rem] font-semibold text-ink-3">جم</span></span>
                         <button type="button" aria-label={`امسح عينة ${sm.date}`}
                           onClick={async () => {
                             if (!(await askConfirm(`هنشيل عينة ${arDate(sm.date)} من سجل الوزن.`, { danger: true, confirmLabel: 'امسح' }))) return
@@ -439,11 +439,11 @@ export default function Pond({ pondId, onTab }) {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 px-5">
             <button type="button" onClick={() => openEntrySheet({ kind: 'feed', cycleId: live.id, onSaved: () => bootstrap().then(setD) })}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-deep text-[12.5px] font-extrabold text-white">
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
               <Icon name="plus" size={15} className="text-gold" /> علف أو مصروف
             </button>
             <button type="button" onClick={close}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-clay/40 bg-clay-soft text-[12.5px] font-extrabold text-clay">
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-clay/40 bg-clay-soft text-[0.8333rem] font-extrabold text-clay">
               <Icon name="chart" size={15} /> اقفل الدورة
             </button>
           </div>
@@ -452,11 +452,11 @@ export default function Pond({ pondId, onTab }) {
         <div className="mt-3 px-5">
           <Card className="flex items-center justify-between p-4">
             <div>
-              <p className="text-[13px] font-extrabold">مفيش دورة شغالة في الحوض ده</p>
-              <p className="text-[11px] font-semibold text-ink-3">ابدأ دورة جديدة وابدأ تسجّل عليها.</p>
+              <p className="text-[0.8333rem] font-extrabold">مفيش دورة شغالة في الحوض ده</p>
+              <p className="text-[0.7778rem] font-semibold text-ink-3">ابدأ دورة جديدة وابدأ تسجّل عليها.</p>
             </div>
             <button type="button" onClick={start}
-              className="flex min-h-10 items-center gap-1 rounded-xl bg-deep px-3 text-[12px] font-extrabold text-white">
+              className="flex min-h-10 items-center gap-1 rounded-xl bg-deep px-3 text-[0.7778rem] font-extrabold text-white">
               <Icon name="plus" size={14} className="text-gold" /> ابدأ
             </button>
           </Card>
@@ -474,25 +474,25 @@ export default function Pond({ pondId, onTab }) {
             return (
               <Card key={c.id} className="p-3.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-[13.5px] font-extrabold">{c.name}</p>
+                  <p className="text-[1rem] font-extrabold">{c.name}</p>
                   <Pill tone={open ? 'sky' : 'neutral'}>{open ? 'شغالة' : 'مقفولة'}</Pill>
                 </div>
-                <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                   <DateText>{arDate(c.start_date)}</DateText>
                   {c.end_date ? <> — <DateText>{arDate(c.end_date)}</DateText></> : null}
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line-2 pt-2">
                   <div>
-                    <div className="text-[10.5px] font-semibold text-ink-3">تكلفة</div>
-                    <div className="text-[13px] font-extrabold"><Money value={t.cost} currency="" /></div>
+                    <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة</div>
+                    <div className="text-[0.8333rem] font-extrabold"><Money value={t.cost} currency="" /></div>
                   </div>
                   <div className="border-s border-line-2 ps-2">
-                    <div className="text-[10.5px] font-semibold text-ink-3">{open ? 'في الحوض' : 'مبيعات'}</div>
-                    <div className="text-[13px] font-extrabold"><Money value={open ? t.inPondKg : t.revenue} currency={open ? 'كجم' : ''} /></div>
+                    <div className="text-[0.7778rem] font-semibold text-ink-3">{open ? 'في الحوض' : 'مبيعات'}</div>
+                    <div className="text-[0.8333rem] font-extrabold"><Money value={open ? t.inPondKg : t.revenue} currency={open ? 'كجم' : ''} /></div>
                   </div>
                   <div className="border-s border-line-2 ps-2">
-                    <div className="text-[10.5px] font-semibold text-ink-3">{open ? 'تكلفة الكيلو' : 'ربح'}</div>
-                    <div className="text-[13px] font-extrabold">{open ? <Num>{one(t.costPerKg)}</Num> : <Money value={t.profit} currency="" />}</div>
+                    <div className="text-[0.7778rem] font-semibold text-ink-3">{open ? 'تكلفة الكيلو' : 'ربح'}</div>
+                    <div className="text-[0.8333rem] font-extrabold">{open ? <Num>{one(t.costPerKg)}</Num> : <Money value={t.profit} currency="" />}</div>
                   </div>
                 </div>
               </Card>

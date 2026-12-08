@@ -48,18 +48,18 @@ export default function Incidents() {
       <SectionHead title="الكوارث والخساير" note={<><Num>{list.length}</Num> حوادث</>} />
       <div className="px-5">
         <Card className="bg-clay-soft/60 p-4">
-          <div className="text-[11.5px] font-semibold text-clay">خساير الموسم</div>
+          <div className="text-[0.7778rem] font-semibold text-clay">خساير الموسم</div>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <b className="money text-[26px] font-black text-clay">{money(total)}</b>
-            <span className="text-[12.5px] font-semibold text-clay/80">جنيه</span>
+            <b className="money text-[1.6667rem] font-black text-clay">{money(total)}</b>
+            <span className="text-[0.8333rem] font-semibold text-clay/80">جنيه</span>
           </div>
-          <p className="mt-0.5 text-[11.5px] font-semibold text-clay/90">
+          <p className="mt-0.5 text-[0.7778rem] font-semibold text-clay/90">
             {share !== null ? <>يعني <Num>{share}%</Num> من تكلفة الدورة اللي قفلت، وطالع من الربح على طول</> : 'طالع من الربح على طول'}
           </p>
         </Card>
         {noWorker ? (
           <button type="button" onClick={() => assign(list.find((i) => !i.workerId))}
-            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-clay/40 bg-clay-soft text-[12.5px] font-extrabold text-clay">
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-clay/40 bg-clay-soft text-[0.8333rem] font-extrabold text-clay">
             <Icon name="user" size={15} /> فيه <Num>{noWorker}</Num> حادثة من غير عامل — عيّنها
           </button>
         ) : null}
@@ -76,25 +76,25 @@ export default function Incidents() {
                 <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-clay-soft text-clay"><Icon name="alert" size={17} /></div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="truncate text-[13.5px] font-extrabold">{i.title}</p>
+                    <p className="truncate text-[1rem] font-extrabold">{i.title}</p>
                     <Pill tone="clay">{i.cause}</Pill>
                   </div>
-                  <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                  <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                     <DateText>{arDate(i.date)}</DateText>{i.detail ? <> · {i.detail}</> : null}
                   </p>
                 </div>
-                <div className="text-end text-[14px] font-extrabold text-clay"><Money value={i.value} currency="" /></div>
+                <div className="text-end text-[1rem] font-extrabold text-clay"><Money value={i.value} currency="" /></div>
               </div>
               <div className="mt-2 flex items-center gap-2 border-t border-line-2 pt-2">
                 {i.workerId ? (
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold text-ink-2">
+                  <span className="inline-flex items-center gap-1.5 text-[0.7778rem] font-extrabold text-ink-2">
                     <Icon name="user" size={13} className="text-ink-3" /> على اسم {i.worker}
                   </span>
                 ) : (
-                  <span className="text-[11.5px] font-bold text-clay">من غير عامل</span>
+                  <span className="text-[0.7778rem] font-bold text-clay">من غير عامل</span>
                 )}
                 <button type="button" onClick={() => assign(i)}
-                  className="ms-auto min-h-8 rounded-lg border border-line px-2.5 text-[11px] font-bold text-ink-2">
+                  className="ms-auto min-h-8 rounded-lg border border-line px-2.5 text-[0.7778rem] font-bold text-ink-2">
                   {i.workerId ? 'غيّر العامل' : 'عيّن العامل'}
                 </button>
               </div>
@@ -105,7 +105,7 @@ export default function Incidents() {
 
       <div className="mt-3 px-5 pb-4">
         <button type="button" onClick={addLoss}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-clay/40 bg-clay-soft text-[13px] font-extrabold text-clay">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-clay/40 bg-clay-soft text-[0.8333rem] font-extrabold text-clay">
           <Icon name="plus" size={16} /> سجّل كارثة
         </button>
       </div>

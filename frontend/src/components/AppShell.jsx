@@ -181,17 +181,17 @@ export default function AppShell({ tab, onTab, children }) {
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper">
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line/70 bg-paper/92 px-5 pb-3 pt-4 backdrop-blur">
         <button type="button" aria-label="الأقسام" onClick={() => setMenu(true)}
-          className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink-2">
+          className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="menu" size={18} />
         </button>
         <button type="button" onClick={() => setFarmSheet(true)} aria-label="المزارع"
           className="min-w-0 flex-1 text-start">
-          <p className="flex items-center gap-1.5 truncate text-[16px] font-extrabold leading-6">
+          <p className="flex items-center gap-1.5 truncate text-[1.1111rem] font-extrabold leading-6">
             <span className="truncate">{farm.name}</span>
-            {manyFarms ? <span className="shrink-0 rounded-full bg-green-soft px-1.5 py-0.5 text-[10px] font-extrabold text-green">بدّل</span> : null}
+            {manyFarms ? <span className="shrink-0 rounded-full bg-green-soft px-1.5 py-0.5 text-[0.7778rem] font-extrabold text-green">بدّل</span> : null}
           </p>
           {d ? (
-            <p className="truncate text-[11.5px] font-semibold text-ink-3">
+            <p className="truncate text-[0.7778rem] font-semibold text-ink-3">
               {farm.owner || farm.place ? (
                 <>
                   {farm.owner || farm.place}
@@ -204,7 +204,7 @@ export default function AppShell({ tab, onTab, children }) {
           ) : null}
         </button>
         <button type="button" aria-label="التنبيهات"
-          className="relative grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink-2">
+          className="relative grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="bell" size={18} />
           <i className="absolute end-2 top-2 h-1.5 w-1.5 rounded-full bg-clay" />
         </button>
@@ -223,7 +223,7 @@ export default function AppShell({ tab, onTab, children }) {
               <span className={`grid h-7 w-11 place-items-center rounded-full ${on ? 'bg-green-soft text-green' : 'text-ink-3'}`}>
                 <Icon name={t.icon} size={18} stroke={on ? 2 : 1.7} />
               </span>
-              <span className={`text-[10.5px] ${on ? 'font-extrabold text-green' : 'font-semibold text-ink-3'}`}>{t.label}</span>
+              <span className={`text-[0.7778rem] ${on ? 'font-extrabold text-green' : 'font-semibold text-ink-3'}`}>{t.label}</span>
             </button>
           )
         })}
@@ -235,7 +235,7 @@ export default function AppShell({ tab, onTab, children }) {
             className="sheet-panel h-full w-[82%] max-w-[330px] overflow-y-auto rounded-e-3xl bg-surface p-4 shadow-2xl"
             style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}>
             <div className="flex items-center justify-between">
-              <p className="text-[15px] font-extrabold">كل الأقسام</p>
+              <p className="text-[1rem] font-extrabold">كل الأقسام</p>
               <button type="button" onClick={() => setMenu(false)} aria-label="اقفل"
                 className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2">
                 <Icon name="x" size={16} />
@@ -251,8 +251,8 @@ export default function AppShell({ tab, onTab, children }) {
                       <Icon name={m.icon} size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-[13px] ${on ? 'font-extrabold text-green' : 'font-bold'}`}>{m.label}</span>
-                      {notes[m.key] ? <span className="block text-[10.5px] font-semibold text-ink-3">{notes[m.key]}</span> : null}
+                      <span className={`block truncate text-[0.8333rem] ${on ? 'font-extrabold text-green' : 'font-bold'}`}>{m.label}</span>
+                      {notes[m.key] ? <span className="block text-[0.7778rem] font-semibold text-ink-3">{notes[m.key]}</span> : null}
                     </span>
                   </button>
                 )
@@ -269,7 +269,7 @@ export default function AppShell({ tab, onTab, children }) {
                 }}
                 className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start text-clay">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-clay-soft"><Icon name="x" size={15} /></span>
-                <span className="text-[13px] font-bold">خروج من الحساب</span>
+                <span className="text-[0.8333rem] font-bold">خروج من الحساب</span>
               </button>
             </div>
           </div>
@@ -282,13 +282,13 @@ export default function AppShell({ tab, onTab, children }) {
             className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-2xl"
             style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
             <div className="flex items-center justify-between">
-              <p className="text-[15px] font-extrabold">المزارع</p>
+              <p className="text-[1rem] font-extrabold">المزارع</p>
               <button type="button" onClick={() => setFarmSheet(false)} aria-label="اقفل"
                 className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2">
                 <Icon name="x" size={16} />
               </button>
             </div>
-            <p className="mt-1 text-[11.5px] font-semibold text-ink-3">
+            <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
               كل مزرعة بحساباتها لوحدها. اللي بتسجله بيتحسب على المزرعة الشغالة بس.
             </p>
             <div className="mt-3 grid gap-1.5">
@@ -301,34 +301,34 @@ export default function AppShell({ tab, onTab, children }) {
                       <Icon name="pond" size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-[13.5px] ${on ? 'font-extrabold text-green' : 'font-extrabold'}`}>{f.name}</span>
-                      <span className="block truncate text-[11px] font-semibold text-ink-3">
+                      <span className={`block truncate text-[1rem] ${on ? 'font-extrabold text-green' : 'font-extrabold'}`}>{f.name}</span>
+                      <span className="block truncate text-[0.7778rem] font-semibold text-ink-3">
                         {f.place ? `${f.place} · ` : ''}<Counted n={f.ponds} forms={NOUN.pond} />
                       </span>
                     </span>
-                    {on ? <span className="shrink-0 text-[10.5px] font-extrabold text-green">شغال عليها</span> : null}
+                    {on ? <span className="shrink-0 text-[0.7778rem] font-extrabold text-green">شغال عليها</span> : null}
                   </button>
                 )
               })}
             </div>
             <button type="button" onClick={() => { setFarmSheet(false); editFarm() }} disabled={busyFarm}
-              className="mb-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line text-[13px] font-extrabold text-ink-2">
+              className="mb-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line text-[0.8333rem] font-extrabold text-ink-2">
               بيانات المزرعة (الاسم وصاحبها وتليفونه)
             </button>
             <button type="button" onClick={() => { setFarmSheet(false); addFarm() }} disabled={busyFarm}
               className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl border border-dashed border-line px-3 text-start">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep"><Icon name="plus" size={15} /></span>
-              <span className="text-[13px] font-extrabold">ضيف مزرعة</span>
+              <span className="text-[0.8333rem] font-extrabold">ضيف مزرعة</span>
             </button>
             {manyFarms ? (
               <button type="button" onClick={removeFarm} disabled={busyFarm}
                 className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start text-clay">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-clay-soft"><Icon name="x" size={15} /></span>
-                <span className="text-[13px] font-bold">امسح المزرعة دي</span>
+                <span className="text-[0.8333rem] font-bold">امسح المزرعة دي</span>
               </button>
             ) : null}
             {!manyFarms ? (
-              <p className="mt-3 text-[11px] font-semibold text-ink-3">
+              <p className="mt-3 text-[0.7778rem] font-semibold text-ink-3">
                 عندك مزرعة واحدة دلوقتي. لو بتدير أكتر من مزرعة، ضيف التانية وهتلاقي الاتنين هنا.
               </p>
             ) : null}

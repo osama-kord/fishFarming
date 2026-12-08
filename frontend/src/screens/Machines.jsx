@@ -68,14 +68,14 @@ export default function Machines() {
       <SectionHead title="الموتيرات والسولار" note={<Counted n={ms.length} forms={NOUN.motor} />} />
       <div className="grid grid-cols-2 gap-2 px-5">
         <Card className="p-3.5">
-          <div className="text-[11.5px] font-semibold text-ink-3">سولار اتاكل</div>
-          <div className="mt-0.5 text-[19px] font-extrabold"><Money value={liters} currency="لتر" /></div>
-          <div className="mt-0.5 text-[11px] font-semibold text-ink-3">على <Num>{ms.reduce((s, m) => s + m.hours, 0).toLocaleString('en-US')}</Num> ساعة تشغيل</div>
+          <div className="text-[0.7778rem] font-semibold text-ink-3">سولار اتاكل</div>
+          <div className="mt-0.5 text-[1.2222rem] font-extrabold"><Money value={liters} currency="لتر" /></div>
+          <div className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">على <Num>{ms.reduce((s, m) => s + m.hours, 0).toLocaleString('en-US')}</Num> ساعة تشغيل</div>
         </Card>
         <Card className="p-3.5">
-          <div className="text-[11.5px] font-semibold text-ink-3">تكلفة السولار</div>
-          <div className="mt-0.5 text-[19px] font-extrabold"><Money value={cost} /></div>
-          <div className="mt-0.5 text-[11px] font-semibold leading-5 text-ink-3">متوسط اللتر <Num>{price}</Num> جنيه</div>
+          <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة السولار</div>
+          <div className="mt-0.5 text-[1.2222rem] font-extrabold"><Money value={cost} /></div>
+          <div className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">متوسط اللتر <Num>{price}</Num> جنيه</div>
         </Card>
       </div>
 
@@ -86,39 +86,39 @@ export default function Machines() {
             <>
               <div className="flex items-end justify-between">
                 <div>
-                  <div className="text-[11.5px] font-semibold text-ink-3">الوقت اللي الموتور وقف فيه</div>
-                  <div className="mt-0.5 text-[19px] font-extrabold"><Counted n={cutMin} forms={NOUN.minute} /></div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">الوقت اللي الموتور وقف فيه</div>
+                  <div className="mt-0.5 text-[1.2222rem] font-extrabold"><Counted n={cutMin} forms={NOUN.minute} /></div>
                 </div>
                 <div className="text-end">
-                  <div className="text-[11px] font-semibold text-ink-3">آخر مرة</div>
-                  <div className="mt-0.5 text-[12px] font-extrabold"><DateText>{arDate(cuts[0].date)}</DateText></div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">آخر مرة</div>
+                  <div className="mt-0.5 text-[0.7778rem] font-extrabold"><DateText>{arDate(cuts[0].date)}</DateText></div>
                 </div>
               </div>
               <div className="mt-2.5 grid gap-1.5 border-t border-line-2 pt-2.5">
                 {cuts.slice(0, 6).map((c) => (
                   <div key={c.id} className="flex items-center gap-2 rounded-xl bg-paper-2 px-2.5 py-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] font-extrabold"><Counted n={c.minutes} forms={NOUN.minute} /><span className="text-[11px] font-semibold text-ink-3"> · {pondOf(c.pondId)}</span></p>
-                      <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3"><DateText>{arDate(c.date)}</DateText>{c.start ? <span dir="ltr"> · {c.start}</span> : null}{c.note ? ` · ${c.note}` : null}</p>
+                      <p className="text-[0.8333rem] font-extrabold"><Counted n={c.minutes} forms={NOUN.minute} /><span className="text-[0.7778rem] font-semibold text-ink-3"> · {pondOf(c.pondId)}</span></p>
+                      <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3"><DateText>{arDate(c.date)}</DateText>{c.start ? <span dir="ltr"> · {c.start}</span> : null}{c.note ? ` · ${c.note}` : null}</p>
                     </div>
                     <button type="button" onClick={() => removeCut(c)}
-                      className="min-h-8 shrink-0 rounded-lg border border-line px-2 text-[11px] font-bold text-clay">امسح</button>
+                      className="min-h-8 shrink-0 rounded-lg border border-line px-2 text-[0.7778rem] font-bold text-clay">امسح</button>
                   </div>
                 ))}
               </div>
             </>
           ) : (
-            <p className="text-[11.5px] font-semibold leading-6 text-ink-3">
+            <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
               الكهربا لما تقطع، الموتور بيقف والأكسجين بيقل. سجّل كل مرة بمدةها، وتشوف بعدها أثرها على النافق.
             </p>
           )}
           {bare.length ? (
-            <p className="mt-2 rounded-xl bg-clay-soft px-2.5 py-2 text-[11px] font-bold leading-5 text-clay">
+            <p className="mt-2 rounded-xl bg-clay-soft px-2.5 py-2 text-[0.7778rem] font-bold leading-5 text-clay">
               {bare.map((p) => p.name).join(' و ')} — مفيش موتور مسجّل عليهم، فمش عارفين لو الكهربا قطعت عليهم.
             </p>
           ) : null}
           <button type="button" onClick={powerSheet}
-            className="mt-2.5 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[12px] font-extrabold text-white">
+            className="mt-2.5 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">
             <Icon name="plus" size={15} className="text-gold" /> سجّل قطع الكهربا
           </button>
         </Card>
@@ -135,20 +135,20 @@ export default function Machines() {
               <div className="flex items-center gap-2.5">
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-gold-soft text-deep"><Icon name="gear" size={17} /></div>
                 <div className="min-w-0">
-                  <p className="text-[14px] font-extrabold">{m.name}</p>
-                  <p className="text-[11px] font-semibold text-ink-3">{m.pondId ? pondOf(m.pondId) : 'المزرعة'} · <Num>{m.hours.toLocaleString('en-US')}</Num> ساعة</p>
+                  <p className="text-[1rem] font-extrabold">{m.name}</p>
+                  <p className="text-[0.7778rem] font-semibold text-ink-3">{m.pondId ? pondOf(m.pondId) : 'المزرعة'} · <Num>{m.hours.toLocaleString('en-US')}</Num> ساعة</p>
                 </div>
                 <div className="ms-auto">{days === null ? <Pill>مفيش ميعاد</Pill> : soon ? <Pill tone="clay">صيانة قربت</Pill> : <Pill tone="green">تمام</Pill>}</div>
               </div>
               <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line-2 pt-2.5">
                 {[['سولار', money(m.liters), 'لتر'], ['تكلفة', money(m.cost), 'جنيه'], ['لتر/ساعة', lph === null ? '—' : String(lph), '']].map(([l, v, u], i) => (
                   <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
-                    <div className="text-[10.5px] font-semibold text-ink-3">{l}</div>
-                    <div className="mt-0.5 text-[13px] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
+                    <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+                    <div className="mt-0.5 text-[0.8333rem] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
                   </div>
                 ))}
               </div>
-              <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-ink-3">
+              <div className="mt-2 flex items-center justify-between text-[0.7778rem] font-semibold text-ink-3">
                 <span>آخر صيانة {m.lastService ? <DateText>{arDate(m.lastService)}</DateText> : '—'}</span>
                 <span className={soon ? 'font-bold text-clay' : ''}>{m.nextService ? <>الجاية <DateText>{arDate(m.nextService)}</DateText> · فاضل <Num>{days}</Num> يوم</> : 'مفيش ميعاد صيانة مسجّل'}</span>
               </div>
@@ -159,7 +159,7 @@ export default function Machines() {
 
       <div className="mt-3 px-5">
         <button type="button" onClick={fuelSheet}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
           <Icon name="plus" size={16} className="text-gold" /> سجّل تعبئة سولار
         </button>
       </div>

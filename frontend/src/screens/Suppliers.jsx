@@ -20,8 +20,8 @@ export default function Suppliers({ onTab }) {
       <div className="px-5">
         <Card className="p-3.5">
           <div className="flex items-baseline justify-between">
-            <span className="text-[12px] font-bold text-ink-2">إجمالي اللي عليك للموردين</span>
-            <span className="text-[18px] font-extrabold text-clay"><MoneyText value={total} /></span>
+            <span className="text-[0.7778rem] font-bold text-ink-2">إجمالي اللي عليك للموردين</span>
+            <span className="text-[1.2222rem] font-extrabold text-clay"><MoneyText value={total} /></span>
           </div>
         </Card>
       </div>
@@ -38,16 +38,16 @@ export default function Suppliers({ onTab }) {
               <Card key={sup.id} className="p-3.5">
                 <button type="button" onClick={() => setOpen(isOpen ? null : sup.id)} className="flex w-full items-start justify-between gap-2 text-start">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-extrabold">{sup.name}</p>
-                    <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                    <p className="text-[0.8333rem] font-extrabold">{sup.name}</p>
+                    <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                       <Counted n={(sup.payables || []).length} forms={NOUN.account} />
                       {' · '}
                       <Counted n={(sup.moves || []).length} forms={NOUN.feedMove} />
                     </p>
                   </div>
                   <div className="shrink-0 text-end">
-                    <p className="text-[17px] font-extrabold leading-none"><MoneyText value={sup.balance} /></p>
-                    <p className="text-[10px] font-bold text-ink-3">{isOpen ? 'اقفل' : 'التفاصيل'}</p>
+                    <p className="text-[1.1111rem] font-extrabold leading-none"><MoneyText value={sup.balance} /></p>
+                    <p className="text-[0.7778rem] font-bold text-ink-3">{isOpen ? 'اقفل' : 'التفاصيل'}</p>
                   </div>
                 </button>
 
@@ -55,14 +55,14 @@ export default function Suppliers({ onTab }) {
                   <div className="mt-2.5 grid gap-2 border-t border-line-2 pt-2.5">
                     {(sup.payables || []).length ? (
                       <div className="grid gap-1.5">
-                        <p className="text-[10.5px] font-extrabold text-ink-3">ديون عليه</p>
+                        <p className="text-[0.7778rem] font-extrabold text-ink-3">ديون عليه</p>
                         {sup.payables.map((p) => (
                           <div key={p.id} className="rounded-xl border border-line-2 px-2.5 py-2">
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="text-[11.5px] font-extrabold"><MoneyText value={p.amount} /></span>
-                              <span className="text-[10.5px] font-semibold text-ink-3">{arDate(p.date)}</span>
+                              <span className="text-[0.7778rem] font-extrabold"><MoneyText value={p.amount} /></span>
+                              <span className="text-[0.7778rem] font-semibold text-ink-3">{arDate(p.date)}</span>
                             </div>
-                            <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                            <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                               {p.note}
                               {p.paidAmount > 0 ? <> · اتدفع <Num2 v={p.paidAmount} /></> : null}
                               {' · '}باقي <Num2 v={p.remaining} />
@@ -74,14 +74,14 @@ export default function Suppliers({ onTab }) {
 
                     {(sup.moves || []).length ? (
                       <div className="grid gap-1.5">
-                        <p className="text-[10.5px] font-extrabold text-ink-3">نقلات العلف</p>
+                        <p className="text-[0.7778rem] font-extrabold text-ink-3">نقلات العلف</p>
                         {sup.moves.map((m) => (
                           <div key={m.id} className="rounded-xl border border-line-2 px-2.5 py-2">
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="text-[11.5px] font-extrabold">{m.feed} · {countedText(m.sacks, NOUN.sack)}</span>
-                              <span className="text-[10.5px] font-semibold text-ink-3">{arDate(m.date)}</span>
+                              <span className="text-[0.7778rem] font-extrabold">{m.feed} · {countedText(m.sacks, NOUN.sack)}</span>
+                              <span className="text-[0.7778rem] font-semibold text-ink-3">{arDate(m.date)}</span>
                             </div>
-                            <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                            <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                               {money(m.kg)} كجم{m.price > 0 ? <> · <MoneyText value={m.price} /></> : null}
                               {m.payableId ? ' · عليها حساب' : ''}
                               {m.kind === 'out' ? ' · خارجة لبره' : ''}
@@ -94,7 +94,7 @@ export default function Suppliers({ onTab }) {
                     <button
                       type="button"
                       onClick={() => onTab && onTab(`statement:${encodeURIComponent(sup.name)}`)}
-                      className="rounded-xl border border-line-2 px-3 py-2 text-[11px] font-extrabold text-ink-2"
+                      className="rounded-xl border border-line-2 px-3 py-2 text-[0.7778rem] font-extrabold text-ink-2"
                     >
                       كشف الحساب
                     </button>
@@ -107,7 +107,7 @@ export default function Suppliers({ onTab }) {
                           if (!ok) return
                           try { await deleteSupplier(sup.id); showToast('اتمسح المورد'); await reload() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
                         }}
-                        className="rounded-xl border border-line-2 px-3 py-2 text-[11px] font-extrabold text-clay"
+                        className="rounded-xl border border-line-2 px-3 py-2 text-[0.7778rem] font-extrabold text-clay"
                       >
                         شيل المورد
                       </button>

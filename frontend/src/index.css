@@ -109,3 +109,11 @@ button:disabled { cursor: not-allowed; }
   .print-doc { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
   main { padding: 0 !important; }
 }
+
+
+/* مقياس الخط: الأساس 18px، والاختيار (عادي / كبير / كبير جدًا) بيغيّره من متغير واحد على الجذر */
+html { font-size: calc(18px * var(--ff-scale, 1)); }
+body { font-size: 1rem; line-height: 1.5; }
+
+/* مفيش سكرول أفقي على أي شاشة: أي حاجة أوسع من الشاشة تتحصّر جوه الكارت بتاعها */
+html, body { max-width: 100%; overflow-x: hidden; }

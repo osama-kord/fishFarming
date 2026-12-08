@@ -45,18 +45,18 @@ export default function Money({ onTab }) {
       <SectionHead title="الفلوس" note="ليه وعليه" />
       <div className="grid grid-cols-2 gap-2 px-5">
         <Card className="p-3.5">
-          <div className="text-[11.5px] font-semibold text-ink-3">ليه عند الناس</div>
-          <div className="mt-0.5 text-[20px] font-extrabold text-green"><MoneyText value={totalIn} /></div>
+          <div className="text-[0.7778rem] font-semibold text-ink-3">ليه عند الناس</div>
+          <div className="mt-0.5 text-[1.2222rem] font-extrabold text-green"><MoneyText value={totalIn} /></div>
         </Card>
         <Card className="p-3.5">
-          <div className="text-[11.5px] font-semibold text-ink-3">عليه للناس</div>
-          <div className="mt-0.5 text-[20px] font-extrabold text-clay"><MoneyText value={totalOut} /></div>
+          <div className="text-[0.7778rem] font-semibold text-ink-3">عليه للناس</div>
+          <div className="mt-0.5 text-[1.2222rem] font-extrabold text-clay"><MoneyText value={totalOut} /></div>
         </Card>
       </div>
       <div className="px-5 pt-2">
         <Card className="flex items-center justify-between p-3.5">
-          <span className="text-[12.5px] font-bold text-ink-2">الصافي</span>
-          <span className="text-[16px] font-extrabold"><MoneyText value={totalIn - totalOut} /></span>
+          <span className="text-[0.8333rem] font-bold text-ink-2">الصافي</span>
+          <span className="text-[1.1111rem] font-extrabold"><MoneyText value={totalIn - totalOut} /></span>
         </Card>
       </div>
 
@@ -64,7 +64,7 @@ export default function Money({ onTab }) {
         <div className="flex rounded-xl border border-line bg-surface p-1">
           {[['in', 'ليه'], ['out', 'عليه']].map(([k, l]) => (
             <button key={k} type="button" onClick={() => setSide(k)}
-              className={`min-h-9 flex-1 rounded-lg text-[12.5px] font-extrabold ${side === k ? 'bg-deep text-white' : 'text-ink-2'}`}>
+              className={`min-h-9 flex-1 rounded-lg text-[0.8333rem] font-extrabold ${side === k ? 'bg-deep text-white' : 'text-ink-2'}`}>
               {l}
             </button>
           ))}
@@ -83,8 +83,8 @@ export default function Money({ onTab }) {
                   <Icon name="receipt" size={17} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] font-extrabold">{r.who}</p>
-                  <p className="text-[11px] font-semibold text-ink-3">
+                  <p className="truncate text-[1rem] font-extrabold">{r.who}</p>
+                  <p className="text-[0.7778rem] font-semibold text-ink-3">
                     {r.due
                       ? <>مستحق <DateText>{arDate(r.due)}</DateText> · فاضل <Num>{r.days}</Num> يوم</>
                       : 'من غير ميعاد محدد'}
@@ -92,7 +92,7 @@ export default function Money({ onTab }) {
                   </p>
                 </div>
                 <div className="text-end">
-                  <div className="text-[17px] font-extrabold leading-none"><MoneyText value={r.amount} currency="" /></div>
+                  <div className="text-[1.1111rem] font-extrabold leading-none"><MoneyText value={r.amount} currency="" /></div>
                   {r.due ? <Pill tone={tone[r.status]}>{DUE_LABEL[r.status]}</Pill> : <Pill>من غير ميعاد</Pill>}
                 </div>
               </button>
@@ -103,7 +103,7 @@ export default function Money({ onTab }) {
 
       <div className="mt-3 px-5">
         <button type="button" onClick={settle}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
           <Icon name="plus" size={16} className="text-gold" /> {side === 'in' ? 'سجّل قبض' : 'سجّل دفع'}
         </button>
       </div>

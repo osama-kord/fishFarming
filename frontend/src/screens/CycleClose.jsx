@@ -46,8 +46,8 @@ export default function CycleClose({ onTab } = {}) {
           <Icon name="back" size={17} className="-scale-x-100" />
         </button>
         <div className="min-w-0">
-          <p className="text-[14.5px] font-extrabold leading-5">التقفيل{closed.pond ? ` · ${closed.pond.name}` : ''}</p>
-          <p className="text-[11px] font-semibold text-ink-3">{closed.cycle.name}{closed.cycle.end_date ? ` · قفلت ${arDate(closed.cycle.end_date)}` : ''}</p>
+          <p className="text-[1rem] font-extrabold leading-5">التقفيل{closed.pond ? ` · ${closed.pond.name}` : ''}</p>
+          <p className="text-[0.7778rem] font-semibold text-ink-3">{closed.cycle.name}{closed.cycle.end_date ? ` · قفلت ${arDate(closed.cycle.end_date)}` : ''}</p>
         </div>
         <button type="button" aria-label="مشاركة" onClick={shareReport}
           className="ms-auto grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-2">
@@ -61,16 +61,16 @@ export default function CycleClose({ onTab } = {}) {
           <div className="pointer-events-none absolute -start-12 -top-20 h-56 w-56 rounded-full"
             style={{ background: 'radial-gradient(circle, rgba(201,166,90,.2), rgba(201,166,90,0) 70%)' }} />
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-bold text-gold">الدورة كسبت</span>
-            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10.5px] font-bold text-white/80">
+            <span className="text-[0.7778rem] font-bold text-gold">الدورة كسبت</span>
+            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[0.7778rem] font-bold text-white/80">
               <Num>{money(closed.kgSold)}</Num> كجم خرجت
             </span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <b className="money text-[42px] font-black leading-[48px]">{money(closed.profit)}</b>
-            <span className="text-[15px] font-semibold text-white/70">جنيه</span>
+            <b className="money text-[1.8889rem] font-black leading-[48px]">{money(closed.profit)}</b>
+            <span className="text-[1rem] font-semibold text-white/70">جنيه</span>
           </div>
-          <p className="text-[12.5px] font-semibold text-white/75">
+          <p className="text-[0.8333rem] font-semibold text-white/75">
             كل كيلو طلع بـ <Num>{one(closed.costPerKg)}</Num> جنيه واتبيع بـ <Num>{one(closed.avgPrice)}</Num> جنيه
           </p>
         </div>
@@ -81,12 +81,12 @@ export default function CycleClose({ onTab } = {}) {
         <Card className="p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[11.5px] font-semibold text-ink-3">تكلفة الكيلو</div>
-              <div className="text-[21px] font-extrabold leading-7"><Num>{one(closed.costPerKg)}</Num> <span className="text-[13px] font-semibold text-ink-3">جنيه</span></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة الكيلو</div>
+              <div className="text-[1.2222rem] font-extrabold leading-7"><Num>{one(closed.costPerKg)}</Num> <span className="text-[0.8333rem] font-semibold text-ink-3">جنيه</span></div>
             </div>
             <div className="text-end">
-              <div className="text-[11.5px] font-semibold text-ink-3">اتبيع بـ</div>
-              <div className="text-[21px] font-extrabold leading-7"><Num>{one(closed.avgPrice)}</Num> <span className="text-[13px] font-semibold text-ink-3">جنيه</span></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">اتبيع بـ</div>
+              <div className="text-[1.2222rem] font-extrabold leading-7"><Num>{one(closed.avgPrice)}</Num> <span className="text-[0.8333rem] font-semibold text-ink-3">جنيه</span></div>
             </div>
           </div>
           {costShare !== null ? (
@@ -94,9 +94,9 @@ export default function CycleClose({ onTab } = {}) {
               <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-gold-soft">
                 <i className="h-full rounded-s-full bg-green" style={{ width: `${costShare}%` }} />
               </div>
-              <div className="mt-2 flex items-center justify-between text-[10.5px] font-bold text-ink-3">
+              <div className="mt-2 flex items-center justify-between text-[0.7778rem] font-bold text-ink-3">
                 <span>التكلفة <Num>{costShare}%</Num> من سعر البيع</span>
-                <span className="rounded-full bg-green-soft px-2 py-0.5 text-[10.5px] font-bold text-green">
+                <span className="rounded-full bg-green-soft px-2 py-0.5 text-[0.7778rem] font-bold text-green">
                   ربح <Num>{one(closed.avgPrice - closed.costPerKg)}</Num> جنيه في الكيلو
                 </span>
               </div>
@@ -114,12 +114,12 @@ export default function CycleClose({ onTab } = {}) {
           ['علف لكل كيلو نمو', closed.fcr, 'كجم'],
         ].map(([l, v, u]) => (
           <Card key={l} className="p-3.5">
-            <div className="text-[11.5px] font-semibold text-ink-3">{l}</div>
-            <div className="mt-0.5 text-[19px] font-extrabold"><Money value={v} currency={u} /></div>
+            <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+            <div className="mt-0.5 text-[1.2222rem] font-extrabold"><Money value={v} currency={u} /></div>
           </Card>
         ))}
       </div>
-      <div className="mt-2 px-5 text-[11px] font-semibold leading-5 text-ink-3">
+      <div className="mt-2 px-5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
         علف لكل كيلو نمو = العلف مقسوم على النمو: <Num>{money(closed.kgSold)}</Num> كجم اتباعوا + اللي في الحوض ناقص وزن الإصبعية وقت التسكين
         {closed.gainKg ? <> = <Num>{money(closed.gainKg)}</Num> كجم نمو</> : null}.
       </div>
@@ -133,10 +133,10 @@ export default function CycleClose({ onTab } = {}) {
             return (
               <div key={c.key} className="py-2.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[13px] font-bold">{c.label}</span>
+                  <span className="text-[0.8333rem] font-bold">{c.label}</span>
                   <span className="flex items-baseline gap-2">
-                    <span className="text-[13px] font-extrabold"><Money value={c.amount} /></span>
-                    <span className="w-8 text-end text-[10.5px] font-bold text-ink-3"><Num>{pct}%</Num></span>
+                    <span className="text-[0.8333rem] font-extrabold"><Money value={c.amount} /></span>
+                    <span className="w-8 text-end text-[0.7778rem] font-bold text-ink-3"><Num>{pct}%</Num></span>
                   </span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line-2">
@@ -155,10 +155,10 @@ export default function CycleClose({ onTab } = {}) {
           {(closed.commissionOther || 0) > 0 ? (
             <>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[13px] font-bold">عمولات واخدها غيرك</span>
-                <span className="text-[13.5px] font-extrabold"><Money value={closed.commissionOther || 0} /></span>
+                <span className="text-[0.8333rem] font-bold">عمولات واخدها غيرك</span>
+                <span className="text-[1rem] font-extrabold"><Money value={closed.commissionOther || 0} /></span>
               </div>
-              <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
+              <p className="mt-0.5 text-[0.7778rem] font-semibold leading-4 text-ink-3">
                 فوق سعر البيع، والمشتري بيدفعها. مش مصروف على الدورة ومش بتقلل الربح ولا بترفع تكلفة الكيلو.
               </p>
             </>
@@ -166,28 +166,28 @@ export default function CycleClose({ onTab } = {}) {
           {(closed.commissionSelf || 0) > 0 ? (
             <>
               <div className={`flex items-baseline justify-between gap-3 ${(closed.commissionOther || 0) > 0 ? 'mt-2 border-t border-line-2 pt-2' : ''}`}>
-                <span className="text-[13px] font-bold">عمولات ليك إنت</span>
-                <span className="text-[13.5px] font-extrabold text-green"><Money value={closed.commissionSelf || 0} /></span>
+                <span className="text-[0.8333rem] font-bold">عمولات ليك إنت</span>
+                <span className="text-[1rem] font-extrabold text-green"><Money value={closed.commissionSelf || 0} /></span>
               </div>
-              <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
+              <p className="mt-0.5 text-[0.7778rem] font-semibold leading-4 text-ink-3">
                 دخل تاني في الدورة: بيدخل الربح وإيدك، ومش جزء من إيراد البيعة عشان ما يتعدش مرتين.
               </p>
             </>
           ) : null}
           {(closed.commissionOther || 0) <= 0 && (closed.commissionSelf || 0) <= 0 ? (
-            <p className="text-[12.5px] font-bold text-ink-3">مفيش عمولات على الدورة دي، لا اللي واخدها غيرك ولا اللي ليك.</p>
+            <p className="text-[0.8333rem] font-bold text-ink-3">مفيش عمولات على الدورة دي، لا اللي واخدها غيرك ولا اللي ليك.</p>
           ) : null}
           {commissions.length ? (
             <div className="mt-3 border-t border-line-2 pt-1">
               {commissions.map((e) => (
                 <div key={e.id} className="flex items-center justify-between gap-2 py-1.5">
                   <div className="min-w-0">
-                    <p className="truncate text-[12px] font-bold">{e.party || e.title}</p>
-                    <p className="text-[10px] font-semibold text-ink-3">
+                    <p className="truncate text-[0.7778rem] font-bold">{e.party || e.title}</p>
+                    <p className="text-[0.7778rem] font-semibold text-ink-3">
                       {arDate(e.date)} · {e.commissionTo ? `خدها ${e.commissionTo}` : 'خدتها إنت'}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[12px] font-extrabold"><Money value={e.commission} /></span>
+                  <span className="shrink-0 text-[0.7778rem] font-extrabold"><Money value={e.commission} /></span>
                 </div>
               ))}
             </div>
@@ -202,27 +202,27 @@ export default function CycleClose({ onTab } = {}) {
           <div className="flex items-center gap-2.5">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-sky-soft text-sky"><Icon name="user" size={17} /></div>
             <div className="min-w-0">
-              <p className="text-[13.5px] font-extrabold">{partnerShare > 0 ? 'حساب الشريك' : 'الربح كله ليك'}</p>
-              <p className="text-[11px] font-semibold text-ink-3">{partnerShare > 0 ? 'بعد خصم كل المصاريف' : 'مفيش شريك على المزرعة'}</p>
+              <p className="text-[1rem] font-extrabold">{partnerShare > 0 ? 'حساب الشريك' : 'الربح كله ليك'}</p>
+              <p className="text-[0.7778rem] font-semibold text-ink-3">{partnerShare > 0 ? 'بعد خصم كل المصاريف' : 'مفيش شريك على المزرعة'}</p>
             </div>
             {partnerShare > 0 ? <Pill tone="sky"><Num>{100 - partnerShare}%</Num> / <Num>{partnerShare}%</Num></Pill> : null}
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line-2 pt-3">
             <div>
-              <div className="text-[11px] font-semibold text-ink-3">نصيبك</div>
-              <div className="text-[17px] font-extrabold text-green"><Money value={myCut} /></div>
+              <div className="text-[0.7778rem] font-semibold text-ink-3">نصيبك</div>
+              <div className="text-[1.1111rem] font-extrabold text-green"><Money value={myCut} /></div>
             </div>
             {partnerShare > 0 ? (
               <div className="border-s border-line-2 ps-3">
-                <div className="text-[11px] font-semibold text-ink-3">نصيب الشريك</div>
-                <div className="text-[17px] font-extrabold"><Money value={hisCut} /></div>
+                <div className="text-[0.7778rem] font-semibold text-ink-3">نصيب الشريك</div>
+                <div className="text-[1.1111rem] font-extrabold"><Money value={hisCut} /></div>
               </div>
             ) : null}
           </div>
         </Card>
       </div>
 
-      <div className="mt-4 px-5 text-[11px] font-semibold leading-5 text-ink-3">
+      <div className="mt-4 px-5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
         الأرقام محسوبة من <Num>{money(entryCount)}</Num> {countWord} مسجّلة على الدورة.
       </div>
 
@@ -230,11 +230,11 @@ export default function CycleClose({ onTab } = {}) {
       <div className="no-print fixed inset-x-0 bottom-[62px] z-30 mx-auto flex w-full max-w-[430px] gap-2 border-t border-line bg-paper/96 px-5 py-3 backdrop-blur"
         style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
         <button type="button" onClick={shareReport}
-          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[13px] font-extrabold text-white">
+          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
           <Icon name="share" size={16} className="text-gold" /> شارك التقرير
         </button>
         <button type="button" onClick={() => window.print()}
-          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[13px] font-bold text-ink-2">
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[0.8333rem] font-bold text-ink-2">
           <Icon name="download" size={16} /> PDF
         </button>
       </div>
