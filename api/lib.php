@@ -77,19 +77,17 @@ function ff_cycle_extras(array $cycle): array {
 
     $out = ['feedKg' => 0.0, 'feedCost' => 0.0, 'diesel' => 0.0, 'rent' => 0.0, 'shared' => $shared];
 
-    // علف المخزن: الكيلو اللي خرج في المدة × تكلفة الكيلو من المشتريات لحد آخر الدورة
-    if ($shared) {
-        $f = $pdo->prepare('SELECT COALESCE(SUM(kg),0) AS out_kg FROM feed_moves WHERE farm_id = ? AND kind = \'out\' AND move_date BETWEEN ? AND ?');
-        $f->execute([$farmId, $start, $end]);
-        $kgOut = (float)$f->fetchColumn();
-        $b = $pdo->prepare('SELECT COALESCE(SUM(kg),0) AS in_kg, COALESCE(SUM(price),0) AS in_cost FROM feed_moves WHERE farm_id = ? AND kind = \'in\' AND move_date <= ?');
-        $b->execute([$farmId, $end]);
-        $row = $b->fetch(PDO::FETCH_ASSOC) ?: ['in_kg' => 0, 'in_cost' => 0];
-        $kgIn = (float)$row['in_kg'];
-        if ($kgOut > 0 && $kgIn > 0) {
-            $out['feedKg'] = round($kgOut, 1);
-            $out['feedCost'] = round($kgOut * ((float)$row['in_cost'] / $kgIn), 2);
-        }
+    // علف المخزن: الكيلو اللي الأحواض أكلته في الدورة (حركات العلف اليومية) × تكلفة الكيلو من المشتريات
+    $f = $pdo->prepare('SELECT COALESCE(SUM(kg),0) FROM entries WHERE cycle_id = ? AND kind = \'feed\' AND kg > 0');
+    $f->execute([(int)$cycle['id']]);
+    $kgOut = (float)$f->fetchColumn();
+    $b = $pdo->prepare('SELECT COALESCE(SUM(kg),0) AS in_kg, COALESCE(SUM(price),0) AS in_cost FROM feed_moves WHERE farm_id = ? AND kind = \'in\' AND move_date <= ?');
+    $b->execute([$farmId, $end]);
+    $row = $b->fetch(PDO::FETCH_ASSOC) ?: ['in_kg' => 0, 'in_cost' => 0];
+    $kgIn = (float)$row['in_kg'];
+    if ($kgOut > 0 && $kgIn > 0) {
+        $out['feedKg'] = round($kgOut, 1);
+        $out['feedCost'] = round($kgOut * ((float)$row['in_cost'] / $kgIn), 2);
     }
 
     // السولار: الموتور المربوط بالحوض بتاع الدورة، والموتور الحر (على المزرعة) وقت ما الدورة لوحدها شغالة
@@ -197,6 +195,7 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     arsort($byCat);
     $cats = [];
     foreach ($byCat as $k => $v) {
+        if (round($v, 2) <= 0) continue; // بند بصفر مش تكلفة، ومكانه مش في الشاشة
         $row = ['category' => $k, 'amount' => round($v, 2)];
         if (isset($catNote[$k])) $row['note'] = $catNote[$k];
         $cats[] = $row;
