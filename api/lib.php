@@ -68,6 +68,21 @@ function ff_feed_rate(PDO $pdo, int $farmId, string $until): float {
     return $kg > 0 ? ((float)$row['in_cost'] / $kg) : 0.0;
 }
 
+// نفس الحساب بس لكل نوع علف لوحده: السبلة أرخص من العلف المصنّع بكتير،
+// فمتوسط واحد للاتنين بيحمّل الدورة تكلفة مش حقيقية.
+function ff_feed_rates(PDO $pdo, int $farmId, string $until): array {
+    $b = $pdo->prepare("SELECT COALESCE(NULLIF(feed_kind, ''), 'feed') AS fk, COALESCE(SUM(kg),0) AS in_kg, COALESCE(SUM(price),0) AS in_cost
+        FROM feed_moves WHERE farm_id = ? AND kind = 'in' AND move_date <= ? GROUP BY fk");
+    $b->execute([$farmId, $until]);
+    $out = ['feed' => 0.0, 'sabla' => 0.0];
+    foreach ($b->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $fk = ($r['fk'] === 'sabla') ? 'sabla' : 'feed';
+        $kg = (float)$r['in_kg'];
+        $out[$fk] = $kg > 0 ? round((float)$r['in_cost'] / $kg, 6) : 0.0;
+    }
+    return $out;
+}
+
 // اللي المزرعة دفعته وهي شغالة على الدورة، ومالوش حركة جوه الدورة نفسها:
 // علف خرج من المخزن، سولار، وإيجار الأرض. من غيرهم الربح بيطلع أعلى من الحقيقة.
 // المشترك (المخزن والإيجار) بيتحسب بس لما يبقى فيه دورة واحدة بتغطي المدة،
@@ -87,14 +102,34 @@ function ff_cycle_extras(array $cycle): array {
     $out = ['feedKg' => 0.0, 'feedCost' => 0.0, 'diesel' => 0.0, 'rent' => 0.0, 'shared' => $shared];
 
     // علف المخزن: الكيلو اللي الأحواض أكلته في الدورة (حركات العلف اليومية) × تكلفة الكيلو من المشتريات
-    $f = $pdo->prepare('SELECT COALESCE(SUM(kg),0) FROM entries WHERE cycle_id = ? AND kind = \'feed\' AND kg > 0');
+    $f = $pdo->prepare("SELECT COALESCE(NULLIF(feed_kind, ''), 'feed') AS fk, COALESCE(SUM(kg),0) AS kg
+        FROM entries WHERE cycle_id = ? AND kind = 'feed' AND kg > 0 GROUP BY fk");
     $f->execute([(int)$cycle['id']]);
-    $kgOut = (float)$f->fetchColumn();
-    $rate = ff_feed_rate($pdo, $farmId, $end);
-    if ($kgOut > 0 && $rate > 0) {
-        $out['feedKg'] = round($kgOut, 1);
-        $out['feedCost'] = round($kgOut * $rate, 2);
+    $eatenByKind = ['feed' => 0.0, 'sabla' => 0.0];
+    foreach ($f->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $fk = ($r['fk'] === 'sabla') ? 'sabla' : 'feed';
+        $eatenByKind[$fk] += (float)$r['kg'];
     }
+    $rates = ff_feed_rates($pdo, $farmId, $end);
+    $pricedKg = 0.0; $pricedCost = 0.0; $unpricedKg = 0.0;
+    // تفصيل الأكل على النوعين: السبلة هي الأساس والعلف المصنّع دعم،
+    // والمزارع عايز يعرف كل واحد كلف كام من غير ما يدوّر.
+    $feedByKind = ['feed' => ['kg' => 0.0, 'cost' => 0.0], 'sabla' => ['kg' => 0.0, 'cost' => 0.0]];
+    foreach ($eatenByKind as $fk => $kg) {
+        if ($kg <= 0) continue;
+        $rate = (float)($rates[$fk] ?? 0);
+        $feedByKind[$fk]['kg'] = round($kg, 1);
+        if ($rate > 0) { $pricedKg += $kg; $pricedCost += $kg * $rate; $feedByKind[$fk]['cost'] = round($kg * $rate, 2); }
+        else { $unpricedKg += $kg; }
+    }
+    $out['feedByKind'] = $feedByKind;
+    if ($pricedKg > 0) {
+        $out['feedKg'] = round($pricedKg, 1);
+        $out['feedCost'] = round($pricedCost, 2);
+    }
+    // كيلو اتاكل من نوع مفيش له سعر مسجل: بيتقال إنه من غير سعر بدل ما يتحسب صفر
+    $out['feedUnpricedKg'] = round($unpricedKg, 1);
+    $out['feedEatenKg'] = round($eatenByKind['feed'] + $eatenByKind['sabla'], 1);
 
     // السولار: الموتور المربوط بالحوض بتاع الدورة، والموتور الحر (على المزرعة) وقت ما الدورة لوحدها شغالة
     $d = $pdo->prepare('SELECT COALESCE(SUM(f.amount),0) FROM fuel_logs f JOIN machines m ON m.id = f.machine_id WHERE m.farm_id = ? AND f.entry_date BETWEEN ? AND ? AND (m.pond_id = ? OR (? = 1 AND m.pond_id IS NULL))');
@@ -174,7 +209,18 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     if ($feedStoreCost > 0) {
         $cost += $feedStoreCost;
         $byCat['علف من المخزن'] = ($byCat['علف من المخزن'] ?? 0) + $feedStoreCost;
-        $catNote['علف من المخزن'] = rtrim(rtrim(number_format($feedStoreKg, 1, '.', ''), '0'), '.') . ' كجم';
+        $note = rtrim(rtrim(number_format($feedStoreKg, 1, '.', ''), '0'), '.') . ' كجم';
+        // لو الدورة أكلت من النوعين، التفصيل بيتكتب جنب السطر نفسه في التقفيل
+        $bk = $extras['feedByKind'] ?? null;
+        if (is_array($bk)) {
+            $parts = [];
+            foreach (['sabla' => 'سبلة', 'feed' => 'علف'] as $fk => $lbl) {
+                $kgK = (float)($bk[$fk]['kg'] ?? 0);
+                if ($kgK > 0) $parts[] = $lbl . ' ' . rtrim(rtrim(number_format($kgK, 1, '.', ''), '0'), '.') . ' كجم';
+            }
+            if (count($parts) > 1) $note .= ' (' . implode(' · ', $parts) . ')';
+        }
+        $catNote['علف من المخزن'] = $note;
     }
     if ($dieselCost > 0) {
         $cost += $dieselCost;
@@ -240,6 +286,7 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         // تفصيل اللي اتضاف من برّه الحركات، عشان الرقم يبقى قابل للمراجعة
         'feedStoreKg' => round($feedStoreKg, 1),
         'feedStoreCost' => round($feedStoreCost, 2),
+        'feedStoreByKind' => $extras['feedByKind'] ?? null,
         'dieselCost' => round($dieselCost, 2),
         'rentCost' => round($rentCost, 2),
     ];
@@ -256,12 +303,14 @@ function ff_cycle_payload(array $cycle): array {
     // جنب تكلفة بتحسب نفس الكيلو. بنقول اللي الكيلو ده كلفه بنفس سعر المخزن اللي في بنود التكلفة.
     $closedNow = ($cycle['status'] ?? '') === 'closed';
     $until = $closedNow && !empty($cycle['end_date']) ? (string)$cycle['end_date'] : date('Y-m-d');
-    $feedRate = ff_feed_rate($pdo, (int)$cycle['farm_id'], $until);
+    $feedRates = ff_feed_rates($pdo, (int)$cycle['farm_id'], $until);
     // كل بيعة عليها عامل: نصيبه ونصيب صاحب المزرعة بيتحسبوا مع بعض عشان الشاشة تعرضهم
     foreach ($entries as &$e) {
         $e['author'] = !empty($e['user_id']) ? ($names[(int)$e['user_id']] ?? null) : null;
-        if ($e['kind'] === 'feed' && (float)$e['amount'] == 0 && (float)($e['kg'] ?? 0) > 0 && $feedRate > 0) {
-            $e['feedCost'] = round((float)$e['kg'] * $feedRate, 2);
+        if ($e['kind'] === 'feed' && (float)$e['amount'] == 0 && (float)($e['kg'] ?? 0) > 0) {
+            $fk = (($e['feed_kind'] ?? '') === 'sabla') ? 'sabla' : 'feed';
+            $rt = (float)($feedRates[$fk] ?? 0);
+            if ($rt > 0) $e['feedCost'] = round((float)$e['kg'] * $rt, 2);
         }
         $pct = (float)($e['worker_pct'] ?? 0);
         if ($e['kind'] === 'sale' && $pct > 0) {

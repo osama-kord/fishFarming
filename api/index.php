@@ -386,6 +386,11 @@ if ($r === 'entries' && $method === 'POST') {
             $pdo->prepare("UPDATE entries SET $col = ? WHERE id = ?")->execute([(int)$pdo->lastInsertId(), $newId]);
         }
     }
+    // حركة العلف اليومية بتقول العلف كان نوعه إيه، عشان المخزن يخصم من رصيد النوع الصح
+    if ($kind === 'feed' && isset($b['feed_kind'])) {
+        $pdo->prepare('UPDATE entries SET feed_kind = ? WHERE id = ?')
+            ->execute([($b['feed_kind'] === 'sabla' ? 'sabla' : 'feed'), $newId]);
+    }
     $st->execute([$cycleId, $farmId]);
     $payload = ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC));
     $payload['entry_id'] = $newId;
@@ -448,6 +453,10 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
                 array_key_exists('commission_to', $b) ? (trim((string)$b['commission_to']) !== '' ? trim((string)$b['commission_to']) : null) : ($entry['commission_to'] ?? null),
                 $id,
             ]);
+        if (isset($b['feed_kind'])) {
+            $pdo->prepare('UPDATE entries SET feed_kind = ? WHERE id = ?')
+                ->execute([($b['feed_kind'] === 'sabla' ? 'sabla' : 'feed'), $id]);
+        }
         // المبلغ اتعدّل: الحساب المفتوح بيتعدّل معاه، وإلا الدين يفضل بالمبلغ القديم
         $newAmount = round((float)($b['amount'] ?? $entry['amount']), 2);
         $newTransport = array_key_exists('transport', $b) ? (float)$b['transport'] : (float)($entry['transport'] ?? 0);
@@ -821,17 +830,23 @@ if ($r === 'feed' && !$id) {
     if ($method === 'POST') {
         $b = ff_body();
         $kind = (($b['kind'] ?? 'in') === 'out') ? 'out' : 'in';
+        // نوع العلف: علف مصنّع أو سبلة. السبلة بتتجاب بالعربية مش بالشوال،
+        // فالنقلة بتتسجل بعدد النقلات، والوزن والسعر اختياريين.
+        $fk = (($b['feed_kind'] ?? 'feed') === 'sabla') ? 'sabla' : 'feed';
+        $loads = round((float)($b['loads'] ?? 0), 2);
         $sacks = round((float)($b['sacks'] ?? 0), 2);
         $sackKg = (float)($b['sack_kg'] ?? 25);
-        if ($sacks <= 0) ff_fail('اكتب عدد الشوالات');
-        if ($sackKg <= 0) ff_fail('وزن الشوال لازم يكون أكبر من صفر');
+        $kg = round((float)($b['kg'] ?? 0), 2);
+        if ($sacks <= 0 && $kg <= 0 && $loads <= 0) ff_fail($fk === 'sabla' ? 'اكتب عدد النقلات' : 'اكتب عدد الشوالات');
+        if ($sacks > 0 && $sackKg <= 0) ff_fail('وزن الشوال لازم يكون أكبر من صفر');
+        if ($sacks > 0) $kg = round($sacks * $sackKg, 2);
         $name = trim((string)($b['feed'] ?? ''));
-        if ($name === '') $name = 'علف';
+        if ($name === '') $name = ($fk === 'sabla') ? 'سبلة' : 'علف';
         $price = round((float)($b['price'] ?? 0), 2);
         $who = trim((string)($b['who'] ?? ''));
         $sid = $who !== '' ? ff_supplier_id($pdo, $farmId, $who) : null;
-        $pdo->prepare('INSERT INTO feed_moves (farm_id, kind, feed_name, sacks, sack_kg, kg, price, who, supplier_id, move_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-            ->execute([$farmId, $kind, $name, $sacks, $sackKg, round($sacks * $sackKg, 2), $price,
+        $pdo->prepare('INSERT INTO feed_moves (farm_id, kind, feed_kind, loads, feed_name, sacks, sack_kg, kg, price, who, supplier_id, move_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $kind, $fk, $loads, $name, $sacks, $sackKg, $kg, $price,
                 $who !== '' ? $who : null, $sid,
                 (string)($b['date'] ?? date('Y-m-d')), $b['note'] ?? null, ff_uid(), ff_now()]);
         $moveId = (int)$pdo->lastInsertId();
@@ -841,7 +856,7 @@ if ($r === 'feed' && !$id) {
             if ($sid === null) $sid = ff_supplier_id($pdo, $farmId, $payerName);
             $pdo->prepare('INSERT INTO payables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at, supplier_id) VALUES (?,?,?,?,?,?,?,?,?)')
                 ->execute([$farmId, $payerName, $price, 0, null, null,
-                    'نقلة علف: ' . $name . ' · ' . $sacks . ' شوال', ff_now(), $sid]);
+                    ff_move_label($fk, $name, $sacks, $loads), ff_now(), $sid]);
             $pid = (int)$pdo->lastInsertId();
             $pdo->prepare('UPDATE feed_moves SET payable_id = ?, supplier_id = ? WHERE id = ?')->execute([$pid, $sid, $moveId]);
         }
@@ -915,12 +930,16 @@ if ($r === 'feed' && $id && $method === 'PUT') {
     if (!$mv) ff_fail('النقلة مش موجودة', 404);
     $b = ff_body();
     $kind = (($b['kind'] ?? $mv['kind']) === 'out') ? 'out' : 'in';
+    $fk = (($b['feed_kind'] ?? $mv['feed_kind'] ?? 'feed') === 'sabla') ? 'sabla' : 'feed';
+    $loads = round((float)($b['loads'] ?? $mv['loads'] ?? 0), 2);
     $sacks = round((float)($b['sacks'] ?? $mv['sacks']), 2);
     $sackKg = (float)($b['sack_kg'] ?? $mv['sack_kg']);
-    if ($sacks <= 0) ff_fail('اكتب عدد الشوالات');
-    if ($sackKg <= 0) ff_fail('وزن الشوال لازم يكون أكبر من صفر');
+    $kg = round((float)($b['kg'] ?? $mv['kg'] ?? 0), 2);
+    if ($sacks <= 0 && $kg <= 0 && $loads <= 0) ff_fail($fk === 'sabla' ? 'اكتب عدد النقلات' : 'اكتب عدد الشوالات');
+    if ($sacks > 0 && $sackKg <= 0) ff_fail('وزن الشوال لازم يكون أكبر من صفر');
+    if ($sacks > 0) $kg = round($sacks * $sackKg, 2);
     $name = trim((string)($b['feed'] ?? $mv['feed_name']));
-    if ($name === '') $name = 'علف';
+    if ($name === '') $name = ($fk === 'sabla') ? 'سبلة' : 'علف';
     $price = round((float)($b['price'] ?? $mv['price']), 2);
     $who = array_key_exists('who', $b) ? trim((string)$b['who']) : trim((string)$mv['who']);
     $sid = $who !== '' ? ff_supplier_id($pdo, $farmId, $who) : null;
@@ -936,12 +955,12 @@ if ($r === 'feed' && $id && $method === 'PUT') {
             ff_fail('النقلة دي عليها سداد متسجل، ما ينفعش تتعدل للمبلغ ده', 409);
         }
     }
-    $pdo->prepare('UPDATE feed_moves SET kind = ?, feed_name = ?, sacks = ?, sack_kg = ?, kg = ?, price = ?, who = ?, supplier_id = ?, move_date = ?, note = ? WHERE id = ? AND farm_id = ?')
-        ->execute([$kind, $name, $sacks, $sackKg, round($sacks * $sackKg, 2), $price,
+    $pdo->prepare('UPDATE feed_moves SET kind = ?, feed_kind = ?, loads = ?, feed_name = ?, sacks = ?, sack_kg = ?, kg = ?, price = ?, who = ?, supplier_id = ?, move_date = ?, note = ? WHERE id = ? AND farm_id = ?')
+        ->execute([$kind, $fk, $loads, $name, $sacks, $sackKg, $kg, $price,
             $who !== '' ? $who : null, $sid, $date, $note, $id, $farmId]);
     if ($pid && $wantCredit) {
         $pdo->prepare('UPDATE payables SET who = ?, amount = ?, note = ?, supplier_id = ? WHERE id = ? AND farm_id = ?')
-            ->execute([$who !== '' ? $who : 'مورد العلف', $price, 'نقلة علف: ' . $name . ' · ' . $sacks . ' شوال', $sid, $pid, $farmId]);
+            ->execute([$who !== '' ? $who : 'مورد العلف', $price, ff_move_label($fk, $name, $sacks, $loads), $sid, $pid, $farmId]);
     } elseif ($pid && !$wantCredit) {
         $pdo->prepare('DELETE FROM payables WHERE id = ? AND farm_id = ?')->execute([$pid, $farmId]);
         $pdo->prepare('UPDATE feed_moves SET payable_id = NULL WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
@@ -949,7 +968,7 @@ if ($r === 'feed' && $id && $method === 'PUT') {
         $payerName = $who !== '' ? $who : 'مورد العلف';
         if ($sid === null) $sid = ff_supplier_id($pdo, $farmId, $payerName);
         $pdo->prepare('INSERT INTO payables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at, supplier_id) VALUES (?,?,?,?,?,?,?,?,?)')
-            ->execute([$farmId, $payerName, $price, 0, null, null, 'نقلة علف: ' . $name . ' · ' . $sacks . ' شوال', ff_now(), $sid]);
+            ->execute([$farmId, $payerName, $price, 0, null, null, ff_move_label($fk, $name, $sacks, $loads), ff_now(), $sid]);
         $newPid = (int)$pdo->lastInsertId();
         $pdo->prepare('UPDATE feed_moves SET payable_id = ?, supplier_id = ? WHERE id = ? AND farm_id = ?')->execute([$newPid, $sid, $id, $farmId]);
     }

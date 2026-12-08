@@ -121,6 +121,22 @@ export default function Home({ onOpen, onTab }) {
         )}
       </div>
 
+      {/* ملخص المزرعة: مدخل بضغطة واحدة، والشريط السفلي بيفضل أربع تابات */}
+      <div className="mt-3 px-5">
+        <Card as="button" className="w-full p-3 text-start" onClick={() => go('summary')}>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-gold-soft text-gold-ink">
+              <Icon name="chart" size={17} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[1rem] font-extrabold text-ink">ملخص المزرعة</span>
+              <span className="block text-[0.7778rem] font-semibold text-ink-3">نقلات العلف · الطلعات · الأنواع · الفلوس</span>
+            </span>
+            <span className="shrink-0 text-[0.7778rem] font-bold text-green">افتح</span>
+          </div>
+        </Card>
+      </div>
+
       <SectionHead
         title="الدورات الشغالة"
         note={runningCycles.length

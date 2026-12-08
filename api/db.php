@@ -526,6 +526,11 @@ function ff_migrate(PDO $pdo, string $driver): void {
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // نوع الاستحقاق (أرض/رخصة/تأمين/قسط/زريعة) بيتحفظ عشان يبان في القايمة من غير ما يبقى كله "استحقاق"
     try { $pdo->exec("ALTER TABLE obligations ADD COLUMN kind VARCHAR(24) NOT NULL DEFAULT 'other'"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // نوع العلف: علف مصنّع أو سبلة (فضلات فراخ). النقلة بتتحسب بالعربية مش بالشوال.
+    try { $pdo->exec("ALTER TABLE feed_moves ADD COLUMN feed_kind VARCHAR(16) NOT NULL DEFAULT 'feed'"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    try { $pdo->exec('ALTER TABLE feed_moves ADD COLUMN loads REAL NOT NULL DEFAULT 0'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // الحركة اليومية كمان بتقول العلف كان نوعه إيه، عشان المخزن يعرف يخصم من أنهي رصيد
+    try { $pdo->exec("ALTER TABLE entries ADD COLUMN feed_kind VARCHAR(16) NOT NULL DEFAULT 'feed'"); } catch (Throwable $e) { /* موجود بالفعل */ }
     // متوسط وزن الإصبعية وقت التسكين، عشان معامل التحويل يحسب النمو مش البيع بس
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN stocked_avg_g REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // كل تسكينة قديمة بقت لوط: التسكينات اللي اتسجلت قبل اللوطات بتتحول مرة واحدة،

@@ -824,6 +824,9 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'stockingLots' => ff_stocking_lots($pdo, $farmId),
         'grades' => ff_grades($pdo, $farmId),
         'harvests' => ff_harvests($pdo, $farmId),
+        // مخزن العلف بنفس الدالة اللي شاشة المخزن بتقرا بيها، عشان ملخص المزرعة
+        // ما يجمعش رقم تاني من طريقة تانية
+        'feed' => ff_feed($pdo, $farmId),
         'suppliers' => (function () use ($pdo, $farmId) { ff_suppliers_sync($pdo, $farmId); return ff_suppliers($pdo, $farmId); })(),
         'payments' => ff_payments($pdo, $farmId),
         'handovers' => ff_handovers($pdo, $farmId),
@@ -850,6 +853,18 @@ function ff_csv(string $filename, array $header, array $rows): void {
 
 // مخزن العلف: الشوالات اللي دخلت، واللي خرج لبره، واللي الأحواض أكلته من حركات العلف نفسها.
 // الفاضل = دخل − خرج − اتاكل، وبنفس وزن الشوال اللي هو بيستعمله.
+// نص الدين المربوط بالنقلة: بيقول نوع العلف والعدد بالوحدة اللي اتسجلت بيها.
+// السبلة بتتسجل بعدد النقلات، والعلف بعدد الشوالات.
+function ff_move_label(string $fk, string $name, float $sacks, float $loads): string {
+    $n = function (float $v): string {
+        if (abs($v - round($v)) < 0.001) return (string)(int)round($v);
+        return rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+    };
+    $what = $fk === 'sabla' ? 'نقلة سبلة' : 'نقلة علف';
+    $qty = $sacks > 0 ? $n($sacks) . ' شوال' : ($loads > 0 ? $n($loads) . ' نقلة' : '');
+    return trim($what . ': ' . $name . ($qty !== '' ? ' · ' . $qty : ''));
+}
+
 function ff_feed(PDO $pdo, int $farmId): array {
     $names = ff_user_names($pdo);
     $st = $pdo->prepare('SELECT * FROM feed_moves WHERE farm_id = ? ORDER BY move_date DESC, id DESC LIMIT 200');
@@ -859,6 +874,8 @@ function ff_feed(PDO $pdo, int $farmId): array {
         $moves[] = [
             'id' => (int)$r['id'],
             'kind' => $r['kind'],
+            'feedKind' => ($r['feed_kind'] === 'sabla') ? 'sabla' : 'feed',
+            'loads' => (float)$r['loads'],
             'feed' => $r['feed_name'],
             'sacks' => (float)$r['sacks'],
             'sackKg' => (float)$r['sack_kg'],
@@ -878,21 +895,26 @@ function ff_feed(PDO $pdo, int $farmId): array {
     foreach ($moves as $m) {
         if ($m['kind'] === 'in' && ($since === null || strcmp((string)$m['date'], (string)$since) < 0)) $since = $m['date'];
     }
-    $st = $pdo->prepare("SELECT e.category AS feed, SUM(e.kg) AS kg, COUNT(*) AS n
+    // النوع (علف مصنّع / سبلة) جاي من الحركة نفسها، والحركة اليومية بتقول النوع كمان
+    // عشان الأكل يتحسب على رصيد النوع الصح.
+    $st = $pdo->prepare("SELECT e.category AS feed, COALESCE(NULLIF(e.feed_kind, ''), 'feed') AS fk, SUM(e.kg) AS kg, COUNT(*) AS n
         FROM entries e JOIN cycles c ON c.id = e.cycle_id
         WHERE c.farm_id = ? AND e.kind = 'feed' AND e.kg IS NOT NULL AND e.kg > 0
           AND (? IS NULL OR e.entry_date >= ?)
-        GROUP BY e.category");
+        GROUP BY e.category, COALESCE(NULLIF(e.feed_kind, ''), 'feed')");
     $st->execute([$farmId, $since, $since]);
     $eaten = [];
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $k = trim((string)$r['feed']);
         if ($k === '') $k = 'علف';
-        $eaten[$k] = ['kg' => (float)$r['kg'], 'n' => (int)$r['n']];
+        $fk = ($r['fk'] === 'sabla') ? 'sabla' : 'feed';
+        if (!isset($eaten[$k])) $eaten[$k] = ['kg' => 0.0, 'n' => 0, 'kind' => $fk];
+        $eaten[$k]['kg'] += (float)$r['kg'];
+        $eaten[$k]['n'] += (int)$r['n'];
     }
     $types = [];
     $touch = function (string $name) use (&$types) {
-        if (!isset($types[$name])) $types[$name] = ['name' => $name, 'sacksIn' => 0.0, 'kgIn' => 0.0, 'cost' => 0.0, 'sacksOut' => 0.0, 'kgOut' => 0.0, 'eatenKg' => 0.0, 'eatenN' => 0];
+        if (!isset($types[$name])) $types[$name] = ['name' => $name, 'kind' => null, 'loads' => 0.0, 'sacksIn' => 0.0, 'kgIn' => 0.0, 'cost' => 0.0, 'sacksOut' => 0.0, 'kgOut' => 0.0, 'eatenKg' => 0.0, 'eatenN' => 0];
         return $name;
     };
     $sackRef = 25.0;
@@ -903,6 +925,8 @@ function ff_feed(PDO $pdo, int $farmId): array {
             $types[$k]['sacksIn'] += $m['sacks'];
             $types[$k]['kgIn'] += $m['kg'];
             $types[$k]['cost'] += $m['price'];
+            $types[$k]['loads'] += $m['loads'];
+            if ($types[$k]['kind'] === null) $types[$k]['kind'] = $m['feedKind'];
             if ($lastInDate === null || strcmp((string)$m['date'], (string)$lastInDate) >= 0) { $lastInDate = $m['date']; $sackRef = $m['sackKg'] > 0 ? $m['sackKg'] : 25.0; }
         } else {
             $types[$k]['sacksOut'] += $m['sacks'];
@@ -913,6 +937,8 @@ function ff_feed(PDO $pdo, int $farmId): array {
         $k = $touch($name);
         $types[$k]['eatenKg'] = $e['kg'];
         $types[$k]['eatenN'] = $e['n'];
+        // نوع مالوش نقلة مسجلة: بناخد النوع من الحركة اليومية بدل ما نفترض علف
+        if ($types[$k]['kind'] === null) $types[$k]['kind'] = $e['kind'];
     }
     // الأكل اللي اتسجل من غير ما يتحدد نوعه (الحركة اليومية بتتكتب «علف» والشوالات
     // بتتكتب «علف 25%»). مايتحطش على نوع مالوش دخل، ومايظهرش كنوع لوحده في القايمة.
@@ -953,6 +979,24 @@ function ff_feed(PDO $pdo, int $farmId): array {
         $r['avgSackPrice'] = $r['sacksIn'] > 0 ? round($r['cost'] / $r['sacksIn'], 2) : null;
     }
     unset($r);
+    // رصيد كل نوع لوحده: علف مصنّع وسبلة ليهم مخزنين وأسعار مختلفة،
+    // فجمعهم في رقم واحد بيخلي الرصيد يكذب على المزارع.
+    $kinds = [];
+    foreach (['feed', 'sabla'] as $kk) {
+        $kinds[$kk] = ['kind' => $kk, 'loads' => 0.0, 'sacksIn' => 0.0, 'kgIn' => 0.0, 'cost' => 0.0,
+            'sacksOut' => 0.0, 'kgOut' => 0.0, 'eatenKg' => 0.0, 'eatenN' => 0, 'names' => []];
+    }
+    foreach ($rows as $r) {
+        $kk = ($r['kind'] === 'sabla') ? 'sabla' : 'feed';
+        foreach (['loads','sacksIn','kgIn','cost','sacksOut','kgOut','eatenKg','eatenN'] as $f) $kinds[$kk][$f] += $r[$f];
+        $kinds[$kk]['names'][] = $r['name'];
+    }
+    foreach ($kinds as $kk => $v) {
+        $kinds[$kk]['known'] = $v['kgIn'] > 0;
+        $kinds[$kk]['leftKg'] = $v['kgIn'] > 0 ? round($v['kgIn'] - $v['kgOut'] - $v['eatenKg'], 2) : null;
+        $kinds[$kk]['avgKgPrice'] = $v['kgIn'] > 0 ? round($v['cost'] / $v['kgIn'], 2) : null;
+        $kinds[$kk]['eatenKg'] = round($v['eatenKg'], 2);
+    }
     $tot['eatenUnnamedKg'] = round($eatenUnnamed, 2);
     $known = $tot['sacksIn'] > 0;
     $leftKg = $known ? round($tot['kgIn'] - $tot['kgOut'] - $tot['eatenKg'], 2) : null;
@@ -998,7 +1042,7 @@ function ff_feed(PDO $pdo, int $farmId): array {
         'sackKg' => $sackRef,
         'need' => ($daily !== null && $leftKg !== null && $leftKg <= $pointKg),
     ];
-    return ['moves' => $moves, 'types' => $rows, 'totals' => $tot];
+    return ['moves' => $moves, 'types' => $rows, 'totals' => $tot, 'kinds' => array_values($kinds)];
 }
 
 // ---- الطلعة: الدرجات، واليوم، والعربيات، وسطور الأنواع والدرجات ---------------------

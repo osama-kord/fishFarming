@@ -28,6 +28,7 @@ import Lists from './screens/Lists'
 import Water from './screens/Water'
 import Prices from './screens/Prices'
 import Drying from './screens/Drying'
+import Summary from './screens/Summary'
 import Login from './screens/Login'
 import { MOCK, onUnauthorized } from './lib/api'
 import { showToast, ToastHost } from './components/ui'
@@ -54,6 +55,7 @@ const SCREENS = {
   machines: Machines, workers: Workers, incidents: Incidents, money: Money,
   dues: Obligations, farmexp: FarmExpenses, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, settings: Settings, feed: Feed, papers: Papers,
   harvest: Harvest, cash: Cash, people: People, suppliers: Suppliers, water: Water, prices: Prices, dryings: Drying,
+  summary: Summary,
 }
 
 export default function App() {

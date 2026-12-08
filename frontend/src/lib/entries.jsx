@@ -23,7 +23,8 @@ const SPECS = {
     title: 'سجّل علف النهاردة',
     description: 'كمية العلف بس. فلوس العلف بتتسجل مرة واحدة في النقلة، عشان ما تتعدّش مرتين.',
     fields: () => [
-      listField('feed_type', 'feed_type', 'نوع العلف'),
+      { name: 'feed_kind', label: 'نوع العلف', type: 'select', options: [{ value: 'feed', label: 'علف مصنّع' }, { value: 'sabla', label: 'سبلة' }], defaultValue: 'feed', hint: 'السبلة ليها رصيد لوحدها في المخزن' },
+      listField('feed_type', 'feed_type', 'اسم العلف'),
       { name: 'qty', label: 'الكمية', type: 'number', required: true, hint: 'عدد الشكاير لو الوحدة شكارة، أو كجم' },
       { name: 'unit', label: 'الوحدة', type: 'select', options: ['كجم', 'شكارة'], defaultValue: 'كجم' },
       { name: 'sack_kg', label: 'وزن الشكارة (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25', hint: 'بيتستخدم لما الوحدة شكارة' },
@@ -40,8 +41,9 @@ const SPECS = {
     build: (v) => {
       const w = v.unit === 'شكارة' ? (v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)) : null
       const kg = v.unit === 'شكارة' ? Math.round(Number(v.qty) * (w || 0) * 100) / 100 : Number(v.qty)
+      const fk = v.feed_kind === 'sabla' ? 'sabla' : 'feed'
       return {
-        kind: 'feed', category: v.feed_type,
+        kind: 'feed', feed_kind: fk, category: v.feed_type,
         title: `${v.feed_type} ${v.unit === 'شكارة' ? v.qty + ' شكارة' : kg + ' كجم'}`,
         amount: 0, kg, qty: Number(v.qty), unit: v.unit, sack_kg: w,
         entry_date: v.entry_date,
