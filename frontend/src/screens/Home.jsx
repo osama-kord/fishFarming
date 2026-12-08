@@ -123,7 +123,9 @@ export default function Home({ onOpen, onTab }) {
 
       <SectionHead
         title="الدورات الشغالة"
-        note={<><Counted n={runningCycles.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan || 0} forms={NOUN.feddan} /></>}
+        note={runningCycles.length
+          ? <><Counted n={runningCycles.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan || 0} forms={NOUN.feddan} /></>
+          : <><Counted n={(d.ponds || []).length} forms={NOUN.pond} /> · مفيش دورة شغالة</>}
         action={runningCycles.length ? 'كل الأحواض' : undefined}
         onAction={() => go('ponds')}
       />

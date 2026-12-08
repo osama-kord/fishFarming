@@ -1212,6 +1212,10 @@ function ff_harvests(PDO $pdo, int $farmId): array {
     $tr = $pdo->prepare("SELECT * FROM harvest_trucks WHERE harvest_id IN ($ph) ORDER BY id ASC");
     $tr->execute($ids);
     $trucks = $tr->fetchAll(PDO::FETCH_ASSOC);
+    // الباقي على كل عربية: الحساب اللي العربية عملته بيتقبض منه على دفعات،
+    // والكارت لازم يقول الفاضل مش الإجمالي — نفس رقم شاشة الفلوس بالحرف.
+    $dueLeft = [];
+    foreach (ff_dues($pdo, $farmId, 'receivables') as $dr) $dueLeft[(int)$dr['id']] = (float)$dr['amount'];
     $linesByTruck = [];
     if ($trucks) {
         $tids = array_map('intval', array_column($trucks, 'id'));
@@ -1298,6 +1302,9 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                 'paid' => (int)($t['paid'] ?? 0) === 1,
                 'paidOn' => $t['paid_on'] !== null ? (string)$t['paid_on'] : null,
                 'paidAmount' => $t['paid_amount'] !== null ? round((float)$t['paid_amount'], 2) : 0.0,
+                'receivableId' => !empty($t['receivable_id']) ? (int)$t['receivable_id'] : null,
+                'left' => !empty($t['receivable_id']) && isset($dueLeft[(int)$t['receivable_id']])
+                    ? round($dueLeft[(int)$t['receivable_id']], 2) : null,
                 'receivableId' => $t['receivable_id'] !== null ? (int)$t['receivable_id'] : null,
                 'note' => (string)($t['note'] ?? ''),
                 'broker' => (string)($t['broker'] ?? ''),

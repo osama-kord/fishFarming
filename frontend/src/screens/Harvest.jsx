@@ -388,7 +388,7 @@ export default function Harvest() {
                             {Number(t.amount) > 0 ? <><Num>{money(t.amount)}</Num> جنيه</> : 'من غير سعر لسه'}
                             {Number(t.amount) > 0 ? (t.paid
                               ? <span className="ms-2 rounded-md bg-green-soft px-1.5 py-0.5 text-[0.7778rem] font-bold text-green">مدفوعة</span>
-                              : <span className="ms-2 rounded-md bg-clay/10 px-1.5 py-0.5 text-[0.7778rem] font-bold text-clay">عليها حساب</span>) : null}
+                              : <span className="ms-2 rounded-md bg-clay/10 px-1.5 py-0.5 text-[0.7778rem] font-bold text-clay">عليها حساب{t.left !== null && t.left !== undefined && Number(t.left) < Number(t.amount) ? <> · فاضل <Num>{money(t.left)}</Num></> : null}</span>) : null}
                           </p>
                           {!t.empty && (t.broker || Number(t.commission) > 0) ? (
                             <p className="mt-0.5 text-[0.7778rem] font-bold leading-5 text-ink-3">
