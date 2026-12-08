@@ -1754,7 +1754,7 @@ if ($r === 'reports') {
                 ['المبيعات', $t['revenue']], ['التكلفة', $t['cost']], ['الربح', $t['profit']],
                 ['الكيلو اللي اتباع', $t['kgSold']], ['تكلفة الكيلو', $t['costPerKg']],
                 ['متوسط سعر البيع', $t['avgPrice']], ['معامل التحويل', $t['fcr']],
-                ['نافق', $t['diedCount']], ['قيمة النافق', $t['disasterCost']],
+                ['نافق (عدد)', $t['diedCount']], ['قيمة الخساير', $t['disasterCost']],
             ];
             $doc = ['file' => 'cycle-' . $cy['id'] . '.csv', 'title' => 'تقرير الدورة',
                 'columns' => ['البيان', 'القيمة'], 'rows' => $rows, 'totals' => []]; 

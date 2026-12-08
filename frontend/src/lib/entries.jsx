@@ -5,7 +5,7 @@ import { addEntry, updateEntry, addFishType, addLot, uploadPhoto, addIncident } 
 import { makeThumb } from './photo'
 import { today, arDate } from './format'
 
-const EXPENSE_CATS = ['سولار', 'كهربا', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
+const EXPENSE_CATS = ['سولار', 'كهرباء', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى']
 const LOSS_CAUSES = ['نفوق', 'سرقة', 'مرض', 'كهرباء', 'أخرى']
 
 // أوزان البوكسات: اللي بيتكتب في الخانة هو وزن كل بوكسة مليانة، بينهم مسافة أو فاصلة.
