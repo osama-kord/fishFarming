@@ -32,10 +32,10 @@ export function SectionHead({ title, note, action, onAction }) {
 /* زرار اختيار جوّه مجموعة: المختار بيتلوّن بلون العلامة ونصّه أبيض/غامق حسب الوضع،
    وغير المختار ليه حد ظاهر عشان المجموعة تبان ٣ اختيارات مش ٢. */
 export function Choice({ selected, onClick, children, size = 'md', className = '', style }) {
-  const sizes = { md: 'h-11 text-[0.7778rem]', lg: 'h-12 text-[0.8333rem]' }
+  const sizes = { md: 'min-h-11 text-[0.7778rem]', lg: 'min-h-12 text-[0.8333rem]' }
   return (
     <button type="button" onClick={onClick} aria-pressed={selected ? 'true' : 'false'} style={style}
-      className={`flex ${sizes[size]} min-w-[72px] flex-1 items-center justify-center whitespace-nowrap rounded-lg border px-1 font-extrabold transition-colors ${selected ? 'border-pick bg-pick text-pick-ink' : 'border-ink-3/40 bg-surface text-ink-2'} ${className}`}>
+      className={`flex ${sizes[size]} min-w-0 flex-1 items-center justify-center whitespace-normal break-words rounded-lg border px-1 py-1 text-center font-extrabold leading-tight transition-colors ${selected ? 'border-pick bg-pick text-pick-ink' : 'border-ink-3/40 bg-surface text-ink-2'} ${className}`}>
       {children}
     </button>
   )
