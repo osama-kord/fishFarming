@@ -493,6 +493,17 @@ if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
     ff_json(['ok' => true]);
 }
 
+// استحقاق اتسجل بالغلط أو خلص خلاص: يتشال من القايمة، ما يفضلش يزن على اللي عليه
+if ($r === 'obligations' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id FROM obligations WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetchColumn()) ff_fail('المستحق مش موجود', 404);
+    $pdo->prepare('DELETE FROM obligations WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(['ok' => true]);
+}
+
 
 // ---- قطع الكهربا ---------------------------------------------------------------
 if ($r === 'power' && !$id) {

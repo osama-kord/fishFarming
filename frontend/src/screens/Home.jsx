@@ -116,6 +116,8 @@ export default function Home({ onOpen, onTab }) {
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const { closed, running, obligations, costBreakdown, farm } = d
+  // اللي اتدفع خلاص ما يفضلش في "مستحق قريب"
+  const dues = (obligations || []).filter((o) => !o.paid)
   const top = costBreakdown.slice(0, 3)
   const rest = costBreakdown.slice(3).reduce((s, c) => s + c.amount, 0)
   const parts = [...top.map((c) => ({ key: c.key, value: c.amount, color: c.color })), { key: 'rest', value: rest, color: 'var(--color-line)' }]
@@ -298,11 +300,11 @@ export default function Home({ onOpen, onTab }) {
         ))}
       </div>
 
-      <SectionHead title="مستحق قريب" note={<Counted n={obligations.length} forms={NOUN.due} />} />
+      <SectionHead title="مستحق قريب" note={<Counted n={dues.length} forms={NOUN.due} />} />
       <div className="grid gap-2 px-5">
-        {obligations.length === 0 ? (
+        {dues.length === 0 ? (
           <EmptyState icon="cal" title="مفيش استحقاقات مسجّلة" line="الإيجار والرخصة والأقساط بتتسجّل من شاشة اللي عليك." />
-        ) : obligations.slice(0, 2).map((o) => {
+        ) : dues.slice(0, 2).map((o) => {
           const days = daysUntil(o.due)
           return (
             <Card key={o.id} className="flex items-center gap-3 p-3.5">
