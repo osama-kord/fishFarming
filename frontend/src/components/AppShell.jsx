@@ -12,33 +12,69 @@ import FarmPhoto from './FarmPhoto'
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
-  { key: 'log', label: 'السجل', icon: 'log' },
-  { key: 'close', label: 'التقفيل', icon: 'chart' },
   { key: 'ponds', label: 'الأحواض', icon: 'pond' },
+  { key: 'log', label: 'السجل', icon: 'log' },
+  { key: 'money', label: 'الفلوس', icon: 'receipt' },
 ]
 
-const MORE = [
-  { key: 'settings', label: 'الإعدادات', icon: 'gear' },
-  { key: 'water', label: 'مناوبة المية', icon: 'drop' },
-  { key: 'workers', label: 'العمال والغفير', icon: 'user' },
-  { key: 'machines', label: 'الموتيرات والسولار', icon: 'motor' },
-  { key: 'feed', label: 'مخزن العلف', icon: 'sack' },
-  { key: 'incidents', label: 'الكوارث والخساير', icon: 'alert' },
-  { key: 'money', label: 'الفلوس — ليه وعليه', icon: 'receipt' },
-  { key: 'cash', label: 'الفلوس في الإيد', icon: 'wallet' },
-  { key: 'suppliers', label: 'الموردين', icon: 'handshake' },
-  { key: 'lists', label: 'القوايم', icon: 'receipt' },
-  { key: 'dues', label: 'اللي عليك', icon: 'cal' },
-  { key: 'farmexp', label: 'مصروفات المزرعة', icon: 'receipt' },
-  { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
-  { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
-  { key: 'harvest', label: 'الطلعة', icon: 'truck' },
-  { key: 'prices', label: 'الحلقة والسعر', icon: 'scale' },
-  { key: 'dryings', label: 'التجفيف والجير', icon: 'sun' },
-  { key: 'papers', label: 'أوراق البيع', icon: 'paper' },
-  { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
-  { key: 'users', label: 'المستخدمين والحسابات', icon: 'user' },
+// الأقسام متجمّعة بالترتيب اللي بيتشغّل بيه اليوم: مزرعة، تحضير، علف، شغل يومي، فلوس، بيع، تقفيل، إعدادات
+const GROUPS = [
+  {
+    title: 'المزرعة',
+    items: [
+      { key: 'ponds', label: 'الأحواض', icon: 'pond' },
+      { key: 'machines', label: 'الموتيرات والسولار', icon: 'motor' },
+      { key: 'workers', label: 'العمال والغفير', icon: 'user' },
+      { key: 'users', label: 'المستخدمين والحسابات', icon: 'user' },
+      { key: 'lists', label: 'القوايم', icon: 'receipt' },
+    ],
+  },
+  { title: 'تحضير الحوض', items: [{ key: 'dryings', label: 'التجفيف والجير', icon: 'sun' }] },
+  {
+    title: 'الزريعة والعلف',
+    items: [
+      { key: 'feed', label: 'مخزن العلف', icon: 'sack' },
+      { key: 'suppliers', label: 'الموردين', icon: 'handshake' },
+    ],
+  },
+  {
+    title: 'الشغل اليومي',
+    items: [
+      { key: 'log', label: 'السجل', icon: 'log' },
+      { key: 'water', label: 'مناوبة المية', icon: 'drop' },
+      { key: 'incidents', label: 'الكوارث والخساير', icon: 'alert' },
+    ],
+  },
+  {
+    title: 'الفلوس',
+    items: [
+      { key: 'farmexp', label: 'مصروفات المزرعة', icon: 'receipt' },
+      { key: 'dues', label: 'اللي عليك', icon: 'cal' },
+      { key: 'cash', label: 'الفلوس في الإيد', icon: 'wallet' },
+      { key: 'money', label: 'الفلوس ليه وعليه', icon: 'receipt' },
+      { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
+      { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
+    ],
+  },
+  {
+    title: 'الطلعة والبيع',
+    items: [
+      { key: 'harvest', label: 'الطلعة', icon: 'truck' },
+      { key: 'prices', label: 'الحلقة والسعر', icon: 'scale' },
+      { key: 'papers', label: 'أوراق البيع', icon: 'paper' },
+    ],
+  },
+  {
+    title: 'التقفيل',
+    items: [
+      { key: 'close', label: 'التقفيل', icon: 'chart' },
+      { key: 'reports', label: 'التقارير والتصدير', icon: 'share' },
+    ],
+  },
+  { title: 'الإعدادات', items: [{ key: 'settings', label: 'الإعدادات', icon: 'gear' }] },
 ]
+
+const MORE = GROUPS.flatMap((g) => g.items)
 
 // عدّاد بالعامية: صفر "مفيش"، اتنين جمع مثنى، والباقي رقم + الاسم
 function countLine(n, forms) {
@@ -112,9 +148,12 @@ export default function AppShell({ tab, onTab, children }) {
   const needs = buildNeeds(d, feedRo)
   const notes = moreNotes(d)
   // مفيش شريك يعني مفيش شاشة حساب شريك أصلاً
-  const items = (d && d.partnerSetting && d.partnerSetting.hasPartner === false)
-    ? MORE.filter((m) => m.key !== 'partner')
-    : MORE
+  const noPartner = !!(d && d.partnerSetting && d.partnerSetting.hasPartner === false)
+  const items = noPartner ? MORE.filter((m) => m.key !== 'partner') : MORE
+  // الجروب اللي مفيش فيه حاجة بيختفي هو وعنوانه
+  const groups = GROUPS
+    .map((g) => ({ ...g, items: noPartner ? g.items.filter((m) => m.key !== 'partner') : g.items }))
+    .filter((g) => g.items.length > 0)
   const farm = d?.farm || { name: 'مزرعتي', place: '', owner: '', phone: '', feddan: 0, ponds: 0 }
   const go = (k) => { setMenu(false); onTab(k) }
   // مزرعة واحدة يعني ما فيش داعي لقايمة تبديل، والزرار يفضل زي ما هو
@@ -259,22 +298,27 @@ export default function AppShell({ tab, onTab, children }) {
             </div>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-y-auto px-4 pb-3"
               style={{ WebkitOverflowScrolling: 'touch' }}>
-              <div className="grid gap-1">
-              {[...TABS, ...items].map((m) => {
-                const on = tab === m.key
-                return (
-                  <button key={m.key} type="button" onClick={() => go(m.key)}
-                    className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-start ${on ? 'bg-green-soft' : ''}`}>
-                    <span className={`grid h-8 w-8 place-items-center rounded-lg ${on ? 'bg-pick text-pick-ink' : 'bg-paper-2 text-deep-ink'}`}>
-                      <Icon name={m.icon} size={16} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-[0.8333rem] ${on ? 'font-extrabold text-green' : 'font-bold'}`}>{m.label}</span>
-                      {notes[m.key] ? <span className="block text-[0.7778rem] font-semibold text-ink-3">{notes[m.key]}</span> : null}
-                    </span>
-                  </button>
-                )
-              })}
+              <div className="grid gap-0.5">
+              {groups.map((g) => (
+                <div key={g.title}>
+                  <p className="px-3 pb-1 pt-3 text-[0.7778rem] font-extrabold text-ink-3">{g.title}</p>
+                  {g.items.map((m) => {
+                    const on = tab === m.key
+                    return (
+                      <button key={m.key} type="button" onClick={() => go(m.key)}
+                        className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start ${on ? 'bg-green-soft' : ''}`}>
+                        <span className={`grid h-8 w-8 place-items-center rounded-lg ${on ? 'bg-pick text-pick-ink' : 'bg-paper-2 text-deep-ink'}`}>
+                          <Icon name={m.icon} size={16} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className={`block truncate text-[0.8333rem] ${on ? 'font-extrabold text-green' : 'font-bold'}`}>{m.label}</span>
+                          {notes[m.key] ? <span className="block text-[0.7778rem] font-semibold text-ink-3">{notes[m.key]}</span> : null}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ))}
               </div>
             </div>
             <div className="flex-none border-t border-line-2 p-4">
