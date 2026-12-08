@@ -15,9 +15,9 @@ export function Card({ children, className = '', as: Tag = 'div', ...rest }) {
 
 export function SectionHead({ title, note, action, onAction }) {
   return (
-    <div className="mt-4 mb-2 flex items-baseline justify-between px-5">
-      <h2 className="text-[1.1111rem] font-extrabold tracking-tight">{title}</h2>
-      <div className="flex items-center gap-2">
+    <div className="mt-4 mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-5">
+      <h2 className="min-w-0 text-[1.1111rem] font-extrabold tracking-tight">{title}</h2>
+      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 whitespace-nowrap">
         {note ? <span className="text-[0.8333rem] font-bold text-ink-2">{note}</span> : null}
         {action ? (
           <button type="button" onClick={onAction} className="text-[0.7778rem] font-bold text-green">

@@ -2,10 +2,13 @@ import { askConfirm, openSheet, showToast } from './ui'
 import { useState } from 'react'
 import Icon from './Icon'
 import { SheetHost, ToastHost } from './ui'
-import { Counted, NOUN, count, countedText, money, one, daysUntil } from '../lib/format'
+import { Counted, NOUN, count, countedText, money, one, daysUntil, Num } from '../lib/format'
 import { nextTurn, turnDay, turnWindow } from '../lib/water'
 import { useData } from '../lib/useData'
-import { logout, switchFarm, createFarm, updateFarm, deleteFarm, farmPurgePreview } from '../lib/api'
+import { logout, switchFarm, createFarm, updateFarm, deleteFarm, farmPurgePreview, bootstrap } from '../lib/api'
+import { buildNeeds, useFeedRunout } from '../lib/needs'
+import { NeedsSheet } from './NeedsList'
+import FarmPhoto from './FarmPhoto'
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -102,7 +105,11 @@ export default function AppShell({ tab, onTab, children }) {
   const [menu, setMenu] = useState(new URLSearchParams(location.search).get('menu') === '1')
   const [farmSheet, setFarmSheet] = useState(false)
   const [busyFarm, setBusyFarm] = useState(false)
-  const { d } = useData()
+  const { d, setD } = useData()
+  const [needsOpen, setNeedsOpen] = useState(false)
+  const feedRo = useFeedRunout()
+  // نفس القايمة اللي في الرئيسية: الجرس بيفتحها، والعداد بتاعه هو عددها
+  const needs = buildNeeds(d, feedRo)
   const notes = moreNotes(d)
   // مفيش شريك يعني مفيش شاشة حساب شريك أصلاً
   const items = (d && d.partnerSetting && d.partnerSetting.hasPartner === false)
@@ -208,10 +215,14 @@ export default function AppShell({ tab, onTab, children }) {
           className="grid h-[44px] w-[44px] flex-none place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="gear" size={18} />
         </button>
-        <button type="button" aria-label="التنبيهات"
+        <button type="button" aria-label="التنبيهات" onClick={() => setNeedsOpen(true)}
           className="relative grid h-[44px] w-[44px] flex-none place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="bell" size={18} />
-          <i className="absolute end-2 top-2 h-1.5 w-1.5 rounded-full bg-clay" />
+          {needs.count ? (
+            <span className="absolute -end-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay px-1 text-[0.66rem] font-extrabold text-white">
+              <Num>{needs.count}</Num>
+            </span>
+          ) : null}
         </button>
       </header>
 
@@ -284,6 +295,8 @@ export default function AppShell({ tab, onTab, children }) {
         </div>
       ) : null}
 
+      <NeedsSheet open={needsOpen} needs={needs} onClose={() => setNeedsOpen(false)} onGo={go} />
+
       {farmSheet ? (
         <div className="fixed inset-0 z-[70] flex items-end bg-black/45" onClick={() => setFarmSheet(false)}>
           <div onClick={(e) => e.stopPropagation()}
@@ -299,6 +312,10 @@ export default function AppShell({ tab, onTab, children }) {
             <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
               كل مزرعة بحساباتها لوحدها. اللي بتسجله بيتحسب على المزرعة الشغالة بس.
             </p>
+            <div className="mt-3">
+              <p className="mb-1.5 text-[0.8333rem] font-extrabold">صورة المزرعة</p>
+              <FarmPhoto photo={d && d.farm ? d.farm.photo : null} onChanged={async () => { try { setD(await bootstrap({ force: true })) } catch { } }} />
+            </div>
             <div className="mt-3 grid gap-1.5">
               {farms.map((f) => {
                 const on = Number(f.id) === Number(farm.id)

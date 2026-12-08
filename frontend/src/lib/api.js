@@ -175,6 +175,10 @@ function adapt(raw) {
       end_date: c.cycle.end_date || null,
       totals: c.totals,
       pondName: (pondOf(c) || {}).name || '',
+      // كارت الدورة في الرئيسية محتاج اليوم اللي فيه الدورة ومتوسط الوزن ونوع السمك
+      day: dayCount(c.cycle.start_date),
+      avgWeightG: Number(c.cycle.last_sample_weight_g) || 0,
+      species: (pondOf(c) || {}).species || '',
       kgSold: c.totals.kgSold,
       cost: c.totals.cost,
       costPerKg: c.totals.costPerKg,
