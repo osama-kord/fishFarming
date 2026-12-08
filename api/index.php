@@ -438,7 +438,10 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
                 $b['title'] ?? $entry['title'], $b['category'] ?? $entry['category'],
                 round((float)($b['amount'] ?? $entry['amount']), 2),
                 $b['kg'] ?? $entry['kg'], $b['unit_price'] ?? $entry['unit_price'],
-                $b['fish_count'] ?? $entry['fish_count'], !empty($b['credit']) ? 1 : 0,
+                $b['fish_count'] ?? $entry['fish_count'],
+                // الآجل بيتغير بس لو الطلب قاله صريح. التعديل العادي (مبلغ/تاريخ) ما يلغيش آجل حركة
+                // كانت آجل، وإلا الحساب المفتوح يفضل معلق والحركة تبقى كاش — رقمين بيتناقضوا.
+                array_key_exists('credit', $b) ? (!empty($b['credit']) ? 1 : 0) : (int)($entry['credit'] ?? 0),
                 array_key_exists('transport', $b) ? (float)$b['transport'] : ($entry['transport'] ?? 0),
                 $b['note'] ?? $entry['note'], $b['entry_date'] ?? $entry['entry_date'],
                 array_key_exists('commission', $b) ? ((float)$b['commission'] > 0 ? round((float)$b['commission'], 2) : null) : ($entry['commission'] ?? null),
@@ -458,6 +461,39 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
             if ((float)$drow['paid_amount'] > 0) continue;
             $pdo->prepare('UPDATE ' . $pair[1] . ' SET amount = ? WHERE id = ?')
                 ->execute([round($newAmount + $pair[2], 2), $debtId]);
+        }
+        // الآجل اتشال من الحركة: الحساب المفتوح لازم يتشال معاها، وإلا تبقى بيعة كاش
+        // وعليها دين — رقمين بيتناقضوا في نفس الشاشة. ولو عليه دفعات ما ينفعش،
+        // لأن الفلوس اللي اتدفعت كانت هتضيع من الحساب.
+        $creditBefore = (int)($entry['credit'] ?? 0) === 1;
+        $creditAfter = array_key_exists('credit', $b) ? !empty($b['credit']) : $creditBefore;
+        $creditKind = in_array((string)$entry['kind'], ['sale', 'delivery'], true);
+        if ($creditKind && $creditBefore && !$creditAfter) {
+            foreach ([['receivable_id', 'receivables'], ['payable_id', 'payables']] as $pair) {
+                $debtId = (int)($entry[$pair[0]] ?? 0);
+                if (!$debtId) continue;
+                $ds = $pdo->prepare('SELECT paid_amount FROM ' . $pair[1] . ' WHERE id = ?');
+                $ds->execute([$debtId]);
+                $paidSoFar = $ds->fetchColumn();
+                if ($paidSoFar !== false && (float)$paidSoFar > 0) {
+                    ff_fail('الحساب اللي الحركة دي عملته عليه دفعات. اقفله أو شيل الدفعة الأول', 409);
+                }
+                $pdo->prepare('DELETE FROM ' . $pair[1] . ' WHERE id = ?')->execute([$debtId]);
+                $pdo->prepare('UPDATE entries SET ' . $pair[0] . ' = NULL WHERE id = ?')->execute([$id]);
+            }
+        }
+        // والعكس: حركة اتظبطت آجل من غير حساب مفتوح = دين مش مسجّل. بنفتحه زي وقت الإضافة بالظبط.
+        if ($creditKind && !$creditBefore && $creditAfter) {
+            $partyName = trim((string)($entry['party'] ?? ''));
+            $debt = $entry['kind'] === 'sale' ? $newAmount : round($newAmount + $newTransport, 2);
+            if ($partyName !== '' && $debt > 0) {
+                $tbl = $entry['kind'] === 'sale' ? 'receivables' : 'payables';
+                $note = ($entry['kind'] === 'sale' ? 'بيعة آجل: ' : 'نقلة آجل: ') . (string)($b['title'] ?? $entry['title']);
+                $pdo->prepare("INSERT INTO $tbl (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at, entry_id) VALUES (?,?,?,?,?,?,?,?,?)")
+                    ->execute([$farmId, $partyName, $debt, 0, null, (int)$entry['cycle_id'], $note, ff_now(), $id]);
+                $col = $entry['kind'] === 'sale' ? 'receivable_id' : 'payable_id';
+                $pdo->prepare("UPDATE entries SET $col = ? WHERE id = ?")->execute([(int)$pdo->lastInsertId(), $id]);
+            }
         }
     }
     $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
