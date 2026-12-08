@@ -121,6 +121,8 @@ function adapt(raw) {
     // كل حركة في كل دورة، مش الدورة المقفولة بس: اللي بيسجّله النهاردة لازم يلاقيه في السجل
     entries: cycles.flatMap((c) => (c.entries || []).map((e) => ({
       id: e.id, kind: e.kind, category: e.category, title: e.title,
+      // نوع العلف في الحركة اليومية (علف مصنّع / سبلة) — من غيره الملخص مش بيعرف يفصل السحبات
+      feedKind: e.feed_kind || 'feed',
       amount: Number(e.amount) || 0, feedCost: e.feedCost === undefined || e.feedCost === null ? null : Number(e.feedCost), kg: e.kg === null ? null : Number(e.kg),
       unit_price: e.unit_price === null ? null : Number(e.unit_price),
       fish_count: e.fish_count === null ? null : Number(e.fish_count),

@@ -124,7 +124,7 @@ export default function Summary() {
       <div className="grid grid-cols-1 gap-2 px-5">
         {[{ id: 'sabla', label: 'السبلة', unit: 'load' }, { id: 'feed', label: 'العلف المصنّع', unit: 'sack' }].map((kd) => {
           const kindMoves = (m) => ((m.feedKind === 'sabla') ? 'sabla' : 'feed') === kd.id
-          const kindEaten = (e) => (((e.feed_kind === 'sabla') ? 'sabla' : 'feed') === kd.id)
+          const kindEaten = (e) => (((e.feedKind === 'sabla') ? 'sabla' : 'feed') === kd.id)
           const kIns = ins.filter(kindMoves)
           const kOuts = outs.filter(kindMoves)
           const kEaten = eaten.filter(kindEaten)
@@ -148,7 +148,9 @@ export default function Summary() {
                 <span className="text-[0.8889rem] font-extrabold">{kd.label}</span>
                 <span className="text-[0.7778rem] font-semibold text-ink-3">
                   {kd.unit === 'load'
-                    ? (kLoads > 0 ? <><Num>{money(kLoads)}</Num> نقلة</> : 'مفيش نقلات')
+                    ? (kLoads > 0
+                      ? <><Num>{money(kLoads)}</Num> نقلة</>
+                      : (kSacks > 0 ? <><Num>{money(kSacks)}</Num> شوال</> : 'مفيش نقلات'))
                     : (kSacks > 0 ? <><Num>{money(kSacks)}</Num> شوال</> : 'مفيش شوالات')}
                 </span>
               </div>

@@ -271,7 +271,9 @@ function KindCard({ label, unit, k, onAdd, emptyLine }) {
         <span className="text-[0.8333rem] font-extrabold">{label}</span>
         <span className="text-[0.7778rem] font-semibold text-ink-3">
           {unit === 'load'
-            ? (loads > 0 ? <><Num>{one(loads)}</Num> نقلة داخلة</> : 'مفيش نقلات')
+            ? (loads > 0
+              ? <><Num>{one(loads)}</Num> نقلة داخلة</>
+              : (Number(k.sacksIn) > 0 ? <><Num>{one(k.sacksIn)}</Num> {count(k.sacksIn, NOUN.sack)} داخلة</> : 'مفيش نقلات'))
             : <><Num>{one(k.sacksIn)}</Num> {count(k.sacksIn, NOUN.sack)} داخلة</>}
         </span>
       </div>
