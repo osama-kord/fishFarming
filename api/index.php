@@ -1378,22 +1378,27 @@ if ($r === 'payments' && !$id && $method === 'POST') {
         $chk2->execute([$pid2, $farmId]);
         $pav = $chk2->fetch(PDO::FETCH_ASSOC);
         if (!$pav) ff_fail('الدين مش موجود', 404);
+        $leftOnPay = (float)$pav['amount'] - (float)$pav['paid_amount'];
+        if ($amount > $leftOnPay + 0.009) {
+            ff_fail('المبلغ أكبر من الباقي على المورد (' . number_format($leftOnPay, 0) . ' جنيه)', 422);
+        }
     }
     if ($rid !== null) {
         $chk = $pdo->prepare('SELECT * FROM receivables WHERE id = ? AND farm_id = ?');
         $chk->execute([$rid, $farmId]);
         $rec = $chk->fetch(PDO::FETCH_ASSOC);
         if (!$rec) ff_fail('الحساب مش موجود', 404);
+        // التحقق قبل ما الدفعة تتسجل: لو رفضنا بعد الإدخال بتفضل دفعة يتيمة في السجل
+        $leftOnRec = (float)$rec['amount'] - (float)$rec['paid_amount'];
+        if ($amount > $leftOnRec + 0.009) {
+            ff_fail('المبلغ أكبر من الباقي على الحساب (' . number_format($leftOnRec, 0) . ' جنيه)', 422);
+        }
     }
     $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
     $pdo->prepare('INSERT INTO payments (farm_id, payer, amount, paid_on, method, received_by, receivable_id, payable_id, direction, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$farmId, $payer, $amount, $date, $method, $receivedBy, $rid, $pid2, $direction, $note, ff_uid(), ff_now()]);
     // دفعة لمورد: نفس القاعدة — مبلغ أكبر من الباقي بيترفض بدل ما يتسقّف في صمت
     if ($pid2 !== null && $pav) {
-        $leftOnPay = (float)$pav['amount'] - (float)$pav['paid_amount'];
-        if ($amount > $leftOnPay + 0.009) {
-            ff_fail('المبلغ أكبر من الباقي على المورد (' . number_format($leftOnPay, 0) . ' جنيه)', 422);
-        }
         $newPaid2 = (float)$pav['paid_amount'] + $amount;
         $pdo->prepare('UPDATE payables SET paid_amount = ? WHERE id = ?')->execute([$newPaid2, $pid2]);
     }
@@ -1401,10 +1406,6 @@ if ($r === 'payments' && !$id && $method === 'POST') {
     // وإلا الدفعة الكبيرة بتمسح اللي اتقبض قبلها بدل ما تتضاف عليه.
     if ($rid !== null) {
         // في الداتا: amount هو إجمالي الحساب، والباقي = الإجمالي ناقص المقبوض
-        $leftOnRec = (float)$rec['amount'] - (float)$rec['paid_amount'];
-        if ($amount > $leftOnRec + 0.009) {
-            ff_fail('المبلغ أكبر من الباقي على الحساب (' . number_format($leftOnRec, 0) . ' جنيه)', 422);
-        }
         $newPaid = (float)$rec['paid_amount'] + $amount;
         $pdo->prepare('UPDATE receivables SET paid_amount = ? WHERE id = ?')->execute([$newPaid, $rid]);
     }
