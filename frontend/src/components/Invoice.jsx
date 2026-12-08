@@ -202,7 +202,9 @@ export default function InvoiceOverlay({ day, truck, farm, onClose }) {
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[13px] font-extrabold">{farm?.name}</p>
-              <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">{farm?.place}</p>
+              <p className="mt-0.5 text-[10.5px] font-semibold text-ink-3">
+                {[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place}
+              </p>
             </div>
             <div className="text-end">
               <p className="text-[12.5px] font-extrabold">فاتورة طلعة</p>
