@@ -61,7 +61,10 @@ export default function People({ onTab }) {
                   <button type="button" onClick={() => onTab(`person:${encodeURIComponent(p.name)}`)} className="flex w-full min-w-0 items-center gap-2 text-start">
                     <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-green-soft text-green"><Icon name="user" size={17} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[1rem] font-extrabold">{p.name}</span>
+                      <span className="block truncate text-[1rem] font-extrabold">
+                        {p.name}
+                        {p.role ? <span className="ms-1.5 rounded-md bg-line-2 px-1.5 py-0.5 text-[0.6944rem] font-bold text-ink-2">{p.role}</span> : null}
+                      </span>
                       <span className="block truncate text-[0.7778rem] font-semibold text-ink-3">
                         {p.owedToFarm ? <>عليه <Num>{money(p.owedToFarm)}</Num></> : null}
                         {p.owedToFarm && (p.owedByFarm || p.custody || p.salary) ? ' · ' : ''}
@@ -117,7 +120,10 @@ export function Person({ who, onTab }) {
       <div className="px-5">
         <Card className="p-4">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="min-w-0 truncate text-[1.1111rem] font-extrabold">{p.name}</p>
+            <p className="min-w-0 truncate text-[1.1111rem] font-extrabold">
+              {p.name}
+              {p.role ? <span className="ms-1.5 rounded-md bg-line-2 px-1.5 py-0.5 text-[0.7222rem] font-bold text-ink-2">{p.role}</span> : null}
+            </p>
             <Pill tone={lab.tone === 'in' ? 'green' : lab.tone === 'out' ? 'clay' : undefined}>{lab.text}</Pill>
           </div>
           <p className={`mt-1 text-[1.4444rem] font-extrabold ${lab.tone === 'in' ? 'text-green' : lab.tone === 'out' ? 'text-clay' : ''}`}>

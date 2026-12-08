@@ -4,6 +4,8 @@
 // لو زوّدنا البيعة والدفعة اللي عليها، الحساب بيتعدّ مرتين.
 // الباقي (amount) في المستحق والدين هو المتبقي بعد اللي اتدفع، مش الإجمالي.
 
+import { money } from './format'
+
 const nm = (v) => String(v ?? '').trim()
 
 export function buildPeople(d, feedMoves = []) {
@@ -13,7 +15,7 @@ export function buildPeople(d, feedMoves = []) {
     if (!name) return null
     let p = map.get(name)
     if (!p) {
-      p = { name, owedToFarm: 0, custody: 0, owedByFarm: 0, salary: 0, moves: [] }
+      p = { name, owedToFarm: 0, custody: 0, owedByFarm: 0, salary: 0, role: '', moves: [] }
       map.set(name, p)
     }
     return p
@@ -51,6 +53,8 @@ export function buildPeople(d, feedMoves = []) {
   for (const w of d.workers || []) {
     const p = get(w.name)
     if (!p) continue
+    // الشغلانة جنب الاسم: العامل يبان عامل في نفس القايمة، مش في تاب لوحده
+    if (w.role) p.role = String(w.role)
     const due = Number(w.due) || 0
     if (due > 0) {
       p.salary += due
@@ -60,8 +64,18 @@ export function buildPeople(d, feedMoves = []) {
   // الحركات اللي باسمه: بتتعرض، ومش بتتزود على الرصيد
   for (const e of d.entries || []) {
     if (!nm(e.party)) continue
+    const gross = Number(e.amount) || 0
+    const total = e.debtTotal === null || e.debtTotal === undefined ? gross : Number(e.debtTotal)
+    const left = e.debtLeft === null || e.debtLeft === undefined ? null : Number(e.debtLeft)
+    const got = left === null ? null : Math.max(0, Math.round((total - left) * 100) / 100)
+    // البيعة الآجل بتتقري بالاتنين: الإجمالي واللي اتقبض منه، عشان الفرق للباقي يبان من غير حساب
+    const label = e.kind === 'sale'
+      ? (e.credit && got !== null
+        ? `بيعة ${money(total)} · ${got > 0 ? `اتقبض ${money(got)}` : 'ما اتقبضش منه حاجة'}`
+        : `بيعة كاش ${money(gross)}`)
+      : (e.title || 'حركة')
     put(e.party, {
-      date: e.date || '', label: e.title || 'حركة', amount: Number(e.amount) || 0,
+      date: e.date || '', label, amount: gross,
       dir: e.kind === 'sale' ? 'in' : 'out', source: 'حركة', note: e.credit ? 'آجل' : '',
     })
   }
