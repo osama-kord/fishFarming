@@ -29,6 +29,10 @@ def assemble():
         shutil.copy2(os.path.join(DIST, name), os.path.join(DEPLOY, name))
     shutil.rmtree(os.path.join(DEPLOY, "assets"), ignore_errors=True)
     shutil.copytree(os.path.join(DIST, "assets"), os.path.join(DEPLOY, "assets"))
+    # الخطوط بقت على السيرفر بتاعنا (مش Google)، فبتترفع مع كل ديبلوي
+    shutil.rmtree(os.path.join(DEPLOY, "fonts"), ignore_errors=True)
+    if os.path.isdir(os.path.join(DIST, "fonts")):
+        shutil.copytree(os.path.join(DIST, "fonts"), os.path.join(DEPLOY, "fonts"))
     # api: everything the repo has except the host-owned config
     # السكربتات اللي بتتشغّل من السيرفر (seed) ما تطلعش على النت: أي حد يفتحها من غير حساب
     CLI_ONLY = {"config.php", "seed.php"}

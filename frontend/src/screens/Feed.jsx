@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, usePaged, MoreButton } from '../components/ui'
 import { Num, money, one, count, Counted, NOUN, arDate, DateText, today } from '../lib/format'
 import { getFeed, addFeedMove, deleteFeedMove } from '../lib/api'
 
@@ -21,6 +21,7 @@ export default function Feed() {
 
   const t = state.data?.totals || {}
   const moves = state.data?.moves || []
+  const pg = usePaged(moves.length, 30)
   const types = state.data?.types || []
   const hasIn = Number(t.kgIn || 0) > 0
   // الفاضل بيتقال بس لما في دخل متسجل يتقاس عليه. من غير دخل الرقم مش صفر ولا سالب، هو مش معروف.
@@ -162,7 +163,7 @@ export default function Feed() {
         ) : null}
 
         {moves.length ? (
-          moves.map((m) => (
+          moves.slice(0, pg.cap).map((m) => (
             <Card key={m.id} className="flex items-center gap-2.5 p-3.5">
               <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${m.kind === 'in' ? 'bg-gold-soft text-deep' : 'bg-paper-2 text-ink-3'}`}>
                 <Icon name="sack" size={17} />
@@ -184,6 +185,7 @@ export default function Feed() {
             </Card>
           ))
         ) : null}
+        <MoreButton more={pg.more} onClick={pg.grow} />
       </div>
 
       {hasIn ? <div className="mt-3 px-5">

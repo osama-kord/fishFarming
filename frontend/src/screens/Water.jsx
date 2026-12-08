@@ -1,4 +1,4 @@
-import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState, usePaged, MoreButton } from '../components/ui'
 import Icon from '../components/Icon'
 import WaterTurnCard from '../components/WaterTurn'
 import { Counted, NOUN, DateText, arDate, timeAr, today } from '../lib/format'
@@ -18,14 +18,14 @@ function statePill(t, now) {
 
 export default function Water() {
   const { d, error, reload, setD } = useData()
-  if (error || !d) return <LoadState error={error} onRetry={reload} />
-
   const now = new Date()
-  const turns = sortTurns(d.waterTurns).reverse()
-  const ponds = d.ponds || []
+  const turns = sortTurns(d?.waterTurns || []).reverse()
+  const ponds = d?.ponds || []
   const pondName = (id) => (ponds.find((p) => Number(p.id) === Number(id)) || {}).name || 'حوض'
-  const turnOf = (id) => (d.waterTurns || []).find((t) => Number(t.id) === Number(id)) || null
-  const readings = (d.water || []).slice(0, 6)
+  const turnOf = (id) => (d?.waterTurns || []).find((t) => Number(t.id) === Number(id)) || null
+  const readings = (d?.water || []).slice(0, 6)
+  const pg = usePaged(turns.length, 30)
+  if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const refresh = async () => setD(await bootstrap())
 
@@ -83,7 +83,7 @@ export default function Water() {
         {turns.length === 0 ? (
           <EmptyState icon="drop" title="مفيش مناوبات مسجّلة"
             line="سجّل المناوبة بتاريخها ووقتها، والتطبيق يفضل يوريهالك على الرئيسية قبل ميعادها وفي وقته، وتقول وصلت ولا لأ بضغطة." />
-        ) : turns.map((t) => (
+        ) : turns.slice(0, pg.cap).map((t) => (
           <Card key={t.id} className="p-3">
             <div className="flex items-center gap-2">
               <div className="min-w-0">
@@ -124,6 +124,7 @@ export default function Water() {
             ) : null}
           </Card>
         ))}
+        <MoreButton more={pg.more} onClick={pg.grow} />
       </div>
 
       <SectionHead title="قرايات المية" note={readings.length ? <Counted n={(d.water || []).length} forms={NOUN.reading} /> : 'مفيش قرايات'} />

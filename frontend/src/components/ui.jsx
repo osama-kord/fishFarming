@@ -130,6 +130,50 @@ export async function askConfirm(message, { title = 'تأكيد', danger = false
 
 const field = 'w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[15px] font-semibold text-ink outline-none focus:border-gold'
 
+// القوايم اللي بتطول مع الوقت (حركات، علف، مناوبات): بنرسم أول دفعة بس والباقي بزرار.
+// الشاشة تفتح بسرعة، والتمرير ما يبقاش كيلومترات لحد ما يوصل للسطر اللي عايزه.
+export function usePaged(total, step = 40) {
+  const [cap, setCap] = useState(step)
+  useEffect(() => { setCap(step) }, [total, step])
+  return {
+    cap: Math.min(cap, total),
+    more: Math.max(0, total - cap),
+    grow: () => setCap((c) => c + step),
+  }
+}
+
+export function MoreButton({ more, onClick }) {
+  if (!more) return null
+  return (
+    <button type="button" onClick={onClick}
+      className="mt-2 min-h-11 w-full rounded-xl border border-line bg-surface text-[12.5px] font-extrabold text-deep">
+      شوف الباقي · {more.toLocaleString('en-US')}
+    </button>
+  )
+}
+
+// مسودة الشيت: لو الصفحة اتعملها تحميل (شبكة قطعت، أو المتصفح قفل التاب وهو بيكتب)
+// اللي كتبه يرجع له لما يفتح نفس الشيت تاني في نص ساعة. أي حفظ أو إلغاء بيمسح المسودة.
+const DRAFT_KEY = 'ff_draft:'
+const DRAFT_TTL = 30 * 60 * 1000
+function readDraft(title) {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY + title)
+    if (!raw) return null
+    const j = JSON.parse(raw)
+    if (!j || !j.values || Date.now() - (j.at || 0) > DRAFT_TTL) { sessionStorage.removeItem(DRAFT_KEY + title); return null }
+    return j.values
+  } catch { return null }
+}
+function writeDraft(title, values) {
+  try {
+    const keep = {}
+    for (const [k, v] of Object.entries(values || {})) if (typeof v === 'string' || typeof v === 'number') keep[k] = v
+    sessionStorage.setItem(DRAFT_KEY + title, JSON.stringify({ at: Date.now(), values: keep }))
+  } catch { /* ignore */ }
+}
+function clearDraft(title) { try { if (title) sessionStorage.removeItem(DRAFT_KEY + title) } catch { /* ignore */ } }
+
 export function SheetHost() {
   const [spec, setSpec] = useState(null)
   const [values, setValues] = useState({})
@@ -145,7 +189,15 @@ export function SheetHost() {
     showSheet = (next) => {
       const init = {}
       for (const f of next.fields || []) init[f.name] = f.defaultValue ?? ''
+      const draft = next.title ? readDraft(next.title) : null
+      let restored = false
+      if (draft) {
+        for (const k of Object.keys(init)) {
+          if (draft[k] !== undefined && draft[k] !== '') { init[k] = draft[k]; restored = true }
+        }
+      }
       setValues(init); setErrors({}); setBusy(false); setSpec(next)
+      if (restored) showToast('رجّعت اللي كنت كتبته')
     }
     return () => { showSheet = null }
   }, [])
@@ -170,7 +222,10 @@ export function SheetHost() {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
   })
 
-  const close = (result) => { if (!spec) return; spec.resolve(result); setSpec(null) }
+  // المسودة بتتسجل مع كل حرف، عشان التحميل المفاجئ ما يضيعش اللي اتكتب
+  useEffect(() => { if (spec) writeDraft(spec.title, values) }, [values, spec])
+
+  const close = (result) => { if (!spec) return; clearDraft(spec.title); spec.resolve(result); setSpec(null) }
 
   if (!spec) return null
   const danger = spec.tone === 'danger'
@@ -201,7 +256,7 @@ export function SheetHost() {
       if (spec.afterSave) {
         try { await spec.afterSave(vals, out) } catch (err) { showToast(err?.message || 'الصورة ما اترفعتش', 'error') }
       }
-      setSpec(null); spec.resolve(out ?? true)
+      clearDraft(spec.title); setSpec(null); spec.resolve(out ?? true)
     } catch (err) {
       const known = new Set((spec.fields || []).map((f) => f.name))
       const onScreen = err && err.fieldErrors && Object.keys(err.fieldErrors).some((k) => known.has(k))

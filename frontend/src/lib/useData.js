@@ -6,12 +6,13 @@ import { bootstrap } from './api'
 export function useData() {
   const [d, setD] = useState(null)
   const [error, setError] = useState(null)
-  const load = useCallback(() => {
+  const load = useCallback((force) => {
     setError(null)
-    bootstrap()
+    bootstrap({ force })
       .then((x) => setD(x))
       .catch((e) => setError(e?.message || 'مش قادر أجيب بيانات المزرعة'))
   }, [])
-  useEffect(() => { load() }, [load])
-  return { d, error, reload: load, setD }
+  useEffect(() => { load(false) }, [load])
+  const reload = useCallback(() => load(true), [load])
+  return { d, error, reload, setD }
 }

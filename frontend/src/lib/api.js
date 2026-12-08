@@ -144,19 +144,53 @@ function sessionDead() {
   if (unauthorizedHandler) unauthorizedHandler()
 }
 
-export async function bootstrap() {
+// الشبكة بتقطع في الحوش كتير. أي فشل شبكة لازم يوصل بالمصري، مش "Failed to fetch".
+function netMsg(e) {
+  const m = String((e && e.message) || '')
+  if (/Failed to fetch|Load failed|NetworkError|ERR_NETWORK|network error/i.test(m)) return 'مفيش نت دلوقتي. اتأكد من الشبكة وجرّب تاني'
+  if (/timeout|timed out|aborted/i.test(m)) return 'السيرفر اتأخر في الرد. جرّب تاني'
+  return null
+}
+async function fetchSafe(url, opts) {
+  try { return await fetch(url, opts) } catch (e) {
+    const m = netMsg(e)
+    if (m) throw new Error(m)
+    throw e
+  }
+}
+
+// بيانات المزرعة: طلب واحد مشترك. قبل كده كل شاشة كانت بتطلب bootstrap لوحدها،
+// وأول تحميل كان بيبعت طلبين ورا بعض (السيرفر بيرد في ثانية ونص تقريبًا).
+// دلوقتي: الطلبات اللي بتحصل في نفس اللحظة بتتقاسم طلب واحد، والنتيجة بتفضل صالحة ثانيتين
+// عشان التنقّل بين الشاشات ما يعملش طلب جديد كل مرة. أي حفظ بيمسحها.
+let bsRaw = null
+let bsAt = 0
+let bsPromise = null
+export function clearBootstrapCache() { bsRaw = null; bsAt = 0; bsPromise = null }
+const bsShape = (raw) => normalise(raw && raw.cycles ? adapt(raw) : raw)
+
+export async function bootstrap({ force = false } = {}) {
   if (MOCK) return normalise({
     farm: fx.farm, ponds: fx.ponds, closed: fx.closedTotals, running: fx.runningTotals,
     costBreakdown: fx.costBreakdown, obligations: fx.obligations, entries: fx.entries,
     machines: fx.machines, incidents: fx.incidents, receivables: fx.receivables,
     payables: fx.payables, breakEven: fx.breakEven, partner: fx.partner, cycles: fx.cycles,
   })
-  const token = localStorage.getItem('ff_token') || ''
-  const r = await fetch(`${BASE}/bootstrap`, { credentials: 'include', headers: { Authorization: `Bearer ${token}` } })
-  if (r.status === 401) { sessionDead(); throw new Error('الجلسة انتهت، ادخل تاني') }
-  if (!r.ok) throw new Error('الخدمة مش راجعة دلوقتي، جرّب تاني')
-  const raw = await readJson(r)
-  return normalise(raw && raw.cycles ? adapt(raw) : raw)
+  if (!force && bsRaw && Date.now() - bsAt < 2000) return bsShape(bsRaw)
+  if (!bsPromise) {
+    const token = localStorage.getItem('ff_token') || ''
+    bsPromise = fetchSafe(`${BASE}/bootstrap`, { credentials: 'include', headers: { Authorization: `Bearer ${token}` } })
+      .then(async (r) => {
+        if (r.status === 401) { sessionDead(); throw new Error('الجلسة انتهت، ادخل تاني') }
+        if (!r.ok) throw new Error('الخدمة مش راجعة دلوقتي، جرّب تاني')
+        return readJson(r)
+      })
+      .finally(() => { bsPromise = null })
+  }
+  const raw = await bsPromise
+  bsRaw = raw
+  bsAt = Date.now()
+  return bsShape(raw)
 }
 
 export { MOCK }
@@ -191,7 +225,7 @@ async function readJson(res) {
 
 async function call(path, { method = 'GET', body } = {}) {
   const token = localStorage.getItem('ff_token') || ''
-  const res = await fetch(`${BASE}/${path}`, {
+  const res = await fetchSafe(`${BASE}/${path}`, {
     method,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -205,6 +239,7 @@ async function call(path, { method = 'GET', body } = {}) {
     throw new Error('الجلسة انتهت، ادخل تاني')
   }
   if (!res.ok) throw new Error(data.error || 'حصلت مشكلة في الحفظ، جرّب تاني')
+  if (method !== 'GET') clearBootstrapCache()
   return data
 }
 
@@ -520,12 +555,13 @@ export async function uploadPhoto(entryId, blob, thumb = null) {
   body.append('entry_id', String(entryId))
   body.append('file', blob, 'photo')
   if (thumb) body.append('thumb', thumb, 'thumb')
-  const res = await fetch(`${BASE}/photos`, { method: 'POST', credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {}, body })
+  const res = await fetchSafe(`${BASE}/photos`, { method: 'POST', credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {}, body })
   if (!res.ok) {
     let msg = 'الصورة ما اترفعتش'
     try { const j = await res.json(); if (j?.error) msg = j.error } catch { /* رسالة عامة */ }
     throw new Error(msg)
   }
+  clearBootstrapCache()
   return res.json()
 }
 
@@ -541,12 +577,13 @@ export async function uploadFarmPhoto(blob) {
   const token = localStorage.getItem('ff_token')
   const body = new FormData()
   body.append('file', blob, 'farm')
-  const res = await fetch(`${BASE}/farm-photo`, { method: 'POST', credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {}, body })
+  const res = await fetchSafe(`${BASE}/farm-photo`, { method: 'POST', credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {}, body })
   if (!res.ok) {
     let msg = 'الصورة ما اترفعتش'
     try { const j = await res.json(); if (j?.error) msg = j.error } catch { /* رسالة عامة */ }
     throw new Error(msg)
   }
+  clearBootstrapCache()
   return res.json()
 }
 

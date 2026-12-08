@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, EmptyState, LoadState, askConfirm, showToast, Lightbox } from '../components/ui'
+import { Card, SectionHead, EmptyState, LoadState, askConfirm, showToast, Lightbox, usePaged, MoreButton } from '../components/ui'
 import { Num, Money, money, arDate, Counted, NOUN, DateText } from '../lib/format'
 import { useData } from '../lib/useData'
 import { openEntryEdit } from '../lib/entries'
@@ -20,9 +20,13 @@ const TONE = { sale: 'text-green bg-green-soft', feed: 'text-deep bg-gold-soft',
 export default function Log() {
   const { d, error, reload } = useData()
   const [k, setK] = useState('all')
+  const [q, setQ] = useState('')
   const [shot, setShot] = useState(null)
+  const needle = q.trim()
+  const rows = (d?.entries || []).filter((e) => (k === 'all' || e.kind === k)
+    && (!needle || `${e.title} ${e.category || ''} ${e.author || ''} ${e.date} ${arDate(e.date)}`.includes(needle)))
+  const pg = usePaged(rows.length, 40)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
-  const rows = d.entries.filter((e) => k === 'all' || e.kind === k)
 
   return (
     <div className="fade-up">
@@ -36,13 +40,20 @@ export default function Log() {
         ))}
       </div>
 
+      <div className="mt-2 px-5">
+        <input value={q} onChange={(ev) => setQ(ev.target.value)} inputMode="search"
+          placeholder="دوّر على حركة: اسمها أو يومها"
+          aria-label="دوّر على حركة"
+          className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[14px] font-semibold text-ink outline-none focus:border-gold" />
+      </div>
+
       <SectionHead title="حركات الدورة" note={<Counted n={rows.length} forms={NOUN.entry} />} />
       {rows.length === 0 ? (
         <EmptyState icon="log" title="مفيش حركات بالفلتر ده" line="جرّب نوع تاني، أو سجّل أول حركة على الدورة." action="سجّل حركة" />
       ) : (
         <div className="px-5">
           <Card className="divide-y divide-line-2 px-4">
-            {rows.map((e) => (
+            {rows.slice(0, pg.cap).map((e) => (
               <div key={e.id} className="flex items-center gap-3 py-3"
                 onClick={() => openEntryEdit(e, reload)}
                 role="button" tabIndex={0}
@@ -97,6 +108,7 @@ export default function Log() {
               </div>
             ))}
           </Card>
+          <MoreButton more={pg.more} onClick={pg.grow} />
         </div>
       )}
       <Lightbox src={shot} onClose={() => setShot(null)} />
