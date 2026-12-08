@@ -1388,9 +1388,13 @@ if ($r === 'payments' && !$id && $method === 'POST') {
     $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
     $pdo->prepare('INSERT INTO payments (farm_id, payer, amount, paid_on, method, received_by, receivable_id, payable_id, direction, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$farmId, $payer, $amount, $date, $method, $receivedBy, $rid, $pid2, $direction, $note, ff_uid(), ff_now()]);
-    // دفعة لمورد بتقلل اللي عليه، من غير ما تزوّد عن المبلغ الأصلي
+    // دفعة لمورد: نفس القاعدة — مبلغ أكبر من الباقي بيترفض بدل ما يتسقّف في صمت
     if ($pid2 !== null && $pav) {
-        $newPaid2 = min((float)$pav['amount'], (float)$pav['paid_amount'] + $amount);
+        $leftOnPay = (float)$pav['amount'] - (float)$pav['paid_amount'];
+        if ($amount > $leftOnPay + 0.009) {
+            ff_fail('المبلغ أكبر من الباقي على المورد (' . number_format($leftOnPay, 0) . ' جنيه)', 422);
+        }
+        $newPaid2 = (float)$pav['paid_amount'] + $amount;
         $pdo->prepare('UPDATE payables SET paid_amount = ? WHERE id = ?')->execute([$newPaid2, $pid2]);
     }
     // دفعة على حساب مفتوح بتقلل اللي عليه. السقف هو إجمالي الحساب مش الباقي منه،

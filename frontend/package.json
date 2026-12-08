@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/check-cycles.mjs && vite build",
+    "build": "node scripts/check-cycles.mjs && node scripts/check-payment-cap.mjs && vite build",
     "preview": "vite preview",
     "check": "node scripts/check-cycles.mjs"
   },
