@@ -56,8 +56,8 @@ function drawHeader(x, doc) {
   const bits = []
   for (const [k, v] of doc.meta) if (k !== 'المزرعة' && k !== 'صاحبها' && v) bits.push(`${k}: ${v}`)
   if (doc.printed_at) bits.push(`اتطبع: ${doc.printed_at}`)
-  for (const line of wrap(x, bits.join(' · '), W - 2 * M)) {
-    x.fillText(line, W - M, y)
+  for (const bit of bits) {
+    x.fillText(bit, W - M, y)
     y += 13 * SCALE
   }
   y += 6 * SCALE
@@ -100,15 +100,18 @@ function colWidths(x, doc, avail) {
     return w + pad * 2
   })
   const total = weights.reduce((a, b) => a + b, 0) || 1
-  return weights.map((w) => (w / total) * avail)
+  // بنكبّر بس لما الكلام مش داخل، ومش بنمدد الأعمدة على الفاضي
+  const k = total > avail ? avail / total : 1
+  return weights.map((w) => w * k)
 }
 
 function drawTablePages(doc) {
   const pages = []
   let { c, x } = makeCanvas()
   const W = Math.round(PT_W * SCALE)
-  const avail = W - 2 * M
-  const widths = colWidths(x, doc, avail)
+  const full = W - 2 * M
+  const widths = colWidths(x, doc, full)
+  const avail = widths.reduce((a, b) => a + b, 0)
   const rowH = 20 * SCALE
   const headH = 22 * SCALE
   let y = drawHeader(x, doc)

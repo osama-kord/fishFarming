@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, EmptyState, LoadState } from '../components/ui'
+import { Card, SectionHead, EmptyState, LoadState, showToast } from '../components/ui'
 import { Money as MoneyText, money, arDate, Counted, NOUN } from '../lib/format'
 import { getStatement } from '../lib/api'
+import { buildReportPdf } from '../lib/pdf'
 
 // كشف حساب طرف واحد: من أول يوم لحد النهاردة بالترتيب، والرصيد بعد كل حركة.
 export default function Statement({ who, onTab }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
   useEffect(() => {
     let on = true
     setD(null)
@@ -21,6 +23,27 @@ export default function Statement({ who, onTab }) {
 
   const rows = d.lines || []
   const sideIn = d.side === 'in'
+
+  // PDF بنفس أرقام الشاشة بالحرف: راس فيه المزرعة وصاحبها، وجدول عربي، والإجماليات في الآخر
+  const pdfOut = async () => {
+    setBusy(true)
+    try {
+      const name = await buildReportPdf({
+        file: 'statement',
+        title: `كشف حساب — ${d.who}`,
+        meta: [['المزرعة', d.farm || ''], ['صاحبها', d.owner || ''], ['نوع الكشف', sideIn ? 'عميل (ليه)' : 'مورد (عليه)']],
+        columns: ['التاريخ', 'الحركة', 'ملاحظة', 'زاد', 'قل', 'الباقي بعدها'],
+        rows: rows.map((r) => [r.date, r.label, r.note || '', r.debit || 0, r.credit || 0, r.balance ?? '']),
+        totals: [['زاد', d.totalDebit], ['قل', d.totalCredit], [sideIn ? 'فاضل عليه' : 'فاضل له', d.balance]],
+        printed_at: new Date().toLocaleString('en-GB').replace(',', ''),
+      })
+      showToast(`اتنزّل: ${name}`)
+    } catch {
+      showToast('مش قادر أطلع الـPDF، جرّب تاني', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   // نفس الكشف اللي على الشاشة بينزل ملف يفتح على Excel، من غير سيرفر ولا أرقام تانية
   const exportCsv = () => {
@@ -47,10 +70,16 @@ export default function Statement({ who, onTab }) {
         <div className="flex items-start justify-between gap-2">
           <h1 className="mt-0.5 text-[20px] font-extrabold leading-tight">{d.who}</h1>
           {rows.length > 0 && (
-            <button type="button" onClick={exportCsv}
-              className="mt-1 flex h-8 flex-none items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2">
-              <Icon name="download" size={13} /> Excel
-            </button>
+            <div className="mt-1 flex flex-none gap-1.5">
+              <button type="button" onClick={pdfOut} disabled={busy}
+                className="flex h-8 items-center gap-1 rounded-xl bg-deep px-2.5 text-[10.5px] font-extrabold text-white disabled:opacity-60">
+                <Icon name="download" size={13} /> {busy ? 'بيطلع…' : 'PDF'}
+              </button>
+              <button type="button" onClick={exportCsv}
+                className="flex h-8 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2">
+                <Icon name="download" size={13} /> Excel
+              </button>
+            </div>
           )}
         </div>
       </div>

@@ -704,7 +704,10 @@ if ($r === 'statement' && !$id && $method === 'GET') {
         if (in_array($l['kind'], ['payable', 'payable-paid', 'feed-cash'], true)) $hasOut = true;
     }
     $side = ($hasOut && !$hasIn) ? 'out' : 'in';
-    ff_json(['who' => $who, 'side' => $side, 'lines' => $lines,
+    $fq = $pdo->prepare('SELECT name, owner FROM farms WHERE id = ?');
+    $fq->execute([ff_farm_id($pdo)]);
+    $fr = $fq->fetch(PDO::FETCH_ASSOC) ?: ['name' => '', 'owner' => ''];
+    ff_json(['who' => $who, 'side' => $side, 'farm' => $fr['name'], 'owner' => $fr['owner'], 'lines' => $lines,
         'totalDebit' => round($td, 2), 'totalCredit' => round($tc, 2), 'balance' => round($bal, 2)]);
 }
 
