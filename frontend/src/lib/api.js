@@ -79,6 +79,7 @@ function adapt(raw) {
     }),
     closed: closedTotals ? { ...closedTotals, pond: pondOf(closed), cycle: closed.cycle } : null,
     running: runningTotals ? { ...runningTotals, pond: pondOf(running), cycle: running.cycle } : null,
+    lists: raw.lists || {},
     costBreakdown: closed ? closed.totals.byCategory.map((c, i) => ({ key: c.category, label: c.category, amount: c.amount, color: COLORS[i] || 'var(--color-line)' })) : [],
     // كل حركة في كل دورة، مش الدورة المقفولة بس: اللي بيسجّله النهاردة لازم يلاقيه في السجل
     entries: cycles.flatMap((c) => (c.entries || []).map((e) => ({
@@ -663,3 +664,8 @@ export async function deletePayment(id) { return call(`payments/${id}`, { method
 export async function deleteSupplier(id) { return call(`suppliers/${id}`, { method: 'DELETE' }) }
 export async function addHandover(payload) { return call('handovers', { method: 'POST', body: payload }) }
 export async function deleteHandover(id) { return call(`handovers/${id}`, { method: 'DELETE' }) }
+
+// القوايم: كل مزرعة ليها بنودها
+export async function addListItem(kind, name) { return call('lists', { method: 'POST', body: { kind, name } }) }
+export async function updateListItem(id, payload) { return call(`lists/${id}`, { method: 'PUT', body: payload }) }
+export async function deleteListItem(id) { return call(`lists/${id}`, { method: 'DELETE' }) }

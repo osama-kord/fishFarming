@@ -23,6 +23,7 @@ const MORE = [
   { key: 'money', label: 'الفلوس — ليه وعليه', icon: 'receipt' },
   { key: 'cash', label: 'الفلوس في الإيد', icon: 'wallet' },
   { key: 'suppliers', label: 'الموردين', icon: 'handshake' },
+  { key: 'lists', label: 'القوايم', icon: 'receipt' },
   { key: 'dues', label: 'اللي عليك', icon: 'cal' },
   { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
   { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },

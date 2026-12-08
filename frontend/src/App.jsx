@@ -20,6 +20,7 @@ import Harvest from './screens/Harvest'
 import Cash from './screens/Cash'
 import Suppliers from './screens/Suppliers'
 import Statement from './screens/Statement'
+import Lists from './screens/Lists'
 import Water from './screens/Water'
 import Prices from './screens/Prices'
 import Drying from './screens/Drying'
@@ -29,6 +30,7 @@ import { showToast, ToastHost } from './components/ui'
 import ErrorBoundary from './components/ErrorBoundary'
 
 const SCREENS = {
+  lists: Lists,
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
   machines: Machines, workers: Workers, incidents: Incidents, money: Money,
   dues: Obligations, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, feed: Feed, papers: Papers,

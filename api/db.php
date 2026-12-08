@@ -495,6 +495,20 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // صورة صغيرة للصف: الصف في السجل مش محتاج الصورة الكاملة، والتقليل ده بيوفر نت ومساحة
     try { $pdo->exec('ALTER TABLE entry_photos ADD COLUMN thumb VARCHAR(160)'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE farms ADD COLUMN photo VARCHAR(160)'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // قوايم كل مزرعة: المستخدم بيضيف ويعدل ويمسح بنوده بنفسه
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS farm_lists (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            farm_id INT NOT NULL,
+            kind VARCHAR(24) NOT NULL,
+            name VARCHAR(120) NOT NULL,
+            sort INT NOT NULL DEFAULT 0,
+            active TINYINT NOT NULL DEFAULT 1,
+            created_at VARCHAR(32)
+        )");
+    } catch (Throwable $e) { /* موجود بالفعل */ }
+    // الحركة بتشاور على البند اللي اتسجلت منه، والاسم بيفضل مخزّن فيها زي ما هو
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN list_ref INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE entries ADD COLUMN commission DECIMAL(12,2) NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE entries ADD COLUMN commission_to VARCHAR(120) NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE farms ADD COLUMN owner VARCHAR(120)'); } catch (Throwable $e) { /* موجود بالفعل */ }
@@ -514,6 +528,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
             FROM entries e JOIN cycles c ON c.id = e.cycle_id
             WHERE e.kind = 'stock' AND NOT EXISTS (SELECT 1 FROM stocking_lots l WHERE l.entry_id = e.id)");
     } catch (Throwable $e) { /* الجدول لسه بيتعمل */ }
+    ff_seed_lists($pdo);
     if ($driver === 'mysql') {
         // Existing tables made before the collation was pinned get converted once.
         $st = $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_COLLATION NOT LIKE 'utf8mb4%'");
@@ -521,4 +536,35 @@ function ff_migrate(PDO $pdo, string $driver): void {
             $pdo->exec("ALTER TABLE `$t` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         }
     }
+}
+
+// الافتراضيات اللي التطبيق كان شغال بيها، بتتزرع لكل مزرعة مرة واحدة
+function ff_list_defaults(): array {
+    return [
+        'expense' => ['سولار', 'كهرباء', 'عمالة', 'أدوية', 'صيانة', 'إيجار', 'حصاد ونقل', 'أخرى'],
+        'loss' => ['نفوق', 'سرقة', 'مرض', 'كهرباء', 'أخرى'],
+        'obligation' => ['إيجار أرض', 'رخصة', 'تأمين', 'قسط', 'زريعة', 'موتور', 'حاجة تانية'],
+        'worker_role' => ['عامل', 'غفير', 'فني'],
+        'pay_kind' => ['شهري', 'باليوم', 'نسبة من البيعة'],
+        'feed_type' => ['علف', 'سبلة'],
+        'truck' => ['تلاجة', 'براميل'],
+        'water' => ['الترعة', 'ماكينة', 'تاني'],
+    ];
+}
+
+// كل مزرعة بتتزرع بالقوايم الافتراضية اللي لسه مفيهاش
+function ff_seed_lists(PDO $pdo): void {
+    try {
+        $farms = $pdo->query('SELECT id FROM farms')->fetchAll(PDO::FETCH_COLUMN);
+        if (!$farms) return;
+        $chk = $pdo->prepare('SELECT COUNT(*) FROM farm_lists WHERE farm_id = ? AND kind = ?');
+        $ins = $pdo->prepare('INSERT INTO farm_lists (farm_id, kind, name, sort, active, created_at) VALUES (?,?,?,?,1,?)');
+        foreach ($farms as $fid) {
+            foreach (ff_list_defaults() as $kind => $names) {
+                $chk->execute([$fid, $kind]);
+                if ((int)$chk->fetchColumn() > 0) continue;
+                foreach ($names as $i => $nm) $ins->execute([$fid, $kind, $nm, $i, date('c')]);
+            }
+        }
+    } catch (Throwable $e) { /* لو الجدول لسه بيتعمل */ }
 }

@@ -121,6 +121,7 @@ if ($r === 'bootstrap') {
         'obligations' => $obligations,
         'species' => ff_fish_types($pdo, (int)$farm['id']),
         'fishTypes' => ff_fish_types($pdo, (int)$farm['id']),
+        'lists' => ff_lists($pdo, (int)$farm['id']),
     ], ff_extra($pdo, (int)$farm['id'], $closed)));
 }
 
@@ -1809,6 +1810,50 @@ if ($r === 'reports') {
 
 // ---- الطلعة: الدرجات اللي بيكتبها هو -----------------------------------------
 // الدرجة مش قايمة عندنا: هو بيضيفها ويغيّر وزنها ويمسحها، زي أنواع السمك بالظبط.
+// ---- القوايم: كل مزرعة ليها بنودها، بتتزود وتتعدل وتتمسح (مسح ناعم) ----------
+if ($r === 'lists' && !$id && $method === 'GET') {
+    ff_require_user();
+    ff_json(['lists' => ff_lists($pdo, ff_farm_id($pdo))]);
+}
+
+if ($r === 'lists' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $kind = trim((string)($b['kind'] ?? ''));
+    $name = trim((string)($b['name'] ?? ''));
+    if (!array_key_exists($kind, ff_list_defaults())) ff_fail('نوع القايمة مش معروف');
+    if ($name === '') ff_fail('الاسم مطلوب');
+    $chk = $pdo->prepare('SELECT COUNT(*) FROM farm_lists WHERE farm_id = ? AND kind = ? AND name = ?');
+    $chk->execute([$farmId, $kind, $name]);
+    if ((int)$chk->fetchColumn() > 0) ff_fail('البند ده موجود بالفعل');
+    $nx = $pdo->prepare('SELECT COALESCE(MAX(sort), -1) + 1 FROM farm_lists WHERE farm_id = ? AND kind = ?');
+    $nx->execute([$farmId, $kind]);
+    $pdo->prepare('INSERT INTO farm_lists (farm_id, kind, name, sort, active, created_at) VALUES (?,?,?,?,1,?)')
+        ->execute([$farmId, $kind, $name, (int)$nx->fetchColumn(), ff_now()]);
+    ff_json(['lists' => ff_lists($pdo, $farmId)], 201);
+}
+
+if ($r === 'lists' && $id && ($method === 'PUT' || $method === 'DELETE')) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM farm_lists WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$row) ff_fail('البند مش موجود', 404);
+    if ($method === 'DELETE') {
+        // مسح ناعم: بيختفي من الاختيار، والحركات القديمة بتفضل باسمها
+        $pdo->prepare('UPDATE farm_lists SET active = 0 WHERE id = ?')->execute([$id]);
+        ff_json(['lists' => ff_lists($pdo, $farmId)]);
+    }
+    $b = ff_body();
+    $name = array_key_exists('name', $b) ? trim((string)$b['name']) : (string)$row['name'];
+    if ($name === '') ff_fail('الاسم مطلوب');
+    $active = array_key_exists('active', $b) ? (!empty($b['active']) ? 1 : 0) : (int)$row['active'];
+    $pdo->prepare('UPDATE farm_lists SET name = ?, active = ? WHERE id = ?')->execute([$name, $active, $id]);
+    ff_json(['lists' => ff_lists($pdo, $farmId)]);
+}
+
 if ($r === 'grades' && !$id && $method === 'GET') {
     ff_require_user();
     ff_json(['grades' => ff_grades($pdo, ff_farm_id($pdo))]);

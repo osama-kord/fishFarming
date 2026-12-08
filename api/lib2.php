@@ -1551,3 +1551,15 @@ function ff_suppliers(PDO $pdo, int $farmId): array {
     return $out;
 }
 
+// قوايم المزرعة مجمّعة بالنوع. inactive بيفضل موجود عشان الشاشة تعرضه وتقدر ترجّعه
+function ff_lists(PDO $pdo, int $farmId): array {
+    $out = [];
+    try {
+        $st = $pdo->prepare('SELECT id, kind, name, sort, active FROM farm_lists WHERE farm_id = ? ORDER BY kind, sort, id');
+        $st->execute([$farmId]);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $out[$r['kind']][] = ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'active' => (int)$r['active'] === 1];
+        }
+    } catch (Throwable $e) { /* الجدول لسه بيتعمل */ }
+    return $out;
+}
