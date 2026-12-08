@@ -27,7 +27,7 @@ export default function Partner() {
         return v
       },
     })
-    if (r) { showToast('اتحفظ الإعداد'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتحفظ الإعداد'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   if (!p) {
@@ -57,7 +57,7 @@ export default function Partner() {
       tone: 'danger',
       onSubmit: async (v) => { await reversePartnerPeriod(pr.id, v.reason); return v },
     })
-    if (r) { showToast('الفترة اترجعت، والحركات بقت مفتوحة'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('الفترة اترجعت، والحركات بقت مفتوحة'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   const addAdvance = async () => {
@@ -71,7 +71,7 @@ export default function Partner() {
       submitLabel: 'احفظ',
       onSubmit: async (v) => { await addSettlement(+v.advances, v.note); return v },
     })
-    if (r) { showToast('اتسجّلت المسحوبات'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتسجّلت المسحوبات'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   const addMove = async () => {
@@ -92,7 +92,7 @@ export default function Partner() {
         return v
       },
     })
-    if (r) { showToast('اتسجّلت الحركة'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتسجّلت الحركة'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   const removeMove = async (row) => {
@@ -101,7 +101,7 @@ export default function Partner() {
     try {
       await deletePartnerMove(row.id)
       showToast('اتشالت الحركة')
-      const fresh = await bootstrap(); setD(fresh)
+      const fresh = await bootstrap({ force: true }); setD(fresh)
     } catch (err) { showToast(err?.message || 'مش قادر أمسح دلوقتي', 'error') }
   }
 
@@ -122,7 +122,7 @@ export default function Partner() {
         return v
       },
     })
-    if (r) { showToast('اتقفلت الفترة واتوقّعت'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتقفلت الفترة واتوقّعت'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   return (

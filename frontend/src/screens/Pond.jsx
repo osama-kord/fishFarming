@@ -30,7 +30,7 @@ export default function Pond({ pondId, onTab }) {
       submitLabel: 'احفظ',
       onSubmit: async (v) => { await updateCycle(live.id, { grade: v.grade || '' }); return v },
     })
-    if (r) { showToast('اتحفظت درجة الحوض'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتحفظت درجة الحوض'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   const treatSheet = async () => {
@@ -51,12 +51,12 @@ export default function Pond({ pondId, onTab }) {
         return v
       },
     })
-    if (r) { showToast('اتسجل العلاج'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتسجل العلاج'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   const removeTreat = async (t) => {
     if (!(await askConfirm(`هنشيل علاج ${t.product} بتاع ${arDate(t.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
-    try { await deleteTreatment(t.id); showToast('اتمسح العلاج'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+    try { await deleteTreatment(t.id); showToast('اتمسح العلاج'); const fresh = await bootstrap({ force: true }); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
   const pondDryings = (d.dryings || []).filter((x) => Number(x.pondId) === Number(pond?.id))
@@ -76,12 +76,12 @@ export default function Pond({ pondId, onTab }) {
 
   const lotSheet = async () => {
     const r = await openLotSheet({ pondId: pond?.id, cycleId: live?.cycle?.id, fishTypes: d.fishTypes, dryings: pondDryings })
-    if (r) { const fresh = await bootstrap(); setD(fresh) }
+    if (r) { const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   const removeLot = async (l) => {
     if (!(await askConfirm(`هنشيل تسكينة ${l.species} بعدد ${l.count}.`, { danger: true, confirmLabel: 'امسح' }))) return
-    try { await deleteLot(l.id); showToast('اتمسحت التسكينة'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+    try { await deleteLot(l.id); showToast('اتمسحت التسكينة'); const fresh = await bootstrap({ force: true }); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
   const nameLot = async (l) => {
@@ -96,7 +96,7 @@ export default function Pond({ pondId, onTab }) {
       fields: [{ name: 'species', label: 'نوع السمك', type: 'select', options: withClear, defaultValue: '' }],
       onSubmit: async (v) => { await updateLot(l.id, { species: v.species || '' }); return v },
     })
-    if (r) { showToast(r.species ? 'اتحدد النوع' : 'سبتها غير محدد'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast(r.species ? 'اتحدد النوع' : 'سبتها غير محدد'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
   const past = cycles.filter((c) => c.status === 'closed')
 
@@ -111,7 +111,7 @@ export default function Pond({ pondId, onTab }) {
       submitLabel: 'ابدأ',
       onSubmit: async (v) => { await startCycle({ pond_id: pond.id, name: v.name, stocked_count: +v.stocked_count, start_date: v.start_date }); return v },
     })
-    if (r) { showToast('بدأت الدورة'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('بدأت الدورة'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   const close = async () => {
@@ -128,7 +128,7 @@ export default function Pond({ pondId, onTab }) {
     if (!ok) return
     await closeCycle(live.id)
     showToast('اتقفلت الدورة')
-    const fresh = await bootstrap(); setD(fresh)
+    const fresh = await bootstrap({ force: true }); setD(fresh)
   }
 
   // قسم التجفيف بيظهر للحوض اللي ليه دورة شغالة وللحوض اللي واقف فاضي، لأن الحوض الفاضي
@@ -179,7 +179,7 @@ export default function Pond({ pondId, onTab }) {
         <div className="min-w-0">
           <p className="truncate text-[1.1111rem] font-extrabold">{pond.name}</p>
           <p className="text-[0.7778rem] font-semibold text-ink-3">
-            <Counted n={pond.feddan} forms={NOUN.feddan} /> · {pond.species || 'بدون نوع'}
+            {Number(pond.feddan) > 0 ? <Counted n={pond.feddan} forms={NOUN.feddan} /> : 'المساحة مش متسجّلة'} · {pond.species || 'بدون نوع'}
           </p>
         </div>
       </div>
@@ -274,7 +274,7 @@ export default function Pond({ pondId, onTab }) {
                               return v
                             },
                           })
-                          if (r) { showToast('اتسجلت القراية'); const fresh = await bootstrap(); setD(fresh) }
+                          if (r) { showToast('اتسجلت القراية'); const fresh = await bootstrap({ force: true }); setD(fresh) }
                         }}
                         className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">
                         سجّل قراية
@@ -283,7 +283,7 @@ export default function Pond({ pondId, onTab }) {
                         <button type="button"
                           onClick={async () => {
                             if (!(await askConfirm(`هنشيل قراية ${arDate(last.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
-                            try { await deleteWater(last.id); showToast('اتمسحت القراية'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+                            try { await deleteWater(last.id); showToast('اتمسحت القراية'); const fresh = await bootstrap({ force: true }); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
                           }}
                           className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">
                           امسح الأخيرة
@@ -447,7 +447,7 @@ export default function Pond({ pondId, onTab }) {
                         <button type="button" aria-label={`امسح عينة ${sm.date}`}
                           onClick={async () => {
                             if (!(await askConfirm(`هنشيل عينة ${arDate(sm.date)} من سجل الوزن.`, { danger: true, confirmLabel: 'امسح' }))) return
-                            try { await deleteSample(sm.id); showToast('اتمسحت العينة'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح العينة', 'error') }
+                            try { await deleteSample(sm.id); showToast('اتمسحت العينة'); const fresh = await bootstrap({ force: true }); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح العينة', 'error') }
                           }}
                           className="grid h-8 w-8 place-items-center rounded-lg border border-line text-clay">
                           <Icon name="x" size={13} />
@@ -460,7 +460,7 @@ export default function Pond({ pondId, onTab }) {
             </Card>
           </div>
           <div className="mt-3 grid grid-cols-2 ff-grid2 gap-2 px-5">
-            <button type="button" onClick={() => openEntrySheet({ kind: 'feed', cycleId: live.id, onSaved: () => bootstrap().then(setD) })}
+            <button type="button" onClick={() => openEntrySheet({ kind: 'feed', cycleId: live.id, onSaved: () => bootstrap({ force: true }).then(setD) })}
               className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
               <Icon name="plus" size={15} className="text-gold" /> علف أو مصروف
             </button>

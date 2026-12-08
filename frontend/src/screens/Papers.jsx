@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, LoadState } from '../components/ui'
-import { Num, Money, money, money2, arDate, NOUN, Counted } from '../lib/format'
+import { Num, Money, money, one, arDate, NOUN, Counted } from '../lib/format'
 import { useData } from '../lib/useData'
 import { shareSheet } from '../lib/share'
 
@@ -114,16 +114,16 @@ export function DeliveryNote({ sale, farm, onBack }) {
                 {boxes.map((b) => (
                   <tr key={b.seq} className="border-b border-line-2">
                     <td className="py-1.5 font-bold">{b.seq}</td>
-                    <td className="py-1.5"><Num>{money2(b.gross)}</Num> كجم</td>
-                    <td className="py-1.5"><Num>{money2(b.tare)}</Num> كجم</td>
-                    <td className="py-1.5 font-extrabold"><Num>{money2(b.net)}</Num> كجم</td>
+                    <td className="py-1.5"><Num>{one(b.gross)}</Num> كجم</td>
+                    <td className="py-1.5"><Num>{one(b.tare)}</Num> كجم</td>
+                    <td className="py-1.5 font-extrabold"><Num>{one(b.net)}</Num> كجم</td>
                   </tr>
                 ))}
                 <tr className="border-b border-line font-extrabold">
                   <td className="py-2">المجموع</td>
-                  <td className="py-2"><Num>{money2(gross)}</Num></td>
-                  <td className="py-2"><Num>{money2(tare)}</Num></td>
-                  <td className="py-2"><Num>{money2(net)}</Num></td>
+                  <td className="py-2"><Num>{one(gross)}</Num></td>
+                  <td className="py-2"><Num>{one(tare)}</Num></td>
+                  <td className="py-2"><Num>{one(net)}</Num></td>
                 </tr>
               </tbody>
             </table>
@@ -131,7 +131,7 @@ export function DeliveryNote({ sale, farm, onBack }) {
 
           <div className="mt-3 grid grid-cols-2 gap-y-1.5 text-[0.8333rem]">
             <p className="font-semibold text-ink-3">الصافي</p>
-            <p className="font-extrabold"><Num>{money2(sale.kg)}</Num> كجم</p>
+            <p className="font-extrabold"><Num>{one(sale.kg)}</Num> كجم</p>
             <p className="font-semibold text-ink-3">سعر الكيلو</p>
             <p className="font-extrabold"><Money value={sale.unit_price} /></p>
             <p className="font-semibold text-ink-3">الإجمالي</p>
@@ -191,7 +191,7 @@ export function BuyerStatement({ buyer, farm, onOpen, onBack }) {
                 </div>
                 <div className="mt-0.5 flex items-baseline justify-between gap-2 text-[0.7778rem] font-semibold text-ink-3">
                   <span className="min-w-0">
-                    {e.species || e.category || 'سمك'} · <Num>{money2(e.kg)}</Num> كجم
+                    {e.species || e.category || 'سمك'} · <Num>{one(e.kg)}</Num> كجم
                     {e.unit_price ? ` · ${money(e.unit_price)} جنيه/كيلو` : ''}
                   </span>
                   <span className={e.credit ? 'flex-none font-extrabold text-clay' : 'flex-none'}>{e.credit ? 'آجل' : 'نقدي'}</span>
@@ -204,7 +204,7 @@ export function BuyerStatement({ buyer, farm, onOpen, onBack }) {
             <p className="font-semibold text-ink-3">عدد البيعات</p>
             <p className="font-extrabold"><Counted n={buyer.list.length} forms={NOUN.entry} /></p>
             <p className="font-semibold text-ink-3">إجمالي الكيلو</p>
-            <p className="font-extrabold"><Num>{money2(buyer.kg)}</Num> كجم</p>
+            <p className="font-extrabold"><Num>{one(buyer.kg)}</Num> كجم</p>
             <p className="font-semibold text-ink-3">إجمالي المبلغ</p>
             <p className="text-[1rem] font-extrabold"><Money value={buyer.amount} /></p>
             <p className="font-semibold text-ink-3">اتقبض</p>
@@ -252,7 +252,7 @@ export default function Papers() {
             <div className="grid grid-cols-3 gap-2 text-center">
               <div>
                 <p className="text-[0.7778rem] font-semibold text-ink-3">كيلو</p>
-                <p className="text-[1rem] font-extrabold"><Num>{money2(totalKg)}</Num></p>
+                <p className="text-[1rem] font-extrabold"><Num>{one(totalKg)}</Num></p>
               </div>
               <div>
                 <p className="text-[0.7778rem] font-semibold text-ink-3">مبيعات</p>
@@ -276,7 +276,7 @@ export default function Papers() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[1rem] font-extrabold">{b.who}</p>
                     <p className="text-[0.7778rem] font-semibold text-ink-3">
-                      <Counted n={b.list.length} forms={NOUN.entry} /> · <Num>{money2(b.kg)}</Num> كجم
+                      <Counted n={b.list.length} forms={NOUN.entry} /> · <Num>{one(b.kg)}</Num> كجم
                       {b.credit ? ` · آجل ${money(b.credit)}` : ''}
                     </p>
                   </div>

@@ -28,7 +28,7 @@ export default function Settings({ onTab }) {
         name: extra.name !== undefined ? extra.name : (setting.name || ''),
         share: extra.share !== undefined ? extra.share : (setting.share || 50),
       })
-      const fresh = await bootstrap()
+      const fresh = await bootstrap({ force: true })
       setD(fresh)
       showToast(has ? 'الشريك اتفعّل' : 'الشريك اتقفل، وبياناته محفوظة')
     } catch (e) {

@@ -37,7 +37,7 @@ export default function Money({ onTab }) {
         return v
       },
     })
-    if (r) { showToast(side === 'in' ? 'اتسجّل القبض' : 'اتسجّل الدفع'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast(side === 'in' ? 'اتسجّل القبض' : 'اتسجّل الدفع'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   return (

@@ -41,7 +41,7 @@ export default function Obligations() {
   const total = open.reduce((s, o) => s + o.amount, 0)
   const next = open[0]
 
-  const refresh = async () => { const fresh = await bootstrap(); setD(fresh) }
+  const refresh = async () => { const fresh = await bootstrap({ force: true }); setD(fresh) }
 
   const addObligation = async () => {
     const r = await openSheet({

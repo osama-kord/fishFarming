@@ -39,7 +39,7 @@ export default function Workers() {
   const paid = workers.reduce((s, w) => s + w.paid, 0)
   const unknownCount = workers.length - known.length
 
-  const refresh = async () => { const fresh = await bootstrap(); setD(fresh) }
+  const refresh = async () => { const fresh = await bootstrap({ force: true }); setD(fresh) }
 
   const workerFields = (w) => [
     { name: 'name', label: 'الاسم', required: true, defaultValue: w?.name || '', placeholder: 'مثال: محمود' },

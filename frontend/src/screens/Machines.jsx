@@ -21,7 +21,7 @@ export default function Machines() {
 
   const removeCut = async (c) => {
     if (!(await askConfirm(`هنشيل قطع الكهربا المسجّل يوم ${arDate(c.date)}.`, { danger: true, confirmLabel: 'امسح' }))) return
-    try { await deletePower(c.id); showToast('اتمسح قطع الكهربا'); const fresh = await bootstrap(); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+    try { await deletePower(c.id); showToast('اتمسح قطع الكهربا'); const fresh = await bootstrap({ force: true }); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
   const powerSheet = async () => {
@@ -41,7 +41,7 @@ export default function Machines() {
         return v
       },
     })
-    if (r) { showToast('اتسجل قطع الكهربا'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتسجل قطع الكهربا'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   // الموتور نفسه: إضافة وتعديل ومسح. السولار والصيانة ليهم سجلاتهم، والمسح بيترفض
@@ -73,12 +73,12 @@ export default function Machines() {
         return v
       },
     })
-    if (r) { showToast(m ? 'اتحفظ الموتور' : 'اتضاف الموتور'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast(m ? 'اتحفظ الموتور' : 'اتضاف الموتور'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   const removeMotor = async (m) => {
     if (!(await askConfirm(`هنمسح ${m.name} من الموتيرات.`, { danger: true, confirmLabel: 'امسح' }))) return
-    try { await deleteMachine(m.id); showToast('اتمسح الموتور'); const fresh = await bootstrap(); setD(fresh) }
+    try { await deleteMachine(m.id); showToast('اتمسح الموتور'); const fresh = await bootstrap({ force: true }); setD(fresh) }
     catch (e) { showToast(e?.message || 'مش قادر أمسح الموتور', 'error') }
   }
 
@@ -98,7 +98,7 @@ export default function Machines() {
         return v
       },
     })
-    if (r) { showToast('اتسجّلت التعبئة'); const fresh = await bootstrap(); setD(fresh) }
+    if (r) { showToast('اتسجّلت التعبئة'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
   return (

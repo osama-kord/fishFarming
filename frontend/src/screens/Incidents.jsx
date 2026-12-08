@@ -14,7 +14,7 @@ export default function Incidents() {
   const share = d.closed && d.closed.cost ? Math.round((total / d.closed.cost) * 100) : null
   const noWorker = list.filter((i) => !i.workerId).length
 
-  const refresh = async () => { const fresh = await bootstrap(); setD(fresh) }
+  const refresh = async () => { const fresh = await bootstrap({ force: true }); setD(fresh) }
 
   const addLoss = async () => {
     if (!workers.length) { showToast('ضيف العمال الأول، الحادثة لازم تكون على اسم واحد منهم', 'error'); return }

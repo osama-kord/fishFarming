@@ -70,12 +70,12 @@ export default function Home({ onOpen, onTab }) {
     if (q.key === 'stock') {
       if (!runC) { showToast('مفيش دورة شغالة تتسجل عليها التسكينة', 'error'); return null }
       const lot = await openLotSheet({ pondId: runC.pond_id, cycleId: runC.id, fishTypes: d.fishTypes })
-      if (lot) { const fresh = await bootstrap(); setD(fresh) }
+      if (lot) { const fresh = await bootstrap({ force: true }); setD(fresh) }
       return lot
     }
     if (q.key !== 'sample') {
       const r = await openEntrySheet({ kind: q.key, cycleId, workers: d.workers, fishTypes: d.fishTypes })
-      if (r) { const fresh = await bootstrap(); setD(fresh) }
+      if (r) { const fresh = await bootstrap({ force: true }); setD(fresh) }
       return r
     }
     if (!runC) { showToast('مفيش دورة شغالة تتسجل عليها العينة', 'error'); return null }
@@ -91,7 +91,7 @@ export default function Home({ onOpen, onTab }) {
       onSubmit: async (v) => {
         await addSample({ cycle_id: runC.id, avg_g: +v.weight, fish_count: v.count ? +v.count : 0, sample_date: v.entry_date || today() })
         showToast('اتسجلت العينة، ومتوسط الوزن اتحدّث')
-        const fresh = await bootstrap(); setD(fresh)
+        const fresh = await bootstrap({ force: true }); setD(fresh)
         return v
       },
     })

@@ -246,10 +246,13 @@ export async function bootstrap({ force = false } = {}) {
     machines: fx.machines, incidents: fx.incidents, receivables: fx.receivables,
     payables: fx.payables, breakEven: fx.breakEven, partner: fx.partner, cycles: fx.cycles,
   })
+  if (force) clearBootstrapCache()
   if (!force && bsRaw && Date.now() - bsAt < 2000) return bsShape(bsRaw)
   if (!bsPromise) {
     const token = localStorage.getItem('ff_token') || ''
-    bsPromise = fetchSafe(`${BASE}/bootstrap`, { credentials: 'include', headers: { Authorization: `Bearer ${token}` } })
+    // بعد أي حفظ بنقرا من الشبكة نفسها: كاش المتصفح بيدي نسخة قديمة فيبان الحفظ كأنه ماحصلش
+    const url = force ? `${BASE}/bootstrap?_=${Date.now()}` : `${BASE}/bootstrap`
+    bsPromise = fetchSafe(url, { credentials: 'include', cache: force ? 'no-store' : 'default', headers: { Authorization: `Bearer ${token}` } })
       .then(async (r) => {
         if (r.status === 401) { sessionDead(); throw new Error('الجلسة انتهت، ادخل تاني') }
         if (!r.ok) throw new Error('الخدمة مش راجعة دلوقتي، جرّب تاني')

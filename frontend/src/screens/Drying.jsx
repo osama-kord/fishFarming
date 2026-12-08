@@ -13,7 +13,7 @@ export default function Drying() {
   const ponds = d.ponds || []
   const dryings = d.dryings || []
   const empty = d.emptyPonds || []
-  const refresh = async () => setD(await bootstrap())
+  const refresh = async () => setD(await bootstrap({ force: true }))
 
   // القفلة بتبدأ من يوم الحصاد. لو مفيش طلعة مسجلة، من آخر يوم في دورة قفلت على الحوض.
   const startOf = (pondId) => {

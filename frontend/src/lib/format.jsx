@@ -129,6 +129,7 @@ export const NOUN = {
   cycle: { one: 'دورة', two: 'دورتين', few: 'دورات', many: 'دورة' },
   incident: { one: 'حادثة', two: 'حادثتين', few: 'حوادث', many: 'حادثة' },
   worker: { one: 'عامل', two: 'عاملين', few: 'عمال', many: 'عامل' },
+  person: { one: 'شخص', two: 'اتنين', few: 'أشخاص', many: 'شخص' },
   lot: { one: 'تسكينة', two: 'تسكينتين', few: 'تسكينات', many: 'تسكينة' },
   account: { one: 'حساب', two: 'حسابين', few: 'حسابات', many: 'حساب' },
   payment: { one: 'دفعة', two: 'دفعتين', few: 'دفعات', many: 'دفعة' },

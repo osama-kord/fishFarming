@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, LoadState, showToast } from '../components/ui'
-import { Num, money, one } from '../lib/format'
+import { Num, money, one, countedText } from '../lib/format'
 import { downloadReport, getReportDoc } from '../lib/api'
 import { buildReportPdf } from '../lib/pdf'
 import { useData } from '../lib/useData'
@@ -130,7 +130,7 @@ export default function Reports() {
           </select>
           {cy && (
             <p className="mt-1.5 text-[0.7778rem] font-semibold text-ink-3">
-              {cy.pondName ? `${cy.pondName} · ` : ''}<Num>{cy.entryCount}</Num> حركة مسجّلة
+              {cy.pondName ? `${cy.pondName} · ` : ''}{countedText(cy.entryCount, { one: 'حركة مسجّلة', two: 'حركتين مسجّلة', few: 'حركات مسجّلة', many: 'حركة مسجّلة' })}
             </p>
           )}
         </Card>

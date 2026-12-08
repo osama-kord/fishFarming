@@ -53,7 +53,7 @@ export default function Harvest() {
   const grades = d.grades || []
   const ponds = d.ponds || []
   const types = (d.fishTypes || []).map((t) => (typeof t === 'string' ? t : t.name)).filter(Boolean)
-  const refresh = async () => { const fresh = await bootstrap(); setD(fresh) }
+  const refresh = async () => { const fresh = await bootstrap({ force: true }); setD(fresh) }
 
   // أسبوعه: آخر 7 يوم، والدرجات متجمعة زي ما هي في اليوم
   const weekFrom = (() => {
@@ -504,7 +504,7 @@ export default function Harvest() {
 
       {ownerList.length ? (
         <>
-          <SectionHead title="اللي بيجيبوا" note={<Counted n={ownerList.length} forms={NOUN.truck} />} />
+          <SectionHead title="اللي بيجيبوا" note={<Counted n={ownerList.length} forms={NOUN.person} />} />
           <div className="grid grid-cols-1 gap-2 px-5">
             {ownerList.map((o) => (
               <Card key={`${o.owner}·${o.phone}`} className="p-3">

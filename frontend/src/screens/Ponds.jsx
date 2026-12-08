@@ -33,7 +33,7 @@ export default function Ponds({ onTab }) {
                 <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-green-soft text-green"><Icon name="pond" size={17} /></span>
                 <span className="min-w-0">
                   <span className="block truncate text-[1rem] font-extrabold">{p.name}</span>
-                  <span className="block truncate text-[0.7778rem] font-semibold text-ink-3">{p.feddan} فدان · {p.species}</span>
+                  <span className="block truncate text-[0.7778rem] font-semibold text-ink-3">{Number(p.feddan) > 0 ? `${p.feddan} فدان` : 'المساحة مش متسجّلة'} · {p.species}</span>
                 </span>
               </button>
               <div className="shrink-0">{p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>}</div>

@@ -29,7 +29,7 @@ export default function Cash() {
   const peopleOpts = people.map((n) => ({ value: n, label: n }))
   const recvOpts = [...peopleOpts, { value: '__other__', label: 'اسم مش في القائمة' }]
 
-  const save = async (fresh) => { const f = fresh ? await bootstrap() : null; if (f) setD(f) }
+  const save = async (fresh) => { const f = fresh ? await bootstrap({ force: true }) : null; if (f) setD(f) }
 
   const newPayment = async () => {
     const r = await openSheet({
@@ -112,7 +112,7 @@ export default function Cash() {
     try {
       await renameCashHand({ from: h.name, to })
       showToast('اتغيّر الاسم')
-      const fresh = await bootstrap()
+      const fresh = await bootstrap({ force: true })
       setD(fresh)
     } catch (e) { showToast(e?.message || 'مش قادر أغيّر الاسم', 'error') }
   }

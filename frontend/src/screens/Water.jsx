@@ -27,7 +27,7 @@ export default function Water() {
   const pg = usePaged(turns.length, 30)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
-  const refresh = async () => setD(await bootstrap())
+  const refresh = async () => setD(await bootstrap({ force: true }))
 
   const answer = async (t, a) => {
     try {
