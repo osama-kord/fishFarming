@@ -18,6 +18,8 @@ export function savedFontLevel() {
 export function applyFontLevel(level) {
   const found = FONT_LEVELS.find((l) => l.key === level) || FONT_LEVELS[1]
   document.documentElement.style.setProperty('--ff-scale', String(found.scale))
+  // كلاس على الجذر بيتغير مع المستوى: عليه بتتقلل الخانات لما الخط يكبر
+  try { document.documentElement.setAttribute('data-fs', found.key) } catch { /* ignore */ }
   try { localStorage.setItem(KEY, found.key) } catch { /* المتصفح قافل التخزين */ }
   return found.key
 }

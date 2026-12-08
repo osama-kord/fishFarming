@@ -120,7 +120,7 @@ export default function Cash() {
         </div>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2 px-5">
+      <div className="mt-3 grid grid-cols-2 ff-grid2 gap-2 px-5">
         <button type="button" onClick={newPayment}
           className="min-h-11 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">سجّل دفعة</button>
         <button type="button" onClick={newHandover}

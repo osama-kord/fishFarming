@@ -36,7 +36,7 @@ export default function Ponds({ onTab }) {
               </div>
               <div className="ms-auto">{p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>}</div>
             </div>
-            <div className="mt-3 flex gap-4 border-t border-line-2 pt-3">
+            <div className="mt-3 ff-stats border-t border-line-2 pt-3">
               {(p.status === 'closed'
                 ? [['الربح', p.closed ? p.closed.profit : 'مش معروف', p.closed ? 'جنيه' : ''], ['تكلفة الكيلو', p.closed ? one(p.closed.costPerKg) : 'مش معروف', ''], ['خرج', p.closed ? p.closed.kgSold : 'مش معروف', p.closed ? 'كجم' : '']]
                 : [['صرفت', p.running ? p.running.cost : 'مش معروف', p.running ? 'جنيه' : ''], ['في الحوض', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? p.running.inPondKg : 'مش معروف', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? 'كجم' : ''], ['اليوم', p.running && p.running.day ? p.running.day : 'مش معروف', '']]

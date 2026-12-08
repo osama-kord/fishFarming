@@ -109,7 +109,7 @@ export default function Feed() {
                 الأحواض أكلت أكتر من اللي مسجّل إنه دخل. سجّل الشوالات اللي جبتها.
               </p>
             ) : null}
-            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line/70 pt-3">
+            <div className="mt-3 grid grid-cols-3 ff-grid3 gap-2 border-t border-line/70 pt-3">
               <div>
                 <div className="text-[0.7778rem] font-semibold text-ink-3">دخل</div>
                 <div className="mt-0.5 text-[1rem] font-extrabold"><Num>{one(t.kgIn)}</Num> <span className="text-[0.7778rem] font-semibold text-ink-3">كجم</span></div>

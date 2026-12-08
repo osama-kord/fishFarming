@@ -176,7 +176,7 @@ export default function Pond({ pondId, onTab }) {
                 <Pill tone="sky">يوم <Num>{Math.max(0, Math.round((new Date(`${today()}T00:00:00`) - new Date(`${live.start_date}T00:00:00`)) / 86400000))}</Num></Pill>
                 <span className="text-[0.7778rem] font-semibold text-ink-3">اتسكنت <DateText>{arDate(live.start_date)}</DateText></span>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 grid grid-cols-3 ff-grid3 gap-2">
                 <div>
                   <div className="text-[0.7778rem] font-semibold text-ink-3">التكلفة لحد دلوقتي</div>
                   <div className="text-[1rem] font-extrabold"><Money value={live.totals.cost} currency="" /></div>
@@ -280,7 +280,7 @@ export default function Pond({ pondId, onTab }) {
                 <>
                   <div className="rounded-xl border border-dashed border-line-2 bg-paper-2/50 px-2.5 pb-2.5 pt-2">
                   <p className="mb-1.5 text-[0.7778rem] font-extrabold text-ink-3">إجمالي التسكين</p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 ff-grid3 gap-2">
                     {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), lotAvg === null ? '' : 'جم'], ['تكلفة التسكين', money(lotCost), 'جنيه']].map(([l, v, u], i) => (
                       <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
                         <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
@@ -437,7 +437,7 @@ export default function Pond({ pondId, onTab }) {
               )}
             </Card>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 px-5">
+          <div className="mt-3 grid grid-cols-2 ff-grid2 gap-2 px-5">
             <button type="button" onClick={() => openEntrySheet({ kind: 'feed', cycleId: live.id, onSaved: () => bootstrap().then(setD) })}
               className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
               <Icon name="plus" size={15} className="text-gold" /> علف أو مصروف
@@ -481,7 +481,7 @@ export default function Pond({ pondId, onTab }) {
                   <DateText>{arDate(c.start_date)}</DateText>
                   {c.end_date ? <> — <DateText>{arDate(c.end_date)}</DateText></> : null}
                 </p>
-                <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line-2 pt-2">
+                <div className="mt-2 grid grid-cols-3 ff-grid3 gap-2 border-t border-line-2 pt-2">
                   <div>
                     <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة</div>
                     <div className="text-[0.8333rem] font-extrabold"><Money value={t.cost} currency="" /></div>

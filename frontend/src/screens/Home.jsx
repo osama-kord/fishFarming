@@ -268,7 +268,7 @@ export default function Home({ onOpen, onTab }) {
             <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">
               {cycleLine(running.cycle, running.pond, running.day ? `يوم ${running.day}` : null)}
             </p>
-            <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line-2 pt-2.5">
+            <div className="mt-2.5 grid grid-cols-3 ff-grid3 gap-2 border-t border-line-2 pt-2.5">
               {[['في الحوض', running.inPondKg === null || running.inPondKg === undefined ? 'مش معروف' : money(running.inPondKg), running.inPondKg === null || running.inPondKg === undefined ? '' : 'كجم'], [running.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', one(running.costPerKg), ''], ['متوسط الوزن', running.avgWeightG ? money(running.avgWeightG) : '—', running.avgWeightG ? 'جم' : '']].map(([l, v, u], i) => (
                 <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
                   <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
@@ -325,7 +325,7 @@ export default function Home({ onOpen, onTab }) {
       </div>
 
       <SectionHead title="تسجيل سريع" note="بضغطة" />
-      <div className="grid grid-cols-3 gap-2 px-5">
+      <div className="grid grid-cols-3 ff-grid3 gap-2 px-5">
         {QUICK.map((q) => (
           <button key={q.key} type="button" onClick={() => quick(q)}
             className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border text-[0.8333rem] font-bold ${

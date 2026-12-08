@@ -113,6 +113,12 @@ button:disabled { cursor: not-allowed; }
 
 /* مقياس الخط: الأساس 18px، والاختيار (عادي / كبير / كبير جدًا) بيغيّره من متغير واحد على الجذر */
 html { font-size: calc(20px * var(--ff-scale, 1)); }
+/* الخانات بتتقلل لما الخط يكبر بدل ما العنوان أو الرقم يتقطع على سطرين */
+[data-fs="large"] .ff-grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+[data-fs="large"] .ff-grid2 { grid-template-columns: minmax(0, 1fr) !important; }
+.ff-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem .9rem; }
+[data-fs="large"] .ff-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.money, .ff-num { white-space: nowrap; }
 body { font-size: 1rem; line-height: 1.5; }
 
 /* مفيش سكرول أفقي على أي شاشة: أي حاجة أوسع من الشاشة تتحصّر جوه الكارت بتاعها */
