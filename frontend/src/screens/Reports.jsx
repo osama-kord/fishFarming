@@ -140,7 +140,7 @@ export default function Reports() {
       </div>
 
       <SectionHead title="تقارير المزرعة" note={<><Num>4</Num> تقارير</>} />
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {FARM_DOCS.map((doc) => <Doc key={doc.key} doc={doc} withCycle={false} />)}
       </div>
 

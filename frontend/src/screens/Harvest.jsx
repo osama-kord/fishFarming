@@ -505,7 +505,7 @@ export default function Harvest() {
       {ownerList.length ? (
         <>
           <SectionHead title="اللي بيجيبوا" note={<Counted n={ownerList.length} forms={NOUN.truck} />} />
-          <div className="grid gap-2 px-5">
+          <div className="grid grid-cols-1 gap-2 px-5">
             {ownerList.map((o) => (
               <Card key={`${o.owner}·${o.phone}`} className="p-3">
                 <div className="flex items-baseline justify-between gap-2">

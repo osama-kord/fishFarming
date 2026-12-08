@@ -25,7 +25,7 @@ export default function Ponds({ onTab }) {
   return (
     <div className="fade-up">
       <SectionHead title="الأحواض" note={<><Counted n={d.ponds.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan} forms={NOUN.feddan} /></>} />
-      <div className="grid gap-2.5 px-5">
+      <div className="grid grid-cols-1 gap-2.5 px-5">
         {d.ponds.map((p) => (
           <Card key={p.id} className="p-4">
             <div className="flex items-center gap-2">

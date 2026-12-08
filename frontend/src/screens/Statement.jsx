@@ -104,7 +104,7 @@ export default function Statement({ who, onTab }) {
       {rows.length === 0 ? (
         <EmptyState icon="receipt" title="مفيش حركات" line="لسه مفيش حاجة مسجلة بينك وبينه." />
       ) : (
-        <div className="grid gap-2 px-5">
+        <div className="grid grid-cols-1 gap-2 px-5">
           {rows.map((r, i) => (
             <Card key={i} className="p-3">
               <div className="flex items-start justify-between gap-2">

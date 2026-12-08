@@ -115,7 +115,7 @@ export default function Home({ onOpen, onTab }) {
             ) : null}
           </Card>
         ) : (
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {needs.rows.slice(0, 3).map((r) => <NeedRow key={r.key} row={r} onGo={go} />)}
           </div>
         )}
@@ -127,7 +127,7 @@ export default function Home({ onOpen, onTab }) {
         action={runningCycles.length ? 'كل الأحواض' : undefined}
         onAction={() => go('ponds')}
       />
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {runningCycles.length === 0 ? (
           <EmptyState icon="pond" title="مفيش دورة شغالة" line="ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا." />
         ) : runningCycles.map(({ c, pond, grade, price }) => {

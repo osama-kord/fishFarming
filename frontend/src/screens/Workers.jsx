@@ -133,7 +133,7 @@ export default function Workers() {
       </div>
 
       <SectionHead title="اللي في المزرعة" note="اضغط على العامل تسجّل له دفعة" />
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {workers.length === 0 ? (
           <Card className="p-4 text-center">
             <p className="text-[1rem] font-extrabold">مفيش عمال مسجّلين</p>

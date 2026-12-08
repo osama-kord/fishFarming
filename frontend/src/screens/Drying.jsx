@@ -131,7 +131,7 @@ export default function Drying() {
       </div>
 
       <SectionHead title="التجفيف المسجّل" note={dryings.length ? <Counted n={dryings.length} forms={NOUN.drying} /> : 'مفيش تجفيف مسجّل'} />
-      <div className="grid gap-2 px-5 pb-4">
+      <div className="grid grid-cols-1 gap-2 px-5 pb-4">
         {dryings.length === 0 ? (
           <EmptyState icon="sun" title="مفيش تجفيف مسجّل"
             line="بعد الحصاد الحوض بيفضل فاضي شوية. سجّل من إمتى وهو قافل وإمتى بقى جاهز، والتطبيق يوريك الحوض قعد فاضي كام يوم، ويقولك أنهي حوض واقف فاضي دلوقتي." />

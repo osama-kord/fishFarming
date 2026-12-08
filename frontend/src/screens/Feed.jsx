@@ -99,7 +99,7 @@ export default function Feed() {
         <ReorderCard ro={t && t.reorder} />
       </div>
 
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {hasIn ? (
           <Card className="min-w-0 p-4">
             <div className="text-[0.7778rem] font-semibold text-ink-3">فاضل في المخزن</div>

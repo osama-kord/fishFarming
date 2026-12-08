@@ -79,7 +79,7 @@ export default function Water() {
       </div>
 
       <SectionHead title="سجل المناوبات" note={turns.length ? <Counted n={turns.length} forms={NOUN.waterTurn} /> : 'مفيش مناوبات'} />
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {turns.length === 0 ? (
           <EmptyState icon="drop" title="مفيش مناوبات مسجّلة"
             line="سجّل المناوبة بتاريخها ووقتها، والتطبيق يفضل يوريهالك على الرئيسية قبل ميعادها وفي وقته، وتقول وصلت ولا لأ بضغطة." />
@@ -128,7 +128,7 @@ export default function Water() {
       </div>
 
       <SectionHead title="قرايات المية" note={readings.length ? <Counted n={(d.water || []).length} forms={NOUN.reading} /> : 'مفيش قرايات'} />
-      <div className="grid gap-2 px-5 pb-4">
+      <div className="grid grid-cols-1 gap-2 px-5 pb-4">
         {readings.length === 0 ? (
           <EmptyState icon="drop" title="مفيش قرايات" line="القرايات بتتسجل من شاشة الحوض، وممكن تتعلّق بمناوبة عشان تعرف سبب القراية الوحشة." />
         ) : readings.map((w) => {

@@ -26,7 +26,7 @@ export default function Prices() {
     <div className="fade-up">
       <SectionHead title="سعر الدرجات"
         note={pricedCount ? <><Counted n={pricedCount} forms={NOUN.grade} /> عليها سعر</> : 'مفيش أسعار مسجلة'} />
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {prices.length === 0 ? (
           <EmptyState title="مفيش درجات" line="الدرجات بتتظبط من أوراق البيع، وبعدها كل سطر في العربية بيسجل درجته وسعره." />
         ) : prices.map((p) => {
@@ -90,7 +90,7 @@ export default function Prices() {
       </div>
 
       <SectionHead title="الحلقة" note={brokers.length ? <Counted n={brokers.length} forms={NOUN.broker} /> : 'مفيش سماسرة مسجلين'} />
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {brokers.length === 0 ? (
           <EmptyState title="مفيش عمولة مسجلة"
             line="في عربية الطلعة، اكتب اسم السمسار وعمولته (نسبة أو مبلغ)، والصافي بعد العمولة بيظهر لوحده." />
@@ -122,7 +122,7 @@ export default function Prices() {
       </div>
 
       <SectionHead title="المشترين" note={buyers.length ? <Counted n={buyers.length} forms={NOUN.buyer} /> : 'مفيش مشترين'} />
-      <div className="grid gap-2 px-5 pb-4">
+      <div className="grid grid-cols-1 gap-2 px-5 pb-4">
         {buyers.length === 0 ? (
           <EmptyState title="مفيش مشترين مسجلين" line="أول عربية تتحمل في طلعة، صاحبها بيبقى مشتري هنا، وكل زيارة بتتسجل عليه." />
         ) : buyers.map((b) => (

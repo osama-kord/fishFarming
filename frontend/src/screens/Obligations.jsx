@@ -182,7 +182,7 @@ export default function Obligations() {
           {open.length > 0 && (
             <>
               <SectionHead title="مستنية" note="مع تنبيه قبلها" />
-              <div className="grid gap-2 px-5">
+              <div className="grid grid-cols-1 gap-2 px-5">
                 {open.map((o) => <Row key={o.id} o={o} />)}
               </div>
             </>
@@ -191,7 +191,7 @@ export default function Obligations() {
           {done.length > 0 && (
             <>
               <SectionHead title="خلصت" note={<Counted n={done.length} forms={NOUN.due} />} />
-              <div className="grid gap-2 px-5">
+              <div className="grid grid-cols-1 gap-2 px-5">
                 {done.map((o) => <Row key={o.id} o={o} />)}
               </div>
             </>

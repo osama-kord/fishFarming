@@ -489,7 +489,7 @@ export default function Pond({ pondId, onTab }) {
       {past.length === 0 ? null : (
         <>
           <SectionHead title="الدورات السابقة" note={<Counted n={past.length} forms={NOUN.cycle} />} />
-          <div className="grid gap-2 px-5">
+          <div className="grid grid-cols-1 gap-2 px-5">
           {[...past].reverse().map((c) => {
             const t = c.totals
             const open = c.status !== 'closed'

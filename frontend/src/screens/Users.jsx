@@ -51,7 +51,7 @@ export default function Users() {
   return (
     <div className="pb-6">
       <SectionHead title="المستخدمين والحسابات" note={<Counted n={state.users.length} forms={NOUN.account} />} />
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {state.users.map((u) => (
           <Card key={u.id} className="flex items-center gap-2.5 p-3.5">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold-soft text-gold-ink"><Icon name="user" size={17} /></div>

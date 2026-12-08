@@ -163,7 +163,7 @@ export default function Machines() {
       </div>
 
       <SectionHead title="الموتيرات" note="ساعات · سولار · صيانة" />
-      <div className="grid gap-2 px-5">
+      <div className="grid grid-cols-1 gap-2 px-5">
         {ms.map((m) => {
           const lph = m.hours > 0 ? Math.round((m.liters / m.hours) * 10) / 10 : null
           const days = typeof m.daysLeft === 'number' ? m.daysLeft : null

@@ -133,7 +133,7 @@ export default function Cash() {
           <EmptyState icon="wallet" title="مفيش فلوس متسجّلة" line="سجّل أول دفعة، وحدد مين استلمها." />
         </div>
       ) : (
-        <div className="grid gap-2 px-5">
+        <div className="grid grid-cols-1 gap-2 px-5">
           {hands.map((h) => (
             <Card key={h.name} className="p-3.5">
               <div className="flex items-baseline justify-between gap-2">
@@ -168,7 +168,7 @@ export default function Cash() {
       {payments.length === 0 ? (
         <div className="px-5"><EmptyState icon="receipt" title="مفيش دفعات" line="كل قبض بيتسجل بمستلم ووصل." /></div>
       ) : (
-        <div className="grid gap-2 px-5">
+        <div className="grid grid-cols-1 gap-2 px-5">
           {payments.slice(0, 20).map((p) => (
             <Card key={p.id} className="p-3.5">
               <div className="flex items-baseline justify-between gap-2">
@@ -195,7 +195,7 @@ export default function Cash() {
       {handovers.length === 0 ? (
         <div className="px-5"><EmptyState icon="handshake" title="مفيش تسليم" line="لما حد يسلّم فلوس لحد، سجّلها هنا." /></div>
       ) : (
-        <div className="grid gap-2 px-5">
+        <div className="grid grid-cols-1 gap-2 px-5">
           {handovers.slice(0, 20).map((h) => (
             <Card key={h.id} className="p-3.5">
               <div className="flex items-baseline justify-between gap-2">

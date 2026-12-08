@@ -69,7 +69,7 @@ export default function Incidents() {
       {list.length === 0 ? (
         <EmptyState icon="alert" title="مفيش كوارث مسجّلة" line="لو حصل نفوق أو سرقة، سجّلها هنا عشان تتحسب في التكلفة وعلى اسم اللي مسؤول." />
       ) : (
-        <div className="grid gap-2 px-5">
+        <div className="grid grid-cols-1 gap-2 px-5">
           {list.map((i) => (
             <Card key={i.id} className="p-3.5">
               <div className="flex items-start gap-3">

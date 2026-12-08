@@ -75,7 +75,7 @@ export default function Money({ onTab }) {
       {rows.length === 0 ? (
         <EmptyState icon="receipt" title="مفيش حسابات مفتوحة" line="كل اللي ليك اتقبض، وكل اللي عليك اتدفع." />
       ) : (
-        <div className="grid gap-2 px-5">
+        <div className="grid grid-cols-1 gap-2 px-5">
           {rows.map((r) => (
             <Card key={r.id} className="p-3.5">
               <button type="button" onClick={() => onTab && onTab(`statement:${encodeURIComponent(r.who)}`)} className="flex w-full items-center gap-2 text-start">

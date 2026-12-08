@@ -42,7 +42,7 @@ export default function FarmExpenses() {
       {(t.byKind || []).length ? (
         <>
           <SectionHead title="بالنوع" />
-          <div className="grid gap-2 px-5">
+          <div className="grid grid-cols-1 gap-2 px-5">
             {(t.byKind || []).map((k) => (
               <Card key={k.kind} className="flex items-center justify-between p-3">
                 <span className="text-[0.8333rem] font-extrabold">{k.kindLabel}</span>
@@ -56,7 +56,7 @@ export default function FarmExpenses() {
       {(t.byYear || []).length ? (
         <>
           <SectionHead title="بالسنة" />
-          <div className="grid gap-2 px-5">
+          <div className="grid grid-cols-1 gap-2 px-5">
             {(t.byYear || []).map((y) => (
               <Card key={y.year} className="flex items-center justify-between p-3">
                 <span className="text-[0.8333rem] font-extrabold"><Num>{y.year}</Num></span>
@@ -69,7 +69,7 @@ export default function FarmExpenses() {
 
       <SectionHead title="المستحقات المدفوعة" note={paid.length ? <Counted n={paid.length} forms={NOUN.payment} /> : ''} />
       {paid.length ? (
-        <div className="grid gap-2 px-5">
+        <div className="grid grid-cols-1 gap-2 px-5">
           {paid.map((r) => (
             <Card key={r.id} className="p-3.5">
               <div className="flex items-start justify-between gap-3">
@@ -97,7 +97,7 @@ export default function FarmExpenses() {
       {(data.legacyPaid || []).length ? (
         <>
           <SectionHead title="مدفوع قبل تسجيل الدفعات" note={<Counted n={data.legacyPaid.length} forms={NOUN.due} />} />
-          <div className="grid gap-2 px-5">
+          <div className="grid grid-cols-1 gap-2 px-5">
             <Card className="p-3 text-[0.7778rem] font-semibold leading-6 text-ink-2">
               دي مستحقات متعلّمة مدفوع من قبل ما الدفعات تتسجل، فمفيش لها تاريخ دفع ولا خزنة. مش محسوبة في الإجمالي اللي فوق، ومش داخلة في سجل الفلوس اللي خرجت.
             </Card>
@@ -123,7 +123,7 @@ export default function FarmExpenses() {
 
       <SectionHead title="كل الفلوس اللي خرجت" note={out.length ? <Counted n={out.length} forms={NOUN.entry} /> : ''} />
       {out.length ? (
-        <div className="grid gap-2 px-5 pb-6">
+        <div className="grid grid-cols-1 gap-2 px-5 pb-6">
           {out.map((r, i) => (
             <Card key={`${r.source}-${i}`} className="flex items-center justify-between gap-3 p-3">
               <div className="min-w-0">
