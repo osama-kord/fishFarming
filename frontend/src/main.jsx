@@ -7,3 +7,10 @@ import App from './App'
 if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.classList.add('dark')
 
 createRoot(document.getElementById('root')).render(<App />)
+
+// التطبيق على الموبايل: القشرة تتخزن عشان يفتح من غير نت، والأرقام تفضل من الشبكة.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* مش مشكلة، التطبيق بيفضل شغال من الشبكة */ })
+  })
+}

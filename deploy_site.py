@@ -25,14 +25,15 @@ def assemble():
     if os.path.isdir(DIST):
         shutil.rmtree(DIST + ".old", ignore_errors=True)
     # frontend
-    for name in ("index.html",):
-        shutil.copy2(os.path.join(DIST, name), os.path.join(DEPLOY, name))
-    shutil.rmtree(os.path.join(DEPLOY, "assets"), ignore_errors=True)
-    shutil.copytree(os.path.join(DIST, "assets"), os.path.join(DEPLOY, "assets"))
-    # الخطوط بقت على السيرفر بتاعنا (مش Google)، فبتترفع مع كل ديبلوي
-    shutil.rmtree(os.path.join(DEPLOY, "fonts"), ignore_errors=True)
-    if os.path.isdir(os.path.join(DIST, "fonts")):
-        shutil.copytree(os.path.join(DIST, "fonts"), os.path.join(DEPLOY, "fonts"))
+    # كل اللي البيلد طلعه: index.html + assets + fonts + icons + manifest + sw.js
+    for name in os.listdir(DIST):
+        src = os.path.join(DIST, name)
+        dst = os.path.join(DEPLOY, name)
+        if os.path.isdir(src):
+            shutil.rmtree(dst, ignore_errors=True)
+            shutil.copytree(src, dst)
+        else:
+            shutil.copy2(src, dst)
     # api: everything the repo has except the host-owned config
     # السكربتات اللي بتتشغّل من السيرفر (seed) ما تطلعش على النت: أي حد يفتحها من غير حساب
     CLI_ONLY = {"config.php", "seed.php"}
