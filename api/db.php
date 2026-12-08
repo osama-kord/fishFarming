@@ -500,6 +500,8 @@ function ff_migrate(PDO $pdo, string $driver): void {
     try { $pdo->exec('ALTER TABLE payments ADD COLUMN payable_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN direction VARCHAR(4) NOT NULL DEFAULT 'in'"); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // نوع الاستحقاق (أرض/رخصة/تأمين/قسط/زريعة) بيتحفظ عشان يبان في القايمة من غير ما يبقى كله "استحقاق"
+    try { $pdo->exec("ALTER TABLE obligations ADD COLUMN kind VARCHAR(24) NOT NULL DEFAULT 'other'"); } catch (Throwable $e) { /* موجود بالفعل */ }
     // متوسط وزن الإصبعية وقت التسكين، عشان معامل التحويل يحسب النمو مش البيع بس
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN stocked_avg_g REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // كل تسكينة قديمة بقت لوط: التسكينات اللي اتسجلت قبل اللوطات بتتحول مرة واحدة،

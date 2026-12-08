@@ -470,8 +470,10 @@ if ($r === 'obligations' && $method === 'POST') {
     $farm = ff_farm_row($pdo);
     if (!$farm) ff_fail('مفيش مزرعة');
     if (trim((string)($b['title'] ?? '')) === '' || empty($b['due_date'])) ff_fail('البيان والتاريخ مطلوبين');
-    $pdo->prepare('INSERT INTO obligations (farm_id, title, amount, due_date, lead_days, paid, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
-        ->execute([$farm['id'], $b['title'], (float)($b['amount'] ?? 0), $b['due_date'], (int)($b['lead_days'] ?? 60), !empty($b['paid']) ? 1 : 0, $b['note'] ?? null, ff_now()]);
+    $okKinds = ['land', 'license', 'insurance', 'loan', 'fry', 'machine', 'other'];
+    $kind = in_array((string)($b['kind'] ?? ''), $okKinds, true) ? (string)$b['kind'] : 'other';
+    $pdo->prepare('INSERT INTO obligations (farm_id, title, kind, amount, due_date, lead_days, paid, note, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+        ->execute([$farm['id'], $b['title'], $kind, (float)($b['amount'] ?? 0), $b['due_date'], (int)($b['lead_days'] ?? 60), !empty($b['paid']) ? 1 : 0, $b['note'] ?? null, ff_now()]);
     ff_json(['id' => (int)$pdo->lastInsertId()], 201);
 }
 
@@ -483,9 +485,13 @@ if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
     $st->execute([$id, $farmId]);
     $o = $st->fetch(PDO::FETCH_ASSOC);
     if (!$o) ff_fail('المستحق مش موجود', 404);
-    $pdo->prepare('UPDATE obligations SET title = ?, amount = ?, due_date = ?, lead_days = ?, paid = ?, note = ? WHERE id = ?')
+    $okKinds2 = ['land', 'license', 'insurance', 'loan', 'fry', 'machine', 'other'];
+    $kind2 = array_key_exists('kind', $b)
+        ? (in_array((string)$b['kind'], $okKinds2, true) ? (string)$b['kind'] : 'other')
+        : (string)($o['kind'] ?? 'other');
+    $pdo->prepare('UPDATE obligations SET title = ?, kind = ?, amount = ?, due_date = ?, lead_days = ?, paid = ?, note = ? WHERE id = ?')
         ->execute([
-            $b['title'] ?? $o['title'], $b['amount'] ?? $o['amount'], $b['due_date'] ?? $o['due_date'],
+            $b['title'] ?? $o['title'], $kind2, $b['amount'] ?? $o['amount'], $b['due_date'] ?? $o['due_date'],
             $b['lead_days'] ?? $o['lead_days'],
             array_key_exists('paid', $b) ? (!empty($b['paid']) ? 1 : 0) : $o['paid'],
             $b['note'] ?? $o['note'], $id,
