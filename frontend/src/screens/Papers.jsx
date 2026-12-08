@@ -65,7 +65,7 @@ function DeliveryNote({ sale, farm, onBack }) {
           <div className="flex items-start justify-between border-b border-line pb-3">
             <div>
               <p className="text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
-              <p className="text-[0.7778rem] font-semibold text-ink-3">{farm?.place || ''}</p>
+              <p className="text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place || ''}</p>
             </div>
             <div className="text-end">
               <p className="text-[0.8333rem] font-extrabold">إذن تسليم</p>

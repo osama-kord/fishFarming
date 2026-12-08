@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import { printOverlay } from './ui'
 import { useMemo, useRef, useState } from 'react'
 import { arDate, money } from '../lib/format'
 
@@ -188,13 +189,17 @@ export default function InvoiceOverlay({ day, truck, farm, onClose }) {
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex flex-col bg-black/50 p-0 sm:items-center sm:justify-center sm:p-4" onClick={onClose}>
+    <div className="print-host fixed inset-0 z-[90] flex flex-col bg-black/50 p-0 sm:items-center sm:justify-center sm:p-4" onClick={onClose}>
       <div className="mt-auto flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-3xl bg-surface p-4 shadow-2xl sm:mt-0 sm:max-w-md sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
-        <div className="flex items-baseline justify-between">
+        <div className="no-print flex items-baseline justify-between gap-2">
           <h3 className="text-[1.1111rem] font-extrabold">فاتورة {truck.owner}</h3>
-          <button type="button" onClick={onClose} className="text-[0.7778rem] font-bold text-ink-3">اقفل</button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={printOverlay}
+              className="min-h-9 rounded-lg border border-line px-3 text-[0.7778rem] font-extrabold text-ink-2">اطبع</button>
+            <button type="button" onClick={onClose} className="text-[0.7778rem] font-bold text-ink-3">اقفل</button>
+          </div>
         </div>
 
         {/* الورقة نفسها: اللي هيتشاف على الشاشة هو اللي هيتطبع */}

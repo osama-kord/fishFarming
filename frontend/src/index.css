@@ -146,12 +146,55 @@ button:disabled { cursor: not-allowed; }
 .tab-fade { mask-image: linear-gradient(to left, transparent, #000 16px, #000 calc(100% - 16px), transparent); }
 
 @media print {
+  /* الورقة دايمًا بيضا بنص غامق، حتى لو التطبيق مفتوح على الوضع الغامق. */
+  :root, .dark {
+    --color-paper: #FFFFFF;
+    --color-paper-2: #F6F3EC;
+    --color-surface: #FFFFFF;
+    --color-ink: #0E1B17;
+    --color-ink-2: #33413B;
+    --color-ink-3: #55635C;
+    --color-line: #CFC8B8;
+    --color-line-2: #E3DDD0;
+    --color-deep: #0D3F31;
+    --color-deep-2: #082B22;
+    --color-green: #0E7C59;
+    --color-green-soft: #E6F1EB;
+    --color-clay: #9E4526;
+    --color-clay-soft: #FAEDE5;
+    --color-gold: #8A6A22;
+    --color-gold-soft: #F5EBD7;
+    --color-sky: #2E6E8E;
+    --color-sky-soft: #E7F0F5;
+  }
+  html, body { background: #fff !important; color: #0E1B17 !important; }
   .no-print { display: none !important; }
-  body { background: #fff !important; }
-  /* الورقة اللي بتتطبع لازم تطلع لوحدها: الشريط والتابات مش جزء من الإذن */
   header, nav { display: none !important; }
-  .print-doc { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+  .print-doc { border: 0 !important; border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; }
   main { padding: 0 !important; }
+
+  body.printing-overlay > *:not(.print-host) { display: none !important; }
+  .print-host {
+    position: static !important; inset: auto !important; display: block !important;
+    background: #fff !important; padding: 0 !important; margin: 0 !important;
+    overflow: visible !important; max-height: none !important; backdrop-filter: none !important;
+  }
+  .print-host .sheet-panel {
+    max-height: none !important; overflow: visible !important; box-shadow: none !important;
+    border-radius: 0 !important; max-width: none !important; width: 100% !important;
+    padding: 0 !important; margin: 0 !important; background: #fff !important;
+  }
+  .print-sheet {
+    border: 0 !important; border-radius: 0 !important; padding: 0 !important;
+    box-shadow: none !important; background: #fff !important;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  tr, td, th { break-inside: avoid; page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  h1, h2, h3 { break-after: avoid; }
+  a[href]::after { content: ''; }
+  @page { size: A4; margin: 14mm; }
 }
 
 

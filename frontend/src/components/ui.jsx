@@ -96,6 +96,21 @@ export function EmptyState({ icon = 'pond', title, line, action, onAction }) {
   )
 }
 
+/* ورقة مفتوحة فوق الشاشة: بنعلّم الجسم إن فيه ورقة بتتطبع، فالباقي كله يختفي
+   وقت الطباعة والورقة تطلع لوحدها على A4. */
+export function printOverlay() {
+  try {
+    document.body.classList.add('printing-overlay')
+    const done = () => {
+      document.body.classList.remove('printing-overlay')
+      window.removeEventListener('afterprint', done)
+    }
+    window.addEventListener('afterprint', done)
+    window.print()
+    setTimeout(done, 1500)
+  } catch { /* ignore */ }
+}
+
 /* ── toasts ───────────────────────────────────────────────── */
 let pushToast = null
 let seq = 0

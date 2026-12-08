@@ -41,7 +41,7 @@ export default function CycleClose({ onTab } = {}) {
 
   return (
     <div className="pb-40">
-      <div className="sticky top-[65px] z-20 flex items-center gap-2 border-b border-line/70 bg-paper/92 px-5 py-2.5 backdrop-blur">
+      <div className="no-print sticky top-[65px] z-20 flex items-center gap-2 border-b border-line/70 bg-paper/92 px-5 py-2.5 backdrop-blur">
         <button type="button" aria-label="رجوع" onClick={() => onTab && onTab('home')} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface">
           <Icon name="back" size={17} className="-scale-x-100" />
         </button>
@@ -53,6 +53,13 @@ export default function CycleClose({ onTab } = {}) {
           className="ms-auto grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="share" size={16} />
         </button>
+      </div>
+
+      {/* رأس الورقة وقت الطباعة: اسم المزرعة وصاحبها وتليفونه، عشان الورقة تتعرف لوحدها */}
+      <div className="hidden px-5 pt-2 print:block">
+        <p className="text-[1rem] font-extrabold">{d.farm?.name || 'المزرعة'}</p>
+        <p className="text-[0.7778rem] font-semibold text-ink-3">{[d.farm?.owner, d.farm?.phone].filter(Boolean).join(' · ')}</p>
+        <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">التقفيل{closed.pond ? ` · ${closed.pond.name}` : ''} · {closed.cycle.name}</p>
       </div>
 
       {/* verdict */}
