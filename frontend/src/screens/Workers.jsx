@@ -180,7 +180,7 @@ export default function Workers() {
               ))}
             </div>
 
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => pay(w)}
                 className="min-h-9 rounded-lg bg-deep px-3 text-[0.7778rem] font-extrabold text-white">سجّل دفعة</button>
               <button type="button" onClick={() => editOne(w)}

@@ -43,7 +43,7 @@ export default function Money({ onTab }) {
   return (
     <div>
       <SectionHead title="الفلوس" note="ليه وعليه" />
-      <div className="grid grid-cols-2 gap-2 px-5">
+      <div className="ff-stats2 grid grid-cols-2 gap-2 px-5">
         <Card className="p-3.5">
           <div className="text-[0.7778rem] font-semibold text-ink-3">ليه عند الناس</div>
           <div className="mt-0.5 text-[1.2222rem] font-extrabold text-green"><MoneyText value={totalIn} /></div>

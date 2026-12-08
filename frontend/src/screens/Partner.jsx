@@ -137,7 +137,7 @@ export default function Partner() {
             </div>
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-paper-2 text-deep-ink"><Icon name="user" size={18} /></div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line-2 pt-3">
+          <div className="ff-stats mt-3 border-t border-line-2 pt-3">
             <div>
               <div className="text-[0.7778rem] font-semibold text-ink-3">ربح الدورة</div>
               <div className="text-[1rem] font-extrabold"><Money value={p.profit} currency="" /></div>
@@ -202,7 +202,7 @@ export default function Partner() {
           <Card className="divide-y divide-line-2 px-4">
             {(p.ledger || []).slice().reverse().map((row) => (
               <div key={row.id} className="flex items-center gap-3 py-2.5">
-                <div className={`grid h-8 w-8 flex-none place-items-center rounded-lg text-[0.7778rem] font-extrabold ${
+                <div className={`grid min-h-8 min-w-8 flex-none place-items-center rounded-lg px-1 text-[0.7778rem] font-extrabold ${
                   row.kind === 'withdraw' ? 'bg-clay-soft text-clay' : 'bg-green-soft text-green'}`}>
                   {row.kind === 'cash' ? 'فلوس' : row.kind === 'inkind' ? 'عينيّ' : 'خد'}
                 </div>
