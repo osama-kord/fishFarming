@@ -495,6 +495,8 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // صورة صغيرة للصف: الصف في السجل مش محتاج الصورة الكاملة، والتقليل ده بيوفر نت ومساحة
     try { $pdo->exec('ALTER TABLE entry_photos ADD COLUMN thumb VARCHAR(160)'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE farms ADD COLUMN photo VARCHAR(160)'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN commission DECIMAL(12,2) NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN commission_to VARCHAR(120) NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE farms ADD COLUMN owner VARCHAR(120)'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE farms ADD COLUMN phone VARCHAR(40)'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE payments ADD COLUMN payable_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }

@@ -322,6 +322,10 @@ if ($r === 'entries' && $method === 'POST') {
     if ($kind !== 'sale' && $workerPct !== null) $workerPct = null;
     $species = isset($b['species']) && trim((string)$b['species']) !== '' ? trim((string)$b['species']) : null;
     $stockedAvgG = isset($b['stocked_avg_g']) && (float)$b['stocked_avg_g'] > 0 ? (float)$b['stocked_avg_g'] : null;
+    // العمولة: مبلغ لوحده على البيعة، ومين واخدها. فاضي = هو اللي واخدها.
+    $commission = ($kind === 'sale' && isset($b['commission']) && (float)$b['commission'] > 0) ? round((float)$b['commission'], 2) : null;
+    $commissionTo = $commission !== null && isset($b['commission_to']) ? trim((string)$b['commission_to']) : null;
+    if ($commissionTo === '') $commissionTo = null;
     // الآجل = دين بيتسجل: البيعة الآجل بتعمل حساب في "اللي ليك"، والنقلة الآجل حساب في "اللي عليه".
     // من غير اسم صاحب الدين ما ينفعش يتسجل، لأنه مش هيتحصّل.
     $credit = !empty($b['credit']);
@@ -330,7 +334,7 @@ if ($r === 'entries' && $method === 'POST') {
     if ($credit && $creditKind && $party === null) {
         ff_fail($kind === 'sale' ? 'اكتب اسم المشتري — الآجل لازم يبقى على اسم حد' : 'اكتب اسم اللي جبت منه — الآجل لازم يبقى على اسم حد');
     }
-    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g, user_id, commission, commission_to) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
             $amount, $kg,
@@ -342,7 +346,7 @@ if ($r === 'entries' && $method === 'POST') {
             $party,
             $b['note'] ?? null,
             (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
-            $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG, ff_uid(),
+            $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG, ff_uid(), $commission, $commissionTo,
         ]);
     $newId = (int)$pdo->lastInsertId();
     foreach ($boxes as $bx) {
@@ -411,14 +415,17 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
         }
     } else {
         $b = ff_body();
-        $pdo->prepare('UPDATE entries SET title = ?, category = ?, amount = ?, kg = ?, unit_price = ?, fish_count = ?, credit = ?, transport = ?, note = ?, entry_date = ? WHERE id = ?')
+        $pdo->prepare('UPDATE entries SET title = ?, category = ?, amount = ?, kg = ?, unit_price = ?, fish_count = ?, credit = ?, transport = ?, note = ?, entry_date = ?, commission = ?, commission_to = ? WHERE id = ?')
             ->execute([
                 $b['title'] ?? $entry['title'], $b['category'] ?? $entry['category'],
                 round((float)($b['amount'] ?? $entry['amount']), 2),
                 $b['kg'] ?? $entry['kg'], $b['unit_price'] ?? $entry['unit_price'],
                 $b['fish_count'] ?? $entry['fish_count'], !empty($b['credit']) ? 1 : 0,
                 array_key_exists('transport', $b) ? (float)$b['transport'] : ($entry['transport'] ?? 0),
-                $b['note'] ?? $entry['note'], $b['entry_date'] ?? $entry['entry_date'], $id,
+                $b['note'] ?? $entry['note'], $b['entry_date'] ?? $entry['entry_date'],
+                array_key_exists('commission', $b) ? ((float)$b['commission'] > 0 ? round((float)$b['commission'], 2) : null) : ($entry['commission'] ?? null),
+                array_key_exists('commission_to', $b) ? (trim((string)$b['commission_to']) !== '' ? trim((string)$b['commission_to']) : null) : ($entry['commission_to'] ?? null),
+                $id,
             ]);
         // المبلغ اتعدّل: الحساب المفتوح بيتعدّل معاه، وإلا الدين يفضل بالمبلغ القديم
         $newAmount = round((float)($b['amount'] ?? $entry['amount']), 2);

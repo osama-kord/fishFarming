@@ -23,6 +23,7 @@ export default function CycleClose({ onTab } = {}) {
       </div>
     )
   }
+  const commissions = (d.entries || []).filter((e) => e.cycleId === closed.cycle.id && Number(e.commission) > 0)
   const costShare = closed.avgPrice > 0 ? Math.round((closed.costPerKg / closed.avgPrice) * 100) : null
   const partnerShare = Number(d.partner?.share ?? 0)
   const hisCut = Math.round((closed.profit * partnerShare) / 100)
@@ -144,6 +145,42 @@ export default function CycleClose({ onTab } = {}) {
               </div>
             )
           })}
+        </Card>
+      </div>
+
+      {/* العمولات: مكان واحد بيجمعها كلها، ومين واخدها */}
+      <SectionHead title="العمولات" note={commissions.length ? <><Num>{commissions.length}</Num> عمولة</> : 'مفيش'} />
+      <div className="px-5">
+        <Card className="p-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-[13px] font-bold">عمولات واخدها غيرك</span>
+            <span className="text-[13.5px] font-extrabold"><Money value={closed.commissionOther || 0} /></span>
+          </div>
+          <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
+            بتتحسب مصروف على الدورة، فالربح بيقل وتكلفة الكيلو بتطلع بحقها.
+          </p>
+          <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line-2 pt-2">
+            <span className="text-[13px] font-bold">عمولات ليك إنت</span>
+            <span className="text-[13.5px] font-extrabold text-green"><Money value={closed.commissionSelf || 0} /></span>
+          </div>
+          <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
+            دي مش مصروف على الدورة، بتتحسب لك لوحدك ومش بتقلل ربحها.
+          </p>
+          {commissions.length ? (
+            <div className="mt-3 border-t border-line-2 pt-1">
+              {commissions.map((e) => (
+                <div key={e.id} className="flex items-center justify-between gap-2 py-1.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12px] font-bold">{e.party || e.title}</p>
+                    <p className="text-[10px] font-semibold text-ink-3">
+                      {arDate(e.date)} · {e.commissionTo ? `خدها ${e.commissionTo}` : 'خدتها إنت'}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[12px] font-extrabold"><Money value={e.commission} /></span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </Card>
       </div>
 

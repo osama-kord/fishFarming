@@ -45,6 +45,8 @@ function adapt(raw) {
     diedValue: closed.totals.disasterCost,
     inPondKg: closed.totals.inPondKg,
     owedToYou: closed.totals.owedToYou,
+    commissionSelf: closed.totals.commissionSelf || 0,
+    commissionOther: closed.totals.commissionOther || 0,
     entryCount: (closed.entries || []).length,
     samples: closed.samples || [],
   } : null
@@ -56,6 +58,8 @@ function adapt(raw) {
     lastSample: (running.samples || []).slice(-1)[0] || null,
     costPerKg: running.totals.costPerKg,
     costPerKgBasis: running.totals.costPerKgBasis || null,
+    commissionSelf: running.totals.commissionSelf || 0,
+    commissionOther: running.totals.commissionOther || 0,
     avgWeightG: Number(running.cycle.last_sample_weight_g) || 0,
     day: dayCount(running.cycle.start_date),
   } : null
@@ -94,6 +98,8 @@ function adapt(raw) {
       transport: e.transport === null || e.transport === undefined ? 0 : Number(e.transport),
       workerId: e.worker_id ? Number(e.worker_id) : null,
       workerPct: e.worker_pct ? Number(e.worker_pct) : null,
+      commission: e.commission === null || e.commission === undefined ? null : Number(e.commission),
+      commissionTo: e.commission_to || null,
       workerShare: e.workerShare === undefined ? null : Number(e.workerShare),
       ownerNet: e.ownerNet === undefined ? null : Number(e.ownerNet),
       cycleId: c.cycle.id, cycleName: c.cycle.name, cycleClosed: c.cycle.status === 'closed',

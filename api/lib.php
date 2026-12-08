@@ -63,6 +63,8 @@ function ff_totals(array $cycle, array $entries): array {
     $cost = 0.0; $revenue = 0.0; $kgSold = 0.0; $kgFeed = 0.0;
     $died = 0; $soldCount = 0; $disaster = 0.0; $owedToYou = 0.0; $owedByYou = 0.0;
     $workerShare = 0.0;
+    $commSelf = 0.0;
+    $commOther = 0.0;
     $byCat = [];
     foreach ($entries as $e) {
         $amount = (float)$e['amount'];
@@ -74,6 +76,19 @@ function ff_totals(array $cycle, array $entries): array {
             if (!empty($e['credit'])) $owedToYou += $amount;
             // نصيب العامل: البيع بيفضل بمبلغه الحقيقي، ونصيب العامل يتحسب مصروف
             // في سطر لوحده، فما يتعدّش مرتين وما يقلبش سعر الكيلو اللي اتباع بيه.
+            // العمولة: مبلغ على البيعة. لو واخدها غيرك تتحسب مصروف على الدورة،
+            // ولو واخدها إنت تتحسب لك إنت ومش تتخصم من ربح الدورة.
+            $comm = (float)($e['commission'] ?? 0);
+            if ($comm > 0) {
+                $to = trim((string)($e['commission_to'] ?? ''));
+                if ($to === '') {
+                    $commSelf += $comm;
+                } else {
+                    $commOther += $comm;
+                    $cost += $comm;
+                    $byCat['عمولة'] = ($byCat['عمولة'] ?? 0) + $comm;
+                }
+            }
             $pct = (float)($e['worker_pct'] ?? 0);
             if ($pct > 0) {
                 $share = round($amount * $pct / 100, 2);
@@ -138,6 +153,8 @@ function ff_totals(array $cycle, array $entries): array {
         'owedToYou' => round($owedToYou, 2),
         'owedByYou' => round($owedByYou, 2),
         'workerShare' => round($workerShare, 2),
+        'commissionSelf' => round($commSelf, 2),
+        'commissionOther' => round($commOther, 2),
         'byCategory' => $cats,
     ];
 }

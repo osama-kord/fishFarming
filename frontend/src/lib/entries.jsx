@@ -117,6 +117,9 @@ const SPECS = {
         { name: 'due_date', label: 'الحساب مستحق امتى', type: 'date', showIf: (v) => v.paid === 'credit', hint: 'لو متفقين على ميعاد، وإلا سيبه فاضي' },
         { name: 'worker_id', label: 'مين اللي باع؟', type: 'select', options: [{ value: '', label: 'من غير عامل' }, ...workers.map((w) => ({ value: String(w.id), label: w.name }))], defaultValue: '' },
         { name: 'worker_pct', label: 'نصيب العامل من البيعة (%)', type: 'number', placeholder: 'مثال 10', hint: 'نصيب العامل بيتحسب مصروف على الدورة، والباقي ليك' },
+        { name: 'commission', label: 'عمولة على البيعة (جنيه)', type: 'number', placeholder: 'مثال 2000', hint: 'بتتسجل في سطر لوحدها، مش مدفونة في سعر الكيلو' },
+        { name: 'commission_taker', label: 'مين واخد العمولة؟', type: 'select', options: [{ value: 'me', label: 'أنا' }, { value: 'other', label: 'حد تاني' }], defaultValue: 'me', showIf: (v) => +v.commission > 0, hint: 'لو واخدها غيرك بتتحسب مصروف على الدورة' },
+        { name: 'commission_name', label: 'اسم اللي خد العمولة', placeholder: 'مثال: الحاج سيد', showIf: (v) => +v.commission > 0 && v.commission_taker === 'other' },
         { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ]
     },
@@ -140,6 +143,8 @@ const SPECS = {
         due_date: v.paid === 'credit' ? (v.due_date || null) : null,
         worker_id: v.worker_id ? Number(v.worker_id) : null,
         worker_pct: v.worker_id && +v.worker_pct > 0 ? Math.min(100, +v.worker_pct) : null,
+        commission: +v.commission > 0 ? Math.round(+v.commission * 100) / 100 : null,
+        commission_to: +v.commission > 0 && v.commission_taker === 'other' ? ((v.commission_name || '').trim() || 'حد تاني') : null,
         entry_date: v.entry_date,
       }
     },
