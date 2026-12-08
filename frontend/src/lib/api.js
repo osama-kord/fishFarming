@@ -119,7 +119,7 @@ function adapt(raw) {
     // كل حركة في كل دورة، مش الدورة المقفولة بس: اللي بيسجّله النهاردة لازم يلاقيه في السجل
     entries: cycles.flatMap((c) => (c.entries || []).map((e) => ({
       id: e.id, kind: e.kind, category: e.category, title: e.title,
-      amount: Number(e.amount) || 0, kg: e.kg === null ? null : Number(e.kg),
+      amount: Number(e.amount) || 0, feedCost: e.feedCost === undefined || e.feedCost === null ? null : Number(e.feedCost), kg: e.kg === null ? null : Number(e.kg),
       unit_price: e.unit_price === null ? null : Number(e.unit_price),
       fish_count: e.fish_count === null ? null : Number(e.fish_count),
       credit: Number(e.credit) === 1, note: e.note, date: e.entry_date,

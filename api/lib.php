@@ -59,6 +59,15 @@ function ff_require_user(): array {
 }
 
 // ---- money maths: the single place a cycle's numbers are computed -------------
+// تكلفة كيلو العلف من المخزن: مجموع المشتريات لحد تاريخ معيّن ÷ كيلوها
+function ff_feed_rate(PDO $pdo, int $farmId, string $until): float {
+    $b = $pdo->prepare('SELECT COALESCE(SUM(kg),0) AS in_kg, COALESCE(SUM(price),0) AS in_cost FROM feed_moves WHERE farm_id = ? AND kind = \'in\' AND move_date <= ?');
+    $b->execute([$farmId, $until]);
+    $row = $b->fetch(PDO::FETCH_ASSOC) ?: ['in_kg' => 0, 'in_cost' => 0];
+    $kg = (float)$row['in_kg'];
+    return $kg > 0 ? ((float)$row['in_cost'] / $kg) : 0.0;
+}
+
 // اللي المزرعة دفعته وهي شغالة على الدورة، ومالوش حركة جوه الدورة نفسها:
 // علف خرج من المخزن، سولار، وإيجار الأرض. من غيرهم الربح بيطلع أعلى من الحقيقة.
 // المشترك (المخزن والإيجار) بيتحسب بس لما يبقى فيه دورة واحدة بتغطي المدة،
@@ -81,13 +90,10 @@ function ff_cycle_extras(array $cycle): array {
     $f = $pdo->prepare('SELECT COALESCE(SUM(kg),0) FROM entries WHERE cycle_id = ? AND kind = \'feed\' AND kg > 0');
     $f->execute([(int)$cycle['id']]);
     $kgOut = (float)$f->fetchColumn();
-    $b = $pdo->prepare('SELECT COALESCE(SUM(kg),0) AS in_kg, COALESCE(SUM(price),0) AS in_cost FROM feed_moves WHERE farm_id = ? AND kind = \'in\' AND move_date <= ?');
-    $b->execute([$farmId, $end]);
-    $row = $b->fetch(PDO::FETCH_ASSOC) ?: ['in_kg' => 0, 'in_cost' => 0];
-    $kgIn = (float)$row['in_kg'];
-    if ($kgOut > 0 && $kgIn > 0) {
+    $rate = ff_feed_rate($pdo, $farmId, $end);
+    if ($kgOut > 0 && $rate > 0) {
         $out['feedKg'] = round($kgOut, 1);
-        $out['feedCost'] = round($kgOut * ((float)$row['in_cost'] / $kgIn), 2);
+        $out['feedCost'] = round($kgOut * $rate, 2);
     }
 
     // السولار: الموتور المربوط بالحوض بتاع الدورة، والموتور الحر (على المزرعة) وقت ما الدورة لوحدها شغالة
@@ -246,9 +252,17 @@ function ff_cycle_payload(array $cycle): array {
     $entries = $st->fetchAll(PDO::FETCH_ASSOC);
     // مين سجّل كل حركة: الأسماء بتتقرا مرة واحدة وبتتحط على كل سطر
     $names = ff_user_names($pdo);
+    // العلف اليومي بيتسجل كمية بس (الفلوس على النقلة في المخزن)، فالسجل كان بيوري صفر جنيه
+    // جنب تكلفة بتحسب نفس الكيلو. بنقول اللي الكيلو ده كلفه بنفس سعر المخزن اللي في بنود التكلفة.
+    $closedNow = ($cycle['status'] ?? '') === 'closed';
+    $until = $closedNow && !empty($cycle['end_date']) ? (string)$cycle['end_date'] : date('Y-m-d');
+    $feedRate = ff_feed_rate($pdo, (int)$cycle['farm_id'], $until);
     // كل بيعة عليها عامل: نصيبه ونصيب صاحب المزرعة بيتحسبوا مع بعض عشان الشاشة تعرضهم
     foreach ($entries as &$e) {
         $e['author'] = !empty($e['user_id']) ? ($names[(int)$e['user_id']] ?? null) : null;
+        if ($e['kind'] === 'feed' && (float)$e['amount'] == 0 && (float)($e['kg'] ?? 0) > 0 && $feedRate > 0) {
+            $e['feedCost'] = round((float)$e['kg'] * $feedRate, 2);
+        }
         $pct = (float)($e['worker_pct'] ?? 0);
         if ($e['kind'] === 'sale' && $pct > 0) {
             $e['workerShare'] = round((float)$e['amount'] * $pct / 100, 2);

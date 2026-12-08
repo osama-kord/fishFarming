@@ -206,6 +206,7 @@ export default function Log() {
                     {e.credit
                       ? (e.debtLeft === 0 ? ' · آجل اتخصل' : e.debtLeft ? ` · آجل فاضل ${money(e.debtLeft)}` : ' · آجل')
                       : ''}
+                    {e.kind === 'feed' && e.feedCost ? ' · من المخزن' : ''}
                     {e.author ? <> · {e.author}</> : null}
                   </p>
                   {e.photos && e.photos.length ? (
@@ -221,7 +222,11 @@ export default function Log() {
                   ) : null}
                 </div>
                 <div className={`shrink-0 text-[1rem] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
-                  <Money value={e.amount} currency="" />
+                  {e.kind === 'feed' && !e.amount
+                    ? (e.feedCost
+                      ? <Money value={e.feedCost} currency="" />
+                      : <span className="text-[0.7778rem] font-bold text-ink-3">مش معروف</span>)
+                    : <Money value={e.amount} currency="" />}
                 </div>
               </div>
             ))}
