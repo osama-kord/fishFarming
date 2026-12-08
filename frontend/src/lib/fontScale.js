@@ -1,10 +1,9 @@
 // مقياس الخط: متغير واحد على جذر الصفحة بيغيّر كل الشاشات، والاختيار محفوظ على جهاز المستخدم.
-// الأساس 20px: صغير 16px، عادي 18px (الافتراضي)، كبير 20px، كبير جدًا 23px.
+// الأساس 20px: صغير 16px، عادي 19px (الافتراضي)، كبير 22px.
 export const FONT_LEVELS = [
   { key: 'small', label: 'صغير', scale: 0.8 },
-  { key: 'normal', label: 'عادي', scale: 0.9 },
-  { key: 'large', label: 'كبير', scale: 1 },
-  { key: 'xlarge', label: 'كبير جدًا', scale: 1.15 },
+  { key: 'normal', label: 'عادي', scale: 0.95 },
+  { key: 'large', label: 'كبير', scale: 1.1 },
 ]
 
 const KEY = 'ff_scale'

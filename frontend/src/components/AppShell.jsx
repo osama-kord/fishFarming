@@ -180,16 +180,16 @@ export default function AppShell({ tab, onTab, children }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper">
-      <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line/70 bg-paper/92 px-5 pb-3 pt-4 backdrop-blur">
+      <header className="sticky top-0 z-30 flex items-center gap-[8px] border-b border-line/70 bg-paper/92 px-[13px] pb-3 pt-4 backdrop-blur">
         <button type="button" aria-label="الأقسام" onClick={() => setMenu(true)}
-          className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink-2">
+          className="grid h-[44px] w-[44px] flex-none place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="menu" size={18} />
         </button>
         <button type="button" onClick={() => setFarmSheet(true)} aria-label="المزارع"
           className="min-w-0 flex-1 text-start">
           <p className="flex items-center gap-1.5 truncate text-[1.1111rem] font-extrabold leading-6">
             <span className="truncate">{farm.name}</span>
-            {manyFarms ? <span className="shrink-0 rounded-full bg-green-soft px-1.5 py-0.5 text-[0.7778rem] font-extrabold text-green">بدّل</span> : null}
+            {manyFarms ? <span className="hidden shrink-0 rounded-full bg-green-soft px-1.5 py-0.5 text-[0.7778rem] font-extrabold text-green min-[431px]:inline">بدّل</span> : null}
           </p>
           {d ? (
             <p className="truncate text-[0.7778rem] font-semibold text-ink-3">
@@ -205,11 +205,11 @@ export default function AppShell({ tab, onTab, children }) {
           ) : null}
         </button>
         <button type="button" aria-label="الإعدادات" onClick={() => onTab('settings')}
-          className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink-2">
+          className="grid h-[44px] w-[44px] flex-none place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="gear" size={18} />
         </button>
         <button type="button" aria-label="التنبيهات"
-          className="relative grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink-2">
+          className="relative grid h-[44px] w-[44px] flex-none place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="bell" size={18} />
           <i className="absolute end-2 top-2 h-1.5 w-1.5 rounded-full bg-clay" />
         </button>

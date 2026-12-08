@@ -14,7 +14,7 @@ export default function Settings({ onTab }) {
       <SectionHead title="حجم الخط" note="بيتحفظ على جهازك" />
       <div className="px-5">
         <Card className="p-3.5">
-          <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">بيغيّر كل الشاشات. «عادي» هو الافتراضي، و«كبير جدًا» لما تكون بعيد عن التليفون.</p>
+          <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">بيغيّر كل الشاشات. «عادي» هو الافتراضي، و«كبير» لما تكون بعيد عن التليفون.</p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {FONT_LEVELS.map((l) => (
               <button key={l.key} type="button"
