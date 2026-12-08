@@ -769,7 +769,21 @@ export async function payReceivable(id, amount) { return call(`receivables/${id}
 // ---- الفلوس في الإيد: دفعة بمستلم، وتسليم بين الأشخاص ---------------------------
 export async function addPayment(payload) { return call('payments', { method: 'POST', body: payload }) }
 export async function deletePayment(id) { return call(`payments/${id}`, { method: 'DELETE' }) }
+export async function addSupplier(name) {
+  if (MOCK) { await wait(); return null }
+  return call('suppliers', { method: 'POST', body: { name } })
+}
+export async function updateSupplier(id, name) {
+  if (MOCK) { await wait(); return null }
+  return call(`suppliers/${id}`, { method: 'PUT', body: { name } })
+}
 export async function deleteSupplier(id) { return call(`suppliers/${id}`, { method: 'DELETE' }) }
+// تصحيح اسم خزنة (دمج): preview بيرجّع كام حركة وكام جنيه قبل التنفيذ
+export async function renameCashHand({ from, to, preview = false }) {
+  if (MOCK) { await wait(); return preview ? { preview: { moves: 0, amount: 0 } } : null }
+  return call('cash-hands', { method: 'POST', body: { from, to, preview } })
+}
+
 export async function addHandover(payload) { return call('handovers', { method: 'POST', body: payload }) }
 export async function deleteHandover(id) { return call(`handovers/${id}`, { method: 'DELETE' }) }
 

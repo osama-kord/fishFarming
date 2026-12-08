@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Card, SectionHead, EmptyState, LoadState, showToast, askConfirm } from '../components/ui'
-import { deleteSupplier } from '../lib/api'
+import { Card, SectionHead, EmptyState, LoadState, showToast, askConfirm, openSheet } from '../components/ui'
+import { addSupplier, updateSupplier, deleteSupplier } from '../lib/api'
 import { Money as MoneyText, money, arDate, Counted, NOUN, countedText } from '../lib/format'
 import { useData } from '../lib/useData'
 
@@ -13,6 +13,37 @@ export default function Suppliers({ onTab }) {
 
   const rows = d.suppliers || []
   const total = rows.reduce((s, x) => s + Number(x.balance || 0), 0)
+
+  // تصحيح اسم مورد: الاسم هو المفتاح، فالتعديل بيمشي على الديون والنقلات كمان
+  const renameSupplier = async (sup) => {
+    const r = await openSheet({
+      title: `اسم المورد: ${sup.name}`,
+      description: 'تصحيح الاسم بيمشي على ديونه ونقلاته كمان، عشان ما يفضلش صف تاني بالاسم القديم.',
+      submitLabel: 'احفظ',
+      fields: [{ name: 'name', label: 'الاسم', required: true, defaultValue: sup.name }],
+      onSubmit: async (v) => v,
+    })
+    if (!r) return
+    const name = String(r.name || '').trim()
+    if (!name || name === sup.name) return
+    try { await updateSupplier(sup.id, name); showToast('اتغيّر اسم المورد'); await reload() }
+    catch (e) { showToast(e?.message || 'مش قادر أغيّر الاسم', 'error') }
+  }
+
+  const newSupplier = async () => {
+    const r = await openSheet({
+      title: 'ضيف مورد',
+      description: 'المورد اللي بتتعامل معاه. أول نقلة أو دين باسمه بيتربط بيه لوحده.',
+      submitLabel: 'ضيف',
+      fields: [{ name: 'name', label: 'اسم المورد', required: true, placeholder: 'اسم التاجر أو الشركة' }],
+      onSubmit: async (v) => v,
+    })
+    if (!r) return
+    const name = String(r.name || '').trim()
+    if (!name) return
+    try { await addSupplier(name); showToast('اتضاف المورد'); await reload() }
+    catch (e) { showToast(e?.message || 'مش قادر أضيف المورد', 'error') }
+  }
 
   return (
     <div>
@@ -99,6 +130,14 @@ export default function Suppliers({ onTab }) {
                       كشف الحساب
                     </button>
 
+                    <button
+                      type="button"
+                      onClick={() => renameSupplier(sup)}
+                      className="rounded-xl border border-line-2 px-3 py-2 text-[0.7778rem] font-extrabold text-ink-2"
+                    >
+                      غيّر الاسم
+                    </button>
+
                     {Number(sup.balance || 0) === 0 && (sup.payables || []).length === 0 && (sup.moves || []).length === 0 ? (
                       <button
                         type="button"
@@ -119,6 +158,12 @@ export default function Suppliers({ onTab }) {
           })}
         </div>
       )}
+      <div className="mt-3 px-5">
+        <button type="button" onClick={newSupplier}
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line text-[0.8333rem] font-extrabold text-ink-2">
+          ضيف مورد
+        </button>
+      </div>
       <div className="h-4" />
     </div>
   )

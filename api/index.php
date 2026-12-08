@@ -812,6 +812,45 @@ if ($r === 'feed' && !$id) {
     ff_json(ff_feed($pdo, $farmId));
 }
 
+// مورد جديد بالاسم. الاسم هو المفتاح، والاسم المتكرر بيترفض بدل ما يعمل صفين لنفس المورد.
+if ($r === 'suppliers' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $name = trim((string)($b['name'] ?? ''));
+    if ($name === '') ff_fail('اكتب اسم المورد');
+    $st = $pdo->prepare('SELECT id FROM suppliers WHERE farm_id = ? AND name = ?');
+    $st->execute([$farmId, $name]);
+    if ($st->fetchColumn()) ff_fail('فيه مورد بالاسم ده بالفعل', 409);
+    $pdo->prepare('INSERT INTO suppliers (farm_id, name, created_at) VALUES (?,?,?)')->execute([$farmId, $name, ff_now()]);
+    ff_suppliers_sync($pdo, $farmId);
+    ff_json(['suppliers' => ff_suppliers($pdo, $farmId)], 201);
+}
+
+// تغيير اسم مورد: الاسم هو المفتاح، فالتصحيح بيمشي على الديون والنقلات اللي باسمه كمان،
+// وإلا المزامنة كانت هترجّع الاسم القديم أول ما تشتغل.
+if ($r === 'suppliers' && $id && $method === 'PUT') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id, name FROM suppliers WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $sup = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$sup) ff_fail('المورد مش موجود', 404);
+    $b = ff_body();
+    $name = trim((string)($b['name'] ?? ''));
+    if ($name === '') ff_fail('اكتب اسم المورد');
+    if ($name === (string)$sup['name']) ff_json(['suppliers' => ff_suppliers($pdo, $farmId)]);
+    $dup = $pdo->prepare('SELECT id FROM suppliers WHERE farm_id = ? AND name = ? AND id <> ?');
+    $dup->execute([$farmId, $name, $id]);
+    if ($dup->fetchColumn()) ff_fail('فيه مورد تاني بالاسم ده، اختار اسم مختلف', 409);
+    $old = (string)$sup['name'];
+    $pdo->prepare('UPDATE suppliers SET name = ? WHERE id = ? AND farm_id = ?')->execute([$name, $id, $farmId]);
+    $pdo->prepare('UPDATE payables SET who = ? WHERE farm_id = ? AND (supplier_id = ? OR who = ?)')->execute([$name, $farmId, $id, $old]);
+    $pdo->prepare('UPDATE feed_moves SET who = ? WHERE farm_id = ? AND (supplier_id = ? OR who = ?)')->execute([$name, $farmId, $id, $old]);
+    ff_suppliers_sync($pdo, $farmId);
+    ff_json(['suppliers' => ff_suppliers($pdo, $farmId), 'payables' => ff_dues($pdo, $farmId, 'payables')]);
+}
+
 // مورد اتكتب بالغلط: يتشال بس لو مفيش عليه ديون ولا نقلات
 if ($r === 'suppliers' && $id && $method === 'DELETE') {
     ff_require_user();
@@ -1627,6 +1666,45 @@ if ($r === 'payments' && $id && $method === 'DELETE') {
     }
     $pdo->prepare('DELETE FROM payments WHERE id = ?')->execute([$id]);
     ff_json(['payments' => ff_payments($pdo, $farmId), 'cashHands' => ff_cash_hands($pdo, $farmId), 'receivables' => ff_dues($pdo, $farmId, 'receivables'), 'payables' => ff_dues($pdo, $farmId, 'payables')]);
+}
+
+// تصحيح اسم خزنة: الخزنة مش صف في الداتا، هي اسم مكتوب على الدفعات والتحويلات.
+// فتصحيح الاسم الغلط معناه تنقل كل حركاته للاسم الصح — مفيش مسح، ومفيش حركة بتضيع.
+// بنداء preview بيرجّع كام حركة وكام جنيه قبل ما يتنفذ.
+if ($r === 'cash-hands' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $from = trim((string)($b['from'] ?? ''));
+    $to = trim((string)($b['to'] ?? ''));
+    if ($from === '') ff_fail('اختار الخزنة اللي عايز تغيّر اسمها');
+    if ($to === '') ff_fail('اكتب الاسم الصح');
+    if ($from === $to) ff_fail('الاسمين زي بعض، مفيش حاجة تتغير');
+    $payQ = $pdo->prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total FROM payments WHERE farm_id = ? AND (received_by = ? OR payer = ?)');
+    $payQ->execute([$farmId, $from, $from]);
+    $payRow = $payQ->fetch(PDO::FETCH_ASSOC) ?: ['n' => 0, 'total' => 0];
+    $hovQ = $pdo->prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total FROM handovers WHERE farm_id = ? AND (from_person = ? OR to_person = ?)');
+    $hovQ->execute([$farmId, $from, $from]);
+    $hovRow = $hovQ->fetch(PDO::FETCH_ASSOC) ?: ['n' => 0, 'total' => 0];
+    $moves = (int)$payRow['n'] + (int)$hovRow['n'];
+    if ($moves === 0) ff_fail('مفيش أي حركة بالاسم ده', 404);
+    if (!empty($b['preview'])) {
+        ff_json(['preview' => [
+            'moves' => $moves,
+            'payments' => (int)$payRow['n'],
+            'handovers' => (int)$hovRow['n'],
+            'amount' => round((float)$payRow['total'] + (float)$hovRow['total'], 2),
+        ]]);
+    }
+    $pdo->prepare('UPDATE payments SET received_by = ? WHERE farm_id = ? AND received_by = ?')->execute([$to, $farmId, $from]);
+    $pdo->prepare('UPDATE payments SET payer = ? WHERE farm_id = ? AND payer = ?')->execute([$to, $farmId, $from]);
+    $pdo->prepare('UPDATE handovers SET from_person = ? WHERE farm_id = ? AND from_person = ?')->execute([$to, $farmId, $from]);
+    $pdo->prepare('UPDATE handovers SET to_person = ? WHERE farm_id = ? AND to_person = ?')->execute([$to, $farmId, $from]);
+    ff_json([
+        'cashHands' => ff_cash_hands($pdo, $farmId),
+        'payments' => ff_payments($pdo, $farmId),
+        'handovers' => ff_handovers($pdo, $farmId),
+    ]);
 }
 
 if ($r === 'handovers' && !$id && $method === 'POST') {

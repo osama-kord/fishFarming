@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Money as MoneyText, money, arDate, Counted, NOUN } from '../lib/format'
-import { addPayment, deletePayment, addHandover, deleteHandover, bootstrap } from '../lib/api'
+import { Money as MoneyText, money, arDate, Counted, countedText, NOUN } from '../lib/format'
+import { addPayment, deletePayment, addHandover, deleteHandover, renameCashHand, bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 import ReceiptOverlay, { METHOD_LABEL } from '../components/Receipt'
 
@@ -84,6 +84,39 @@ export default function Cash() {
     await save(true)
   }
 
+  // تصحيح اسم خزنة: بننقل كل حركات الاسم الغلط للاسم الصح (دمج)، والأرصدة تتجمع.
+  // بنقول له قبل التأكيد كام حركة وكام جنيه هيتنقلوا، ومفيش حركة بتتمسح.
+  const renameHand = async (h) => {
+    const others = hands.filter((x) => x.name !== h.name).map((x) => x.name)
+    const r = await openSheet({
+      title: `اسم «${h.name}»`,
+      description: 'لو الاسم مكتوب غلط، اكتب الصح هنا. كل دفعاته وتحويلاته هتتنقل للاسم الصح، والفلوس بتتجمع في إيد واحدة.',
+      submitLabel: 'كمّل',
+      fields: [
+        { name: 'to', label: 'الاسم الصح', required: true, defaultValue: h.name, hint: others.length ? `أسماء موجودة: ${others.join(' · ')}` : 'اكتب الاسم الصح زي ما بيتكتب في الدفعات' },
+      ],
+      onSubmit: async (v) => v,
+    })
+    if (!r) return
+    const to = String(r.to || '').trim()
+    if (!to) { showToast('اكتب الاسم الصح', 'error'); return }
+    if (to === h.name) { showToast('الاسم زي ما هو، مفيش حاجة اتغيرت'); return }
+    let pv = null
+    try { pv = await renameCashHand({ from: h.name, to, preview: true }) } catch (e) { showToast(e?.message || 'مش قادر أقرا حركات الاسم ده', 'error'); return }
+    const pvv = (pv && pv.preview) || { moves: 0, amount: 0 }
+    const ok = await askConfirm(
+      `هننقل ${countedText(pvv.moves || 0, NOUN.entry)} بإجمالي ${money(pvv.amount || 0)} جنيه من «${h.name}» لـ«${to}». مفيش حركة هتتمسح.`,
+      { confirmLabel: 'غيّر الاسم' },
+    )
+    if (!ok) return
+    try {
+      await renameCashHand({ from: h.name, to })
+      showToast('اتغيّر الاسم')
+      const fresh = await bootstrap()
+      setD(fresh)
+    } catch (e) { showToast(e?.message || 'مش قادر أغيّر الاسم', 'error') }
+  }
+
   const removeHandover = async (h) => {
     if (!(await askConfirm(`هتمسح تسليم ${money(h.amount)} جنيه من ${h.from} لـ ${h.to}؟`, { danger: true, confirmLabel: 'امسح' }))) return
     await deleteHandover(h.id)
@@ -115,6 +148,10 @@ export default function Cash() {
                 {h.handedOver > 0 && <span>سلّم {money(h.handedOver)}</span>}
                 {h.paid > 0 && <span>دفع لموردين {money(h.paid)}</span>}
               </div>
+              <button type="button" onClick={() => renameHand(h)}
+                className="mt-2 flex min-h-9 w-full items-center justify-center rounded-lg border border-line text-[0.7778rem] font-bold text-ink-2">
+                الاسم مكتوب غلط؟ غيّره
+              </button>
             </Card>
           ))}
         </div>
