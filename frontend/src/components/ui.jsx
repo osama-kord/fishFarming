@@ -94,11 +94,14 @@ export function showToast(message, type = 'success') {
 export function ToastHost() {
   const [items, setItems] = useState([])
   useEffect(() => {
+    let timer = null
+    // رسالة واحدة بس على الشاشة: الجديدة بتبدّل اللي قبلها بدل ما تتراكم فوقها
     pushToast = (t) => {
-      setItems((l) => [...l, t])
-      setTimeout(() => setItems((l) => l.filter((x) => x.id !== t.id)), t.type === 'error' ? 5000 : 3200)
+      setItems([t])
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => setItems([]), t.type === 'error' ? 5000 : 3200)
     }
-    return () => { pushToast = null }
+    return () => { pushToast = null; if (timer) clearTimeout(timer) }
   }, [])
   if (!items.length) return null
   return (

@@ -15,6 +15,7 @@ const TABS = [
 ]
 
 const MORE = [
+  { key: 'settings', label: 'الإعدادات', icon: 'gear' },
   { key: 'water', label: 'مناوبة المية', icon: 'drop' },
   { key: 'workers', label: 'العمال والغفير', icon: 'user' },
   { key: 'machines', label: 'الموتيرات والسولار', icon: 'motor' },
@@ -203,6 +204,10 @@ export default function AppShell({ tab, onTab, children }) {
             </p>
           ) : null}
         </button>
+        <button type="button" aria-label="الإعدادات" onClick={() => onTab('settings')}
+          className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink-2">
+          <Icon name="gear" size={18} />
+        </button>
         <button type="button" aria-label="التنبيهات"
           className="relative grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="bell" size={18} />
@@ -232,16 +237,18 @@ export default function AppShell({ tab, onTab, children }) {
       {menu ? (
         <div className="fixed inset-0 z-[70] flex bg-black/40" onClick={() => setMenu(false)}>
           <div onClick={(e) => e.stopPropagation()}
-            className="sheet-panel h-full w-[82%] max-w-[330px] overflow-y-auto rounded-e-3xl bg-surface p-4 shadow-2xl"
+            className="sheet-panel flex h-[100dvh] w-[82%] max-w-[330px] flex-col rounded-e-3xl bg-surface shadow-2xl"
             style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-none items-center justify-between px-4">
               <p className="text-[1rem] font-extrabold">كل الأقسام</p>
               <button type="button" onClick={() => setMenu(false)} aria-label="اقفل"
                 className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2">
                 <Icon name="x" size={16} />
               </button>
             </div>
-            <div className="mt-3 grid gap-1">
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-y-auto px-4 pb-3"
+              style={{ WebkitOverflowScrolling: 'touch' }}>
+              <div className="grid gap-1">
               {[...TABS, ...items].map((m) => {
                 const on = tab === m.key
                 return (
@@ -257,8 +264,9 @@ export default function AppShell({ tab, onTab, children }) {
                   </button>
                 )
               })}
+              </div>
             </div>
-            <div className="mt-3 border-t border-line-2 pt-3">
+            <div className="flex-none border-t border-line-2 p-4">
               <button type="button"
                 onClick={async () => {
                   const ok = await askConfirm('هتقفل الجلسة على الجهاز ده، وهتحتاج كلمة السر تاني عشان تدخل.',

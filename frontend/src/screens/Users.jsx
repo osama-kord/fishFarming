@@ -50,22 +50,6 @@ export default function Users() {
 
   return (
     <div className="pb-6">
-      <SectionHead title="حجم الخط" note="بيتحفظ على جهازك" />
-      <div className="px-5">
-        <Card className="p-3.5">
-          <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">بيغيّر كل الشاشات. «كبير» هو الافتراضي، و«كبير جدًا» لما تكون بعيد عن التليفون.</p>
-          <div className="mt-2.5 flex gap-1.5">
-            {FONT_LEVELS.map((l) => (
-              <button key={l.key} type="button"
-                onClick={() => { setFontLevel(applyFontLevel(l.key)); showToast('اتغيّر حجم الخط') }}
-                className={`flex h-11 flex-1 items-center justify-center rounded-lg border text-[0.8333rem] font-extrabold ${fontLevel === l.key ? 'border-green/40 bg-green-soft text-deep' : 'border-line text-ink-2'}`}>
-                {l.label}
-              </button>
-            ))}
-          </div>
-        </Card>
-      </div>
-
       <SectionHead title="المستخدمين والحسابات" note={<Counted n={state.users.length} forms={NOUN.account} />} />
       <div className="grid gap-2 px-5">
         {state.users.map((u) => (
