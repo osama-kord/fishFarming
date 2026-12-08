@@ -59,7 +59,54 @@ function ff_require_user(): array {
 }
 
 // ---- money maths: the single place a cycle's numbers are computed -------------
-function ff_totals(array $cycle, array $entries): array {
+// اللي المزرعة دفعته وهي شغالة على الدورة، ومالوش حركة جوه الدورة نفسها:
+// علف خرج من المخزن، سولار، وإيجار الأرض. من غيرهم الربح بيطلع أعلى من الحقيقة.
+// المشترك (المخزن والإيجار) بيتحسب بس لما يبقى فيه دورة واحدة بتغطي المدة،
+// عشان ما نوزّعش فلوسه على دورة غلط. السولار المربوط بحوض بيتحسب لحوضه دايماً.
+function ff_cycle_extras(array $cycle): array {
+    $pdo = ff_db();
+    $farmId = (int)$cycle['farm_id'];
+    $pondId = (int)($cycle['pond_id'] ?? 0);
+    $start = (string)($cycle['start_date'] ?? '');
+    $closed = ($cycle['status'] ?? '') === 'closed';
+    $end = $closed && !empty($cycle['end_date']) ? (string)$cycle['end_date'] : date('Y-m-d');
+    if ($start === '' || $end < $start) return [];
+    $q = $pdo->prepare('SELECT COUNT(*) FROM cycles WHERE farm_id = ? AND start_date <= ? AND (end_date IS NULL OR end_date = \'\' OR end_date >= ?)');
+    $q->execute([$farmId, $end, $start]);
+    $shared = (int)$q->fetchColumn() <= 1;
+
+    $out = ['feedKg' => 0.0, 'feedCost' => 0.0, 'diesel' => 0.0, 'rent' => 0.0, 'shared' => $shared];
+
+    // علف المخزن: الكيلو اللي خرج في المدة × تكلفة الكيلو من المشتريات لحد آخر الدورة
+    if ($shared) {
+        $f = $pdo->prepare('SELECT COALESCE(SUM(kg),0) AS out_kg FROM feed_moves WHERE farm_id = ? AND kind = \'out\' AND move_date BETWEEN ? AND ?');
+        $f->execute([$farmId, $start, $end]);
+        $kgOut = (float)$f->fetchColumn();
+        $b = $pdo->prepare('SELECT COALESCE(SUM(kg),0) AS in_kg, COALESCE(SUM(price),0) AS in_cost FROM feed_moves WHERE farm_id = ? AND kind = \'in\' AND move_date <= ?');
+        $b->execute([$farmId, $end]);
+        $row = $b->fetch(PDO::FETCH_ASSOC) ?: ['in_kg' => 0, 'in_cost' => 0];
+        $kgIn = (float)$row['in_kg'];
+        if ($kgOut > 0 && $kgIn > 0) {
+            $out['feedKg'] = round($kgOut, 1);
+            $out['feedCost'] = round($kgOut * ((float)$row['in_cost'] / $kgIn), 2);
+        }
+    }
+
+    // السولار: الموتور المربوط بالحوض بتاع الدورة، والموتور الحر (على المزرعة) وقت ما الدورة لوحدها شغالة
+    $d = $pdo->prepare('SELECT COALESCE(SUM(f.amount),0) FROM fuel_logs f JOIN machines m ON m.id = f.machine_id WHERE m.farm_id = ? AND f.entry_date BETWEEN ? AND ? AND (m.pond_id = ? OR (? = 1 AND m.pond_id IS NULL))');
+    $d->execute([$farmId, $start, $end, $pondId, $shared ? 1 : 0]);
+    $out['diesel'] = round((float)$d->fetchColumn(), 2);
+
+    // الإيجار: اللي اتدفع فعلًا في المدة على مستحق الأرض (زي «إيجار الأرض»)
+    if ($shared) {
+        $o = $pdo->prepare('SELECT COALESCE(SUM(p.amount),0) FROM payments p JOIN obligations o ON o.id = p.obligation_id WHERE p.farm_id = ? AND (o.kind = \'land\' OR o.title LIKE \'%إيجار%\') AND p.paid_on BETWEEN ? AND ?');
+        $o->execute([$farmId, $start, $end]);
+        $out['rent'] = round((float)$o->fetchColumn(), 2);
+    }
+    return $out;
+}
+
+function ff_totals(array $cycle, array $entries, array $extras = []): array {
     $cost = 0.0; $revenue = 0.0; $kgSold = 0.0; $kgFeed = 0.0;
     $died = 0; $soldCount = 0; $disaster = 0.0; $owedToYou = 0.0; $owedByYou = 0.0;
     $workerShare = 0.0;
@@ -114,6 +161,25 @@ function ff_totals(array $cycle, array $entries): array {
             if ($transport > 0) $byCat['نقل'] = ($byCat['نقل'] ?? 0) + $transport;
         }
     }
+    // الحاجات اللي المزرعة دفعتها للدورة وهي برّه الحركات، وبتتضاف للتكلفة بس لما تكون معروفة
+    $feedStoreKg = (float)($extras['feedKg'] ?? 0);
+    $feedStoreCost = (float)($extras['feedCost'] ?? 0);
+    $dieselCost = (float)($extras['diesel'] ?? 0);
+    $rentCost = (float)($extras['rent'] ?? 0);
+    $catNote = [];
+    if ($feedStoreCost > 0) {
+        $cost += $feedStoreCost;
+        $byCat['علف من المخزن'] = ($byCat['علف من المخزن'] ?? 0) + $feedStoreCost;
+        $catNote['علف من المخزن'] = rtrim(rtrim(number_format($feedStoreKg, 1, '.', ''), '0'), '.') . ' كجم';
+    }
+    if ($dieselCost > 0) {
+        $cost += $dieselCost;
+        $byCat['سولار'] = ($byCat['سولار'] ?? 0) + $dieselCost;
+    }
+    if ($rentCost > 0) {
+        $cost += $rentCost;
+        $byCat['إيجار'] = ($byCat['إيجار'] ?? 0) + $rentCost;
+    }
     $avgW = (float)($cycle['last_sample_weight_g'] ?? 0);
     $inPondCount = max(0, (int)$cycle['stocked_count'] - $died - $soldCount);
     // عدد اللي في الحوض أصلاً مستبعد منه المبيع، فما ينفعش نطرح وزن المبيع تاني.
@@ -130,7 +196,11 @@ function ff_totals(array $cycle, array $entries): array {
     $profit = $revenue + $otherIncome - $cost;
     arsort($byCat);
     $cats = [];
-    foreach ($byCat as $k => $v) $cats[] = ['category' => $k, 'amount' => round($v, 2)];
+    foreach ($byCat as $k => $v) {
+        $row = ['category' => $k, 'amount' => round($v, 2)];
+        if (isset($catNote[$k])) $row['note'] = $catNote[$k];
+        $cats[] = $row;
+    }
 
     return [
         'cost' => round($cost, 2),
@@ -162,6 +232,11 @@ function ff_totals(array $cycle, array $entries): array {
         'commissionSelf' => round($commSelf, 2),
         'commissionOther' => round($commOther, 2),
         'byCategory' => $cats,
+        // تفصيل اللي اتضاف من برّه الحركات، عشان الرقم يبقى قابل للمراجعة
+        'feedStoreKg' => round($feedStoreKg, 1),
+        'feedStoreCost' => round($feedStoreCost, 2),
+        'dieselCost' => round($dieselCost, 2),
+        'rentCost' => round($rentCost, 2),
     ];
 }
 
@@ -261,5 +336,5 @@ function ff_cycle_payload(array $cycle): array {
             'note' => $smp['note'],
         ];
     }
-    return ['cycle' => $cycle, 'entries' => $entries, 'samples' => $samples, 'totals' => ff_totals($cycle, $entries)];
+    return ['cycle' => $cycle, 'entries' => $entries, 'samples' => $samples, 'totals' => ff_totals($cycle, $entries, ff_cycle_extras($cycle))];
 }

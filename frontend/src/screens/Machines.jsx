@@ -55,7 +55,7 @@ export default function Machines() {
       submitLabel: m ? 'احفظ' : 'ضيف',
       fields: [
         { name: 'name', label: 'اسم الموتور', required: true, defaultValue: m ? m.name : '', placeholder: 'زي: موتور الحوض القبلي' },
-        { name: 'pond_id', label: 'بيشتغل على', type: 'select', options: [{ value: '', label: 'المزرعة كلها' }, ...ponds.map((p2) => ({ value: String(p2.id), label: p2.name }))], defaultValue: m && m.pondId ? String(m.pondId) : '' },
+        { name: 'pond_id', label: 'بيشتغل على', type: 'select', required: ponds.length > 0, hint: ponds.length > 0 ? 'لازم تحدد الحوض — عليه بيتحسب السولار وقطعة الكهربا' : '', options: [...(ponds.length > 0 ? [] : [{ value: '', label: 'المزرعة كلها' }]), ...ponds.map((p2) => ({ value: String(p2.id), label: p2.name }))], defaultValue: m && m.pondId ? String(m.pondId) : '' },
         { name: 'hp', label: 'الحصان (اختياري)', type: 'number', defaultValue: m && m.hp ? String(m.hp) : '' },
         { name: 'hours', label: 'ساعات التشغيل الكلية', type: 'number', defaultValue: m ? String(m.hours ?? 0) : '0', hint: 'بتزيد لوحدها مع كل تعبئة بتسجّل ساعاتها' },
         { name: 'note', label: 'ملاحظة (اختياري)', type: 'text', defaultValue: m ? m.note : '' },

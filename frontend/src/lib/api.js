@@ -115,7 +115,7 @@ function adapt(raw) {
     closed: closedTotals ? { ...closedTotals, pond: pondOf(closed), cycle: closed.cycle } : null,
     running: runningTotals ? { ...runningTotals, pond: pondOf(running), cycle: running.cycle } : null,
     lists: raw.lists || {},
-    costBreakdown: closed ? closed.totals.byCategory.map((c, i) => ({ key: c.category, label: c.category, amount: c.amount, color: COLORS[i] || 'var(--color-line)' })) : [],
+    costBreakdown: closed ? closed.totals.byCategory.map((c, i) => ({ key: c.category, label: c.category, amount: c.amount, note: c.note || '', color: COLORS[i] || 'var(--color-line)' })) : [],
     // كل حركة في كل دورة، مش الدورة المقفولة بس: اللي بيسجّله النهاردة لازم يلاقيه في السجل
     entries: cycles.flatMap((c) => (c.entries || []).map((e) => ({
       id: e.id, kind: e.kind, category: e.category, title: e.title,

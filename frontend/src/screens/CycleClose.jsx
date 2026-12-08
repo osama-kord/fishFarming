@@ -145,7 +145,7 @@ export default function CycleClose({ onTab } = {}) {
       </div>
 
       {/* where the money went */}
-      <SectionHead title="التكلفة راحت فين" note={countedText(costBreakdown.length, NOUN.item)} />
+      <SectionHead title="التكلفة راحت فين" note={[countedText(costBreakdown.length, NOUN.item), 'النسبة من التكلفة'].filter(Boolean).join(' · ')} />
       <div className="px-5">
         <Card className="divide-y divide-line-2 px-4">
           {costBreakdown.map((c) => {
@@ -153,7 +153,7 @@ export default function CycleClose({ onTab } = {}) {
             return (
               <div key={c.key} className="py-2.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[0.8333rem] font-bold">{c.label}</span>
+                  <span className="text-[0.8333rem] font-bold">{c.label}{c.note ? <span className="font-semibold text-ink-3"> · {c.note}</span> : null}</span>
                   <span className="flex items-baseline gap-2">
                     <span className="text-[0.8333rem] font-extrabold"><Money value={c.amount} /></span>
                     <span className="w-8 text-end text-[0.7778rem] font-bold text-ink-3"><Num>{pct}%</Num></span>
