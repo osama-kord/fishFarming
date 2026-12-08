@@ -1,4 +1,4 @@
-// بيصوّر السجل في 3 حالات: الدورة الشغالة، كل الحركات، ودورة قديمة مقفولة
+// بيصوّر السجل في 4 حالات: الدورة الشغالة، كل الحركات، قايمة الدورات مفتوحة، ودورة قديمة مقفولة
 import { writeFileSync } from 'node:fs'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:5300'
@@ -29,7 +29,7 @@ const shot = async (name) => {
   const s = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(cs.width), height: Math.min(Math.ceil(cs.height), 2600), scale: 2 } })
   writeFileSync(`/downloads/fishfarm/print/${name}.png`, Buffer.from(s.result.data, 'base64'))
 }
-const state = async () => await ev(`(() => { const b = document.body; const sel = document.querySelector('#log-cycle'); return { text: (b.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 620), opts: sel ? [...sel.options].map((o) => o.textContent) : [] } })()`)
+const state = async () => await ev(`(() => { const b = document.body; return { text: (b.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 560) } })()`)
 const click = async (txt) => await ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === ${JSON.stringify(txt)}); if (b) b.click(); return !!b })()`)
 
 console.log('A ' + JSON.stringify(await state()))
@@ -42,7 +42,19 @@ await shot('log-b-all')
 
 await click('الدورة الشغالة')
 await sleep(400)
-const closed = await ev(`(() => { const sel = document.querySelector('#log-cycle'); if (!sel) return 'no-select'; const o = [...sel.options]; const c = o[o.length - 1]; sel.value = c.value; sel.dispatchEvent(new Event('change', { bubbles: true })); return c.textContent })()`)
+await ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.includes('غيّر الدورة')); if (b) b.click(); return !!b })()`)
+await sleep(500)
+console.log('D ' + JSON.stringify(await state()))
+await shot('log-d-picker')
+
+const closed = await ev(`(() => {
+  const rows = [...document.querySelectorAll('button')].filter((b) => /\\u0645\\u0646 .+ \\u0644\\u0640? /.test(b.innerText) || / لـ /.test(b.innerText))
+  const c = rows[rows.length - 1]
+  if (!c) return 'no-row'
+  const txt = c.innerText.replace(/\\s+/g, ' ').trim()
+  c.click()
+  return txt
+})()`)
 await sleep(700)
 console.log('C closed=' + closed + ' ' + JSON.stringify(await state()))
 await shot('log-c-closed')

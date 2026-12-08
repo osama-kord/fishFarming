@@ -16,6 +16,10 @@ const KINDS = [
 const unitFor = (e) => (/سولار|ديزل|وقود|بنزين/.test(`${e.title} ${e.category || ''}`) ? 'لتر' : 'كجم')
 const ICON = { sale: 'fish', feed: 'sack', expense: 'receipt', loss: 'alert', stock: 'download', sample: 'scale', delivery: 'download' }
 const TONE = { sale: 'text-green bg-green-soft', feed: 'text-gold-ink bg-gold-soft', expense: 'text-ink-2 bg-paper-2', loss: 'text-clay bg-clay-soft', delivery: 'text-gold-ink bg-gold-soft' }
+// المدة بالكلام، مش بسهم: السهم في العربي بيتقري بالعكس
+const rangeWords = (c) => (c.end_date
+  ? `من ${arDate(c.start_date)} لـ ${arDate(c.end_date)}`
+  : `من ${arDate(c.start_date)} لحد النهارده`)
 
 export default function Log() {
   const { d, error, reload } = useData()
@@ -25,6 +29,7 @@ export default function Log() {
   const [k, setK] = useState('all')
   const [q, setQ] = useState('')
   const [shot, setShot] = useState(null)
+  const [openCycles, setOpenCycles] = useState(false)
   const timer = useRef(null)
   const longRef = useRef(false)
   const needle = q.trim()
@@ -68,9 +73,7 @@ export default function Log() {
 
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
-  const dateRange = shown
-    ? (shown.end_date ? `${arDate(shown.start_date)} → ${arDate(shown.end_date)}` : `من ${arDate(shown.start_date)} لحد النهارده`)
-    : ''
+  const dateRange = shown ? rangeWords(shown) : ''
 
   return (
     <div className="fade-up">
@@ -102,16 +105,30 @@ export default function Log() {
                     {shown.status === 'running' ? 'شغالة' : 'مقفولة'}
                   </span>
                 </div>
-                <div className="mt-2.5 flex items-center gap-2">
-                  <label htmlFor="log-cycle" className="shrink-0 text-[0.8889rem] font-bold text-ink-2">غيّر الدورة</label>
-                  <select id="log-cycle" value={pick || String(shown.id)} onChange={(ev) => setPick(ev.target.value)}
-                    className="min-h-11 w-full min-w-0 flex-1 rounded-xl border border-line bg-paper px-3 text-[0.8889rem] font-bold text-ink outline-none focus:border-gold">
-                    {cycles.map((c) => (
-                      <option key={c.id} value={String(c.id)}>
-                        {`${c.name}${c.pondName ? ` · ${c.pondName}` : ''} · ${arDate(c.start_date)} → ${c.end_date ? arDate(c.end_date) : 'النهارده'}`}
-                      </option>
-                    ))}
-                  </select>
+                <div className="mt-2.5">
+                  <button type="button" onClick={() => setOpenCycles((v) => !v)} aria-expanded={openCycles}
+                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 text-[0.8889rem] font-bold text-ink">
+                    <span>غيّر الدورة</span>
+                    <span aria-hidden="true" className="text-[0.7222rem] text-ink-3">{openCycles ? '▲' : '▼'}</span>
+                  </button>
+                  {openCycles ? (
+                    <div className="mt-2 overflow-hidden rounded-xl border border-line">
+                      {cycles.map((c) => (
+                        <button key={c.id} type="button"
+                          onClick={() => { setPick(String(c.id)); setOpenCycles(false) }}
+                          className={`block w-full border-b border-line-2 px-3 py-2.5 text-right last:border-0 ${
+                            Number(shown.id) === Number(c.id) ? 'bg-gold-soft' : 'bg-surface'}`}>
+                          <span className="block text-[0.9444rem] font-extrabold text-ink">
+                            {c.name}{c.status === 'running' ? ' · شغالة' : ''}
+                          </span>
+                          <span className="block text-[0.7778rem] font-semibold text-ink-3">
+                            {c.pondName ? `${c.pondName} · ` : ''}
+                            <DateText>{rangeWords(c)}</DateText>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </>
             ) : (
@@ -135,7 +152,7 @@ export default function Log() {
         </div>
       ) : null}
 
-      <div className="mt-2 flex gap-1.5 overflow-x-auto px-5 pb-1 no-scrollbar">
+      <div className="mt-2 flex flex-wrap gap-1.5 px-5 pb-1">
         {KINDS.map((x) => (
           <button key={x.key} type="button" onClick={() => setK(x.key)}
             className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[0.7778rem] font-bold ${
