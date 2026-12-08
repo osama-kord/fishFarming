@@ -5,22 +5,37 @@ import { Num, money, one } from '../lib/format'
 import { downloadReport } from '../lib/api'
 import { useData } from '../lib/useData'
 
-const DOCS = [
+// تقارير الدورة: بتتنزّل للدورة اللي هو يختارها، مقفولة أو شغالة
+const CYCLE_DOCS = [
   { key: 'cycle', title: 'تقرير الدورة', line: 'الربح، تكلفة الكيلو، والتكلفة راحت فين', icon: 'chart' },
   { key: 'cost', title: 'المصاريف حسب البند', line: 'كل بند بمبلغه ونسبته', icon: 'receipt' },
   { key: 'partner', title: 'كشف الشريك', line: 'نصيبه، المسحوبات، والمتبقي', icon: 'user' },
   { key: 'log', title: 'سجل الحركات', line: 'كل حركة بتاريخها ومبلغها', icon: 'log' },
 ]
 
+// تقارير المزرعة كلها: مش مربوطة بدورة واحدة
+const FARM_DOCS = [
+  { key: 'cycles', title: 'كل الدورات مع بعض', line: 'تكلفة الكيلو والربح لكل دورة في سطر', icon: 'chart' },
+  { key: 'dues', title: 'اللي ليك واللي عليك', line: 'كل حساب بطرفه والمبلغ اللي فاضل منه', icon: 'wallet' },
+  { key: 'money', title: 'الدفعات والتسليمات', line: 'مين دفع ومين استلم، وكل تسليم', icon: 'handshake' },
+  { key: 'obligations', title: 'الالتزامات بمواعيدها', line: 'الإيجار والرخصة والأقساط وحالة كل واحد', icon: 'cal' },
+]
+
 export default function Reports() {
   const { d, error, reload } = useData()
   const [busy, setBusy] = useState('')
+  const [picked, setPicked] = useState(null)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
-  const grab = async (key) => {
+  const cycles = [...(d.cycles || [])].reverse()
+  const lastClosed = (d.cycles || []).filter((c) => c.status === 'closed').pop()
+  const chosen = picked ?? lastClosed?.id ?? cycles[0]?.id ?? null
+  const cy = cycles.find((c) => c.id === chosen) || null
+
+  const grab = async (key, withCycle) => {
     setBusy(key)
     try {
-      const name = await downloadReport(key, 'csv')
+      const name = await downloadReport(key, 'csv', withCycle ? chosen : null)
       showToast(`اتنزّل: ${name}`)
     } catch {
       showToast('مش قادر أجيب التقرير، جرّب تاني', 'error')
@@ -29,57 +44,75 @@ export default function Reports() {
     }
   }
 
-  const summary = d.closed
+  const Doc = ({ doc, withCycle }) => (
+    <Card className="flex items-center gap-3 p-3.5">
+      <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-paper-2 text-deep">
+        <Icon name={doc.icon} size={17} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13.5px] font-extrabold">{doc.title}</p>
+        <p className="text-[11px] font-semibold text-ink-3">{doc.line}</p>
+      </div>
+      <div className="flex gap-1.5">
+        <button type="button" onClick={() => grab(doc.key, withCycle)} disabled={busy === doc.key || (withCycle && !chosen)}
+          className="flex h-9 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2 disabled:opacity-50">
+          <Icon name="download" size={14} /> {busy === doc.key ? 'بينزل' : 'Excel'}
+        </button>
+        <button type="button" onClick={() => window.print()}
+          className="flex h-9 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2">
+          <Icon name="log" size={14} /> طباعة
+        </button>
+      </div>
+    </Card>
+  )
+
+  const summary = cy
     ? [
-        ['المبيعات', money(d.closed.revenue), 'جنيه'],
-        ['التكلفة', money(d.closed.cost), 'جنيه'],
-        ['الربح', money(d.closed.profit), 'جنيه'],
-        ['تكلفة الكيلو', one(d.closed.costPerKg), 'جنيه'],
-        ['سعر البيع للكيلو', one(d.closed.avgPrice), 'جنيه'],
+        ['المبيعات', money(cy.revenue || 0), 'جنيه'],
+        ['التكلفة', money(cy.cost || 0), 'جنيه'],
+        ['الربح', money(cy.profit || 0), 'جنيه'],
+        ['كيلو مباع', cy.kgSold ? one(cy.kgSold) : '—', 'كجم'],
+        ['تكلفة الكيلو', cy.costPerKg === null || cy.costPerKg === undefined ? '—' : one(cy.costPerKg), 'جنيه'],
+        ['سعر البيع للكيلو', cy.avgPrice === null || cy.avgPrice === undefined ? '—' : one(cy.avgPrice), 'جنيه'],
       ]
     : []
 
   return (
     <div>
-      <SectionHead title="التقارير" note="Excel أو طباعة PDF" />
+      <SectionHead title="التقارير" note="ملف يفتح على Excel، والطباعة PDF" />
 
-      <SectionHead title="المستندات" note={<><Num>4</Num> تقارير</>} />
-      <div className="grid gap-2 px-5">
-        {DOCS.map((doc) => (
-          <Card key={doc.key} className="flex items-center gap-3 p-3.5">
-            <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-paper-2 text-deep">
-              <Icon name={doc.icon} size={17} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-extrabold">{doc.title}</p>
-              <p className="text-[11px] font-semibold text-ink-3">{doc.line}</p>
-            </div>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => grab(doc.key)}
-                disabled={busy === doc.key}
-                className="flex h-9 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2 disabled:opacity-50"
-              >
-                <Icon name="download" size={14} /> {busy === doc.key ? 'بينزل' : 'Excel'}
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex h-9 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2"
-              >
-                <Icon name="log" size={14} /> طباعة
-              </button>
-            </div>
-          </Card>
-        ))}
+      <SectionHead title="تقارير الدورة" note={cycles.length ? 'اختار الدورة' : 'مفيش دورات لسه'} />
+      <div className="px-5">
+        <Card className="p-3.5">
+          <label htmlFor="rep-cycle" className="mb-1 block text-[12px] font-bold text-ink-2">الدورة</label>
+          <select id="rep-cycle" value={chosen ?? ''} onChange={(e) => setPicked(Number(e.target.value))}
+            disabled={cycles.length === 0}
+            className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[15px] font-semibold text-ink outline-none focus:border-gold disabled:opacity-50">
+            {cycles.length === 0 ? <option value="">مفيش دورات</option> : cycles.map((c) => (
+              <option key={c.id} value={c.id}>{c.name} — {c.status === 'closed' ? 'مقفولة' : 'شغالة'}</option>
+            ))}
+          </select>
+          {cy && (
+            <p className="mt-1.5 text-[11px] font-semibold text-ink-3">
+              {cy.pondName ? `${cy.pondName} · ` : ''}<Num>{cy.entryCount}</Num> حركة مسجّلة
+            </p>
+          )}
+        </Card>
+      </div>
+      <div className="mt-2 grid gap-2 px-5">
+        {CYCLE_DOCS.map((doc) => <Doc key={doc.key} doc={doc} withCycle />)}
       </div>
 
-      <SectionHead title="ملخص سريع" note="الدورة اللي قفلت" />
+      <SectionHead title="تقارير المزرعة" note={<><Num>4</Num> تقارير</>} />
+      <div className="grid gap-2 px-5">
+        {FARM_DOCS.map((doc) => <Doc key={doc.key} doc={doc} withCycle={false} />)}
+      </div>
+
+      <SectionHead title="ملخص الدورة المختارة" note={cy ? (cy.status === 'closed' ? 'مقفولة' : 'شغالة') : '—'} />
       <div className="px-5">
         <Card className="divide-y divide-line-2 px-4">
           {summary.length === 0 ? (
-            <p className="py-3 text-[12.5px] font-semibold text-ink-3">مفيش دورة مقفولة لسه.</p>
+            <p className="py-3 text-[12.5px] font-semibold text-ink-3">مفيش دورة مختارة.</p>
           ) : (
             summary.map(([label, value, unit]) => (
               <div key={label} className="flex items-center justify-between py-2.5 text-[13px]">
@@ -94,7 +127,7 @@ export default function Reports() {
       </div>
       <div className="mt-3 px-5 pb-2">
         <p className="text-[11px] font-semibold leading-5 text-ink-3">
-          الملف بينزل من نفس أرقام الشاشة، ومفيش فيه أي حاجة مش مسجّلة. الطباعة بتطلع PDF من المتصفح.
+          الملف بينزل من نفس أرقام الشاشة، ومفيش فيه أي حاجة مش مسجّلة. كشف حساب أي طرف بينزل من صفحته.
         </p>
       </div>
     </div>

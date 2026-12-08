@@ -136,6 +136,7 @@ function adapt(raw) {
       profitPerKg: (c.totals.avgPrice !== null && c.totals.avgPrice !== undefined && c.totals.costPerKg !== null && c.totals.costPerKg !== undefined)
         ? c.totals.avgPrice - c.totals.costPerKg : null,
       profit: c.totals.profit,
+      revenue: c.totals.revenue,
       entryCount: (c.entries || []).length,
     })),
   }
@@ -370,14 +371,16 @@ export async function addSettlement(advances, note) {
   return call('partner', { method: 'POST', body: { advances, note } })
 }
 
-export function reportUrl(key, format = 'csv') {
-  return `${BASE}/reports/${key}?format=${format}`
+export function reportUrl(key, format = 'csv', cycleId = null) {
+  const q = new URLSearchParams({ format })
+  if (cycleId) q.set('cycle_id', String(cycleId))
+  return `${BASE}/reports/${key}?${q.toString()}`
 }
 
 // ينزّل التقرير فعليًا: الطلب بيروح بالتوكن، والملف بيرجع من السيرفر باسمه.
-export async function downloadReport(key, format = 'csv') {
+export async function downloadReport(key, format = 'csv', cycleId = null) {
   const token = localStorage.getItem('ff_token') || ''
-  const res = await fetch(reportUrl(key, format), {
+  const res = await fetch(reportUrl(key, format, cycleId), {
     credentials: 'include',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })

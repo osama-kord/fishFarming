@@ -1611,6 +1611,50 @@ if ($r === 'reports') {
     $key = $parts[1] ?? '';
     $format = $_GET['format'] ?? 'csv';
     $cycleId = (int)($_GET['cycle_id'] ?? 0);
+
+    // تقارير المزرعة كلها: مش مربوطة بدورة، فبتنزل حتى لو مفيش دورة مقفولة
+    $kindAr = ['land' => 'أرض', 'license' => 'رخصة', 'insurance' => 'تأمين', 'loan' => 'قسط', 'fry' => 'زريعة', 'machine' => 'موتور', 'other' => 'استحقاق'];
+    if ($key === 'cycles') {
+        $st = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? ORDER BY start_date ASC, id ASC');
+        $st->execute([$farmId]);
+        $rows = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $cy) {
+            $t = ff_cycle_payload($cy)['totals'];
+            $rows[] = [$cy['name'], $cy['status'] === 'closed' ? 'مقفولة' : 'شغالة', $cy['start_date'], $cy['end_date'] ?? '',
+                $t['cost'], $t['revenue'], $t['profit'], $t['kgSold'], $t['costPerKg'] ?? '', $t['fcr'] ?? ''];
+        }
+        ff_csv('cycles.csv', ['الدورة', 'الحالة', 'البداية', 'النهاية', 'التكلفة', 'المبيعات', 'الربح', 'كيلو مباع', 'تكلفة الكيلو', 'معامل التحويل'], $rows);
+    }
+    if ($key === 'dues') {
+        $rows = [];
+        foreach (ff_dues($pdo, $farmId, 'receivables') as $d) {
+            $rows[] = ['ليه', $d['who'], $d['total'], $d['paid'], $d['amount'], $d['due'] ?? '', $d['note'] ?? ''];
+        }
+        foreach (ff_dues($pdo, $farmId, 'payables') as $d) {
+            $rows[] = ['عليه', $d['who'], $d['total'], $d['paid'], $d['amount'], $d['due'] ?? '', $d['note'] ?? ''];
+        }
+        ff_csv('dues.csv', ['النوع', 'الطرف', 'المبلغ', 'المدفوع', 'الفاضل', 'الاستحقاق', 'ملاحظة'], $rows);
+    }
+    if ($key === 'money') {
+        $rows = [];
+        foreach (ff_payments($pdo, $farmId) as $pm) {
+            $rows[] = [$pm['date'], 'دفعة', $pm['payer'], $pm['receivedBy'], ($pm['direction'] ?? 'in') === 'out' ? 'صادرة' : 'واردة', $pm['amount'], $pm['note'] ?? ''];
+        }
+        foreach (ff_handovers($pdo, $farmId) as $h) {
+            $rows[] = [$h['date'], 'تسليم', $h['from'], $h['to'], '', $h['amount'], $h['note'] ?? ''];
+        }
+        ff_csv('money.csv', ['التاريخ', 'النوع', 'من', 'إلى', 'الاتجاه', 'المبلغ', 'ملاحظة'], $rows);
+    }
+    if ($key === 'obligations') {
+        $st = $pdo->prepare('SELECT * FROM obligations WHERE farm_id = ? ORDER BY due_date ASC, id ASC');
+        $st->execute([$farmId]);
+        $rows = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $o) {
+            $rows[] = [$o['title'], $kindAr[$o['kind'] ?? 'other'] ?? 'استحقاق', $o['amount'], $o['due_date'],
+                (int)$o['paid'] === 1 ? 'اتسدد' : 'مستني', $o['note'] ?? ''];
+        }
+        ff_csv('obligations.csv', ['البيان', 'النوع', 'المبلغ', 'الاستحقاق', 'الحالة', 'ملاحظة'], $rows);
+    }
     if ($cycleId) {
         $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ? AND farm_id = ?');
         $st->execute([$cycleId, $farmId]);

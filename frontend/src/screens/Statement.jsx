@@ -21,6 +21,21 @@ export default function Statement({ who, onTab }) {
 
   const rows = d.lines || []
   const sideIn = d.side === 'in'
+
+  // نفس الكشف اللي على الشاشة بينزل ملف يفتح على Excel، من غير سيرفر ولا أرقام تانية
+  const exportCsv = () => {
+    const head = ['التاريخ', 'الحركة', 'ملاحظة', 'زاد', 'قل', 'الباقي بعدها']
+    const lines = rows.map((r) => [r.date, r.label, r.note || '', r.debit || 0, r.credit || 0, r.balance ?? ''])
+    const csv = [head, ...lines].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n')
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `كشف-${d.who}.csv`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  }
   return (
     <div className="fade-up">
       <div className="px-5 pt-4">
@@ -29,7 +44,15 @@ export default function Statement({ who, onTab }) {
           <Icon name="back" size={15} /> رجوع
         </button>
         <p className="mt-2 text-[11.5px] font-bold text-ink-3">{sideIn ? 'كشف حساب عميل' : 'كشف حساب مورد'}</p>
-        <h1 className="mt-0.5 text-[20px] font-extrabold leading-tight">{d.who}</h1>
+        <div className="flex items-start justify-between gap-2">
+          <h1 className="mt-0.5 text-[20px] font-extrabold leading-tight">{d.who}</h1>
+          {rows.length > 0 && (
+            <button type="button" onClick={exportCsv}
+              className="mt-1 flex h-8 flex-none items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2">
+              <Icon name="download" size={13} /> Excel
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mt-3 px-5">
