@@ -25,8 +25,13 @@ export default function People({ onTab }) {
   const people = useMemo(() => (d ? buildPeople(d, feed) : []), [d, feed])
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
-  const owed = people.reduce((s, p) => s + Math.max(0, p.net), 0)
-  const due = people.reduce((s, p) => s + Math.max(0, -p.net), 0)
+  const sum = (k) => people.reduce((s, p) => s + (Number(p[k]) || 0), 0)
+  const totals = [
+    ['مستحق عند الناس', sum('owedToFarm'), 'in'],
+    ['عهدة في إيد الناس', sum('custody'), 'in'],
+    ['دين علينا للناس', sum('owedByFarm'), 'out'],
+    ['مرتبات لسه ما اتدفعتش', sum('salary'), 'out'],
+  ]
 
   return (
     <div className="fade-up">
@@ -40,15 +45,13 @@ export default function People({ onTab }) {
         <EmptyState icon="user" title="مفيش أسماء لسه" body="أول ما تسجّل مستحق أو دين أو عهدة، الاسم هيظهر هنا." />
       ) : (
         <>
-          <div className="mt-3 ff-stats px-5">
-            <div className="min-w-0">
-              <div className="text-[0.7778rem] font-semibold text-ink-3">لينا عند الناس</div>
-              <div className="mt-0.5 text-[1rem] font-extrabold text-green"><Money value={owed} /></div>
-            </div>
-            <div className="min-w-0">
-              <div className="text-[0.7778rem] font-semibold text-ink-3">علينا للناس</div>
-              <div className="mt-0.5 text-[1rem] font-extrabold text-clay"><Money value={due} /></div>
-            </div>
+          <div className="mx-5 mt-3 grid gap-1.5 rounded-xl border border-line bg-surface px-4 py-3">
+            {totals.map(([l, v, dir]) => (
+              <div key={l} className="flex items-baseline justify-between gap-2">
+                <span className="text-[0.7778rem] font-semibold text-ink-3">{l}</span>
+                <span className={`text-[0.8889rem] font-extrabold ${dir === 'in' ? 'text-green' : 'text-clay'}`}><Money value={v} /></span>
+              </div>
+            ))}
           </div>
           <div className="mt-3 grid grid-cols-1 gap-2.5 px-5">
             {people.map((p) => {
