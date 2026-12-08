@@ -864,6 +864,8 @@ function ff_feed(PDO $pdo, int $farmId): array {
             'who' => $r['who'],
             'date' => $r['move_date'],
             'note' => $r['note'],
+            // عليها حساب يعني فيه دين مربوط بالنقلة — الشيت بيفتح على نفس الحالة
+            'credit' => !empty($r['payable_id']),
             'author' => !empty($r['user_id']) ? ($names[(int)$r['user_id']] ?? null) : null,
         ];
     }

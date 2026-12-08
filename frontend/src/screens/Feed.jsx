@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, usePaged, MoreButton } from '../components/ui'
 import { Num, money, one, count, Counted, NOUN, countedText, arDate, DateText, today } from '../lib/format'
-import { getFeed, addFeedMove, deleteFeedMove } from '../lib/api'
+import { getFeed, addFeedMove, updateFeedMove, deleteFeedMove } from '../lib/api'
 
 // مخزن العلف بالشوالات: الشوالات اللي جت، واللي الأحواض أكلته من حركات العلف، والفاضل.
 // الرقم الكبير شوالات، والكيلو تحتيه، والتحويل بيظهر قبل الحفظ.
@@ -28,22 +28,28 @@ export default function Feed() {
   const leftKnown = t.leftKg !== null && t.leftKg !== undefined && t.known !== false
   const leftKg = leftKnown ? Number(t.leftKg) : 0
 
-  const addMove = async () => {
+  // نقلة العلف: إضافة أو تعديل بنفس الشيت. التعديل بيمشي على الدين المربوط بالنقلة كمان،
+  // والسيرفر بيرفض لو اتصرف من الدين حاجة والمبلغ الجديد أقل منها.
+  const moveSheet = async (m = null) => {
+    const perSack = m && m.price && m.sacks ? Math.round((Number(m.price) / Number(m.sacks)) * 100) / 100 : ''
+    const knownSize = m && (Number(m.sackKg) === 25 || Number(m.sackKg) === 12.5)
     const r = await openSheet({
-      title: 'شوالات العلف',
-      description: 'الشوال اللي جاي من المورد، أو الشوال اللي خرج لبره. اللي الأحواض بتاكله بيتخصم لوحده من حركات العلف.',
-      submitLabel: 'احفظ',
+      title: m ? 'تعديل شوالات العلف' : 'شوالات العلف',
+      description: m
+        ? 'غيّر اللي اتكتب غلط. الرصيد والدين بيتظبطوا لوحدهم.'
+        : 'الشوال اللي جاي من المورد، أو الشوال اللي خرج لبره. اللي الأحواض بتاكله بيتخصم لوحده من حركات العلف.',
+      submitLabel: m ? 'احفظ التعديل' : 'احفظ',
       fields: [
-        { name: 'kind', label: 'الحركة', type: 'select', options: [{ value: 'in', label: 'شوالات داخلة' }, { value: 'out', label: 'شوالات خارجة لبره' }], defaultValue: 'in' },
-        { name: 'feed', label: 'نوع العلف', type: 'text', defaultValue: 'علف', hint: 'نفس الاسم اللي بتكتبه في حركة العلف' },
-        { name: 'sacks', label: 'عدد الشوالات', type: 'number', required: true, placeholder: 'مثال 40' },
-        { name: 'sack_kg', label: 'وزن الشوال (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: '25' },
-        { name: 'sack_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20' },
-        { name: 'price', label: 'سعر الشوال (جنيه)', type: 'number', hint: 'اختياري، لو دافع' },
-        { name: 'who', label: 'من عند مين (اختياري)', type: 'text', placeholder: 'اسم التاجر أو المورد' },
-        { name: 'credit', label: 'دفعت ولا عليها حساب؟', type: 'select', options: [{ value: 'no', label: 'دفعت' }, { value: 'yes', label: 'عليها حساب' }], defaultValue: 'no' },
-        { name: 'date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
-        { name: 'note', label: 'ملاحظة (اختياري)', type: 'text' },
+        { name: 'kind', label: 'الحركة', type: 'select', options: [{ value: 'in', label: 'شوالات داخلة' }, { value: 'out', label: 'شوالات خارجة لبره' }], defaultValue: m ? m.kind : 'in' },
+        { name: 'feed', label: 'نوع العلف', type: 'text', defaultValue: m ? m.feed : 'علف', hint: 'نفس الاسم اللي بتكتبه في حركة العلف' },
+        { name: 'sacks', label: 'عدد الشوالات', type: 'number', required: true, placeholder: 'مثال 40', defaultValue: m ? String(m.sacks ?? '') : '' },
+        { name: 'sack_kg', label: 'وزن الشوال (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: m ? (knownSize ? String(Number(m.sackKg)) : 'custom') : '25' },
+        { name: 'sack_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20', defaultValue: m && !knownSize ? String(m.sackKg ?? '') : '' },
+        { name: 'price', label: 'سعر الشوال (جنيه)', type: 'number', hint: 'اختياري، لو دافع', defaultValue: perSack === '' ? '' : String(perSack) },
+        { name: 'who', label: 'من عند مين (اختياري)', type: 'text', placeholder: 'اسم التاجر أو المورد', defaultValue: m && m.who ? m.who : '' },
+        { name: 'credit', label: 'دفعت ولا عليها حساب؟', type: 'select', options: [{ value: 'no', label: 'دفعت' }, { value: 'yes', label: 'عليها حساب' }], defaultValue: m && m.credit ? 'yes' : 'no' },
+        { name: 'date', label: 'التاريخ', type: 'date', defaultValue: m ? m.date : today(), hint: 'يوم / شهر / سنة' },
+        { name: 'note', label: 'ملاحظة (اختياري)', type: 'text', defaultValue: m && m.note ? m.note : '' },
       ],
       liveTotal: (v) => {
         if (!v.sacks) return null
@@ -55,7 +61,7 @@ export default function Feed() {
       },
       onSubmit: async (v) => {
         const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
-        await addFeedMove({
+        const payload = {
           kind: v.kind === 'out' ? 'out' : 'in',
           feed: v.feed || 'علف',
           sacks: Number(v.sacks),
@@ -65,12 +71,16 @@ export default function Feed() {
           who: v.who || '',
           date: v.date || today(),
           note: v.note || null,
-        })
+        }
+        if (m) await updateFeedMove(m.id, payload)
+        else await addFeedMove(payload)
         return v
       },
     })
-    if (r) { showToast('اتسجلت الشوالات'); load() }
+    if (r) { showToast(m ? 'اتحفظت النقلة' : 'اتسجلت الشوالات'); load() }
   }
+
+  const addMove = () => moveSheet(null)
 
   const remove = async (m) => {
     const what = `${one(m.sacks)} ${count(m.sacks, NOUN.sack)} ${m.kind === 'in' ? 'داخلة' : 'خارجة'}`
@@ -183,6 +193,10 @@ export default function Feed() {
                 </p>
               </div>
               {m.price ? <Pill>{money(m.price)} جنيه</Pill> : null}
+              <button type="button" aria-label="تعديل الحركة" onClick={() => moveSheet(m)}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-3 active:bg-paper-2">
+                <Icon name="gear" size={15} />
+              </button>
               <button type="button" aria-label="امسح الحركة" onClick={() => remove(m)}
                 className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-3 active:bg-paper-2">
                 <Icon name="x" size={15} />

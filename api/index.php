@@ -827,6 +827,59 @@ if ($r === 'suppliers' && $id && $method === 'DELETE') {
     ff_json(['suppliers' => ff_suppliers($pdo, $farmId)]);
 }
 
+// تعديل نقلة علف: نفس حساب الإضافة. الدين المربوط بالنقلة بيتظبط معاها،
+// وما بيتلمسش لو اتصرف منه حاجة أو لو المبلغ الجديد أقل من اللي اتصرف.
+if ($r === 'feed' && $id && $method === 'PUT') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM feed_moves WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $mv = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$mv) ff_fail('النقلة مش موجودة', 404);
+    $b = ff_body();
+    $kind = (($b['kind'] ?? $mv['kind']) === 'out') ? 'out' : 'in';
+    $sacks = round((float)($b['sacks'] ?? $mv['sacks']), 2);
+    $sackKg = (float)($b['sack_kg'] ?? $mv['sack_kg']);
+    if ($sacks <= 0) ff_fail('اكتب عدد الشوالات');
+    if ($sackKg <= 0) ff_fail('وزن الشوال لازم يكون أكبر من صفر');
+    $name = trim((string)($b['feed'] ?? $mv['feed_name']));
+    if ($name === '') $name = 'علف';
+    $price = round((float)($b['price'] ?? $mv['price']), 2);
+    $who = array_key_exists('who', $b) ? trim((string)$b['who']) : trim((string)$mv['who']);
+    $sid = $who !== '' ? ff_supplier_id($pdo, $farmId, $who) : null;
+    $date = (string)($b['date'] ?? $mv['move_date']);
+    $note = array_key_exists('note', $b) ? ($b['note'] ?: null) : $mv['note'];
+    $pid = (int)($mv['payable_id'] ?? 0);
+    $wantCredit = $kind === 'in' && !empty($b['credit']) && $price > 0;
+    if ($pid) {
+        $pp = $pdo->prepare('SELECT paid_amount FROM payables WHERE id = ? AND farm_id = ?');
+        $pp->execute([$pid, $farmId]);
+        $paid = $pp->fetchColumn();
+        if ($paid !== false && (float)$paid > 0 && (!$wantCredit || $price + 0.001 < (float)$paid)) {
+            ff_fail('النقلة دي عليها سداد متسجل، ما ينفعش تتعدل للمبلغ ده', 409);
+        }
+    }
+    $pdo->prepare('UPDATE feed_moves SET kind = ?, feed_name = ?, sacks = ?, sack_kg = ?, kg = ?, price = ?, who = ?, supplier_id = ?, move_date = ?, note = ? WHERE id = ? AND farm_id = ?')
+        ->execute([$kind, $name, $sacks, $sackKg, round($sacks * $sackKg, 2), $price,
+            $who !== '' ? $who : null, $sid, $date, $note, $id, $farmId]);
+    if ($pid && $wantCredit) {
+        $pdo->prepare('UPDATE payables SET who = ?, amount = ?, note = ?, supplier_id = ? WHERE id = ? AND farm_id = ?')
+            ->execute([$who !== '' ? $who : 'مورد العلف', $price, 'نقلة علف: ' . $name . ' · ' . $sacks . ' شوال', $sid, $pid, $farmId]);
+    } elseif ($pid && !$wantCredit) {
+        $pdo->prepare('DELETE FROM payables WHERE id = ? AND farm_id = ?')->execute([$pid, $farmId]);
+        $pdo->prepare('UPDATE feed_moves SET payable_id = NULL WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    } elseif (!$pid && $wantCredit) {
+        $payerName = $who !== '' ? $who : 'مورد العلف';
+        if ($sid === null) $sid = ff_supplier_id($pdo, $farmId, $payerName);
+        $pdo->prepare('INSERT INTO payables (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at, supplier_id) VALUES (?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $payerName, $price, 0, null, null, 'نقلة علف: ' . $name . ' · ' . $sacks . ' شوال', ff_now(), $sid]);
+        $newPid = (int)$pdo->lastInsertId();
+        $pdo->prepare('UPDATE feed_moves SET payable_id = ?, supplier_id = ? WHERE id = ? AND farm_id = ?')->execute([$newPid, $sid, $id, $farmId]);
+    }
+    ff_suppliers_sync($pdo, $farmId);
+    ff_json(['feed' => ff_feed($pdo, $farmId), 'payables' => ff_dues($pdo, $farmId, 'payables'), 'suppliers' => ff_suppliers($pdo, $farmId)]);
+}
+
 if ($r === 'feed' && $id && $method === 'DELETE') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);

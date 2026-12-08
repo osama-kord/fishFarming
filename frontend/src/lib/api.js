@@ -692,6 +692,10 @@ export async function addFeedMove(payload) {
   return call('feed', { method: 'POST', body: payload })
 }
 
+export async function updateFeedMove(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`feed/${id}`, { method: 'PUT', body: payload })
+}
 export async function deleteFeedMove(id) {
   if (MOCK) { await wait(); return null }
   return call(`feed/${id}`, { method: 'DELETE' })
