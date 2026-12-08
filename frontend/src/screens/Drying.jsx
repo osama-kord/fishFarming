@@ -24,8 +24,8 @@ export default function Drying() {
       .sort()
     if (hs.length) return hs[hs.length - 1]
     const ends = (d.cycles || [])
-      .filter((c) => Number(c.cycle.pond_id) === Number(pondId) && c.cycle.status === 'closed')
-      .map((c) => c.cycle.end_date)
+      .filter((c) => Number(c.pond_id) === Number(pondId) && c.status === 'closed')
+      .map((c) => c.end_date)
       .filter(Boolean)
       .sort()
     return ends.length ? ends[ends.length - 1] : today()

@@ -154,6 +154,11 @@ function adapt(raw) {
       id: c.cycle.id,
       name: c.cycle.name,
       status: c.cycle.status,
+      // الحقول دي شاشة الحوض محتاجاها: الحوض والتواريخ والإجماليات
+      pond_id: c.cycle.pond_id,
+      start_date: c.cycle.start_date,
+      end_date: c.cycle.end_date || null,
+      totals: c.totals,
       pondName: (pondOf(c) || {}).name || '',
       kgSold: c.totals.kgSold,
       cost: c.totals.cost,
@@ -612,11 +617,11 @@ export async function updateCycle(cycleId, payload) {
 
 // The cycle a new movement belongs to: the running one, else the closed one.
 export function activeCycleId(d) {
-  const running = (d?.cycles || []).find((c) => c?.cycle?.status === 'running')
-  if (running) return running.cycle.id
+  const running = (d?.cycles || []).find((c) => c?.status === 'running')
+  if (running) return running.id
   if (d?.closedCycleId) return d.closedCycleId
   const any = (d?.cycles || [])[0]
-  return any?.cycle?.id ?? 1
+  return any?.id ?? 1
 }
 
 // مخزن العلف: الشوالات اللي جاية، واللي الأحواض أكلته، والفاضل

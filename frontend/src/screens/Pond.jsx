@@ -13,8 +13,8 @@ export default function Pond({ pondId, onTab }) {
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const pond = d.ponds.find((p) => Number(p.id) === Number(pondId)) || d.ponds[0]
-  const cycles = (d.cycles || []).filter((c) => Number(c.cycle.pond_id) === Number(pond?.id))
-  const live = cycles.find((c) => c.cycle.status === 'running') || null
+  const cycles = (d.cycles || []).filter((c) => Number(c.pond_id) === Number(pond?.id))
+  const live = cycles.find((c) => c.status === 'running') || null
 
   const treatSheet = async () => {
     const r = await openSheet({
@@ -43,7 +43,7 @@ export default function Pond({ pondId, onTab }) {
   }
 
   const pondDryings = (d.dryings || []).filter((x) => Number(x.pondId) === Number(pond?.id))
-  const lots = (d.stockingLots || []).filter((l) => live && Number(l.cycleId) === Number(live.cycle.id))
+  const lots = (d.stockingLots || []).filter((l) => live && Number(l.cycleId) === Number(live.id))
   const lotCount = lots.reduce((s, l) => s + l.count, 0)
   const lotCost = lots.reduce((s, l) => s + (l.cost || 0), 0)
   const lotWn = lots.reduce((s, l) => s + (l.avgG ? l.count : 0), 0)
@@ -81,7 +81,7 @@ export default function Pond({ pondId, onTab }) {
     })
     if (r) { showToast(r.species ? 'اتحدد النوع' : 'سبتها غير محدد'); const fresh = await bootstrap(); setD(fresh) }
   }
-  const past = cycles.filter((c) => c.cycle.status === 'closed')
+  const past = cycles.filter((c) => c.status === 'closed')
 
   const start = async () => {
     const r = await openSheet({
@@ -105,11 +105,11 @@ export default function Pond({ pondId, onTab }) {
       ? `الدورة فيها ${count(lots.length, NOUN.lot)}، وكلهم هيتجمعوا في تكلفة كيلو واحدة. `
       : ''
     const ok = await askConfirm(
-      `${lotsLine}هتقفل ${live.cycle.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${one(t.costPerKg)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
+      `${lotsLine}هتقفل ${live.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${one(t.costPerKg)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
       { title: 'اقفل الدورة', danger: true, confirmLabel: 'اقفل' },
     )
     if (!ok) return
-    await closeCycle(live.cycle.id)
+    await closeCycle(live.id)
     showToast('اتقفلت الدورة')
     const fresh = await bootstrap(); setD(fresh)
   }
@@ -169,12 +169,12 @@ export default function Pond({ pondId, onTab }) {
 
       {live ? (
         <>
-          <SectionHead title="الدورة الشغالة" note={live.cycle.name} />
+          <SectionHead title="الدورة الشغالة" note={live.name} />
           <div className="px-5">
             <Card className="p-4">
               <div className="flex items-center justify-between">
-                <Pill tone="sky">يوم <Num>{Math.max(0, Math.round((new Date(`${today()}T00:00:00`) - new Date(`${live.cycle.start_date}T00:00:00`)) / 86400000))}</Num></Pill>
-                <span className="text-[11.5px] font-semibold text-ink-3">اتسكنت <DateText>{arDate(live.cycle.start_date)}</DateText></span>
+                <Pill tone="sky">يوم <Num>{Math.max(0, Math.round((new Date(`${today()}T00:00:00`) - new Date(`${live.start_date}T00:00:00`)) / 86400000))}</Num></Pill>
+                <span className="text-[11.5px] font-semibold text-ink-3">اتسكنت <DateText>{arDate(live.start_date)}</DateText></span>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 <div>
@@ -438,7 +438,7 @@ export default function Pond({ pondId, onTab }) {
             </Card>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 px-5">
-            <button type="button" onClick={() => openEntrySheet({ kind: 'feed', cycleId: live.cycle.id, onSaved: () => bootstrap().then(setD) })}
+            <button type="button" onClick={() => openEntrySheet({ kind: 'feed', cycleId: live.id, onSaved: () => bootstrap().then(setD) })}
               className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-deep text-[12.5px] font-extrabold text-white">
               <Icon name="plus" size={15} className="text-gold" /> علف أو مصروف
             </button>
@@ -470,16 +470,16 @@ export default function Pond({ pondId, onTab }) {
           <div className="grid gap-2 px-5">
           {[...past].reverse().map((c) => {
             const t = c.totals
-            const open = c.cycle.status !== 'closed'
+            const open = c.status !== 'closed'
             return (
-              <Card key={c.cycle.id} className="p-3.5">
+              <Card key={c.id} className="p-3.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-[13.5px] font-extrabold">{c.cycle.name}</p>
+                  <p className="text-[13.5px] font-extrabold">{c.name}</p>
                   <Pill tone={open ? 'sky' : 'neutral'}>{open ? 'شغالة' : 'مقفولة'}</Pill>
                 </div>
                 <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
-                  <DateText>{arDate(c.cycle.start_date)}</DateText>
-                  {c.cycle.end_date ? <> — <DateText>{arDate(c.cycle.end_date)}</DateText></> : null}
+                  <DateText>{arDate(c.start_date)}</DateText>
+                  {c.end_date ? <> — <DateText>{arDate(c.end_date)}</DateText></> : null}
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line-2 pt-2">
                   <div>

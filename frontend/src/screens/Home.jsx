@@ -136,7 +136,7 @@ export default function Home({ onOpen, onTab }) {
 
   const quick = async (q) => {
     const cycleId = activeCycleId(d)
-    const runC = (d.cycles || []).find((c) => c?.cycle?.status === 'running')?.cycle
+    const runC = (d.cycles || []).find((c) => c?.status === 'running') || null
     // التسكين بقى لوط: نوع وعدد ووزن ومفرخ، مش حركة بمبلغ
     if (q.key === 'stock') {
       if (!runC) { showToast('مفيش دورة شغالة تتسجل عليها التسكينة', 'error'); return null }
@@ -150,7 +150,7 @@ export default function Home({ onOpen, onTab }) {
       return r
     }
     // عينة الوزن بتتحفظ على الدورة نفسها: متوسط الوزن هو اللي بيحرك كيلو الحوض وتكلفة الكيلو
-    const runningCycle = (d.cycles || []).find((c) => c?.cycle?.status === 'running')?.cycle
+    const runningCycle = (d.cycles || []).find((c) => c?.status === 'running') || null
     if (!runningCycle) { showToast('مفيش دورة شغالة تتسجل عليها العينة', 'error'); return null }
     const r = await openSheet({
       title: 'عينة وزن',
