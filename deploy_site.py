@@ -132,7 +132,11 @@ def restore(rp):
 
 def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
     changed = []
-    for dirpath, _, files in os.walk(local_dir):
+    # ترتيب الرفع: الأصول (assets/fonts/icons) الأول و index.html في الآخر.
+    # لو النت قطع في النص، السايت يفضل على النسخة القديمة الشغالة بدل ما يشاور على ملف لسه ما وصلش.
+    walk = [(d, f) for d, _, f in os.walk(local_dir)]
+    walk.sort(key=lambda t: os.path.relpath(t[0], local_dir) == ".")
+    for dirpath, files in walk:
         rel = os.path.relpath(dirpath, local_dir)
         rdir = "/" + (remote_dir if rel == "." else remote_dir + "/" + rel.replace(os.sep, "/"))
         try:
@@ -140,7 +144,7 @@ def sync(ftp, local_dir, remote_dir, delete_extras=False, quiet=False):
         except ftplib.error_perm:
             ftp.mkd(rdir)
             ftp.cwd(rdir)
-        for fn in sorted(files):
+        for fn in sorted(files, key=lambda f: (f in ("index.html", "sw.js"), f)):
             lp = os.path.join(dirpath, fn)
             rp = rdir + "/" + fn
             size = os.path.getsize(lp)

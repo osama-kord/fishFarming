@@ -38,16 +38,17 @@ def main():
             ftp.storbinary('STOR /htdocs/preview/api/config.php', _io.BytesIO(buf.getvalue()))
         except Exception as e:
             print('config copy failed:', e)
-        # frontend
-        for base, dirs, files in os.walk(OUT):
+        # frontend: الأصول الأول و index.html في الآخر، عشان لو الرفع قطع في النص
+        # السايت يفضل على النسخة القديمة الشغالة بدل ما يشاور على ملف لسه ما وصلش
+        dirs = [(b, fs) for b, _, fs in os.walk(OUT)]
+        dirs.sort(key=lambda t: os.path.relpath(t[0], OUT) == ".")
+        for base, files in dirs:
             rel = os.path.relpath(base, OUT).replace(os.sep, "/")
             remote_dir = "/htdocs/preview" + ("" if rel == "." else "/" + rel)
             ensure(remote_dir)
-            for f in files:
+            for f in sorted(files, key=lambda x: (x in ("index.html", "sw.js"), x)):
                 with open(os.path.join(base, f), "rb") as fh:
                     ftp.storbinary(f"STOR {remote_dir}/{f}", fh)
-            for d in dirs:
-                ensure(remote_dir + "/" + d)
         print("staged /htdocs/preview (api + frontend)")
     finally:
         ftp.quit()
