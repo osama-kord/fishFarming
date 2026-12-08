@@ -84,9 +84,9 @@ function ff_totals(array $cycle, array $entries): array {
                 if ($to === '') {
                     $commSelf += $comm;
                 } else {
+                    // فوق السعر: المشتري بيدفعها للي واخدها، فمش مصروف على الدورة
+                    // ومش بتقلل الربح ومش بترفع تكلفة الكيلو. بتتسجل للمعلومية بس.
                     $commOther += $comm;
-                    $cost += $comm;
-                    $byCat['عمولة'] = ($byCat['عمولة'] ?? 0) + $comm;
                 }
             }
             $pct = (float)($e['worker_pct'] ?? 0);

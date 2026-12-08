@@ -118,7 +118,7 @@ const SPECS = {
         { name: 'worker_id', label: 'مين اللي باع؟', type: 'select', options: [{ value: '', label: 'من غير عامل' }, ...workers.map((w) => ({ value: String(w.id), label: w.name }))], defaultValue: '' },
         { name: 'worker_pct', label: 'نصيب العامل من البيعة (%)', type: 'number', placeholder: 'مثال 10', hint: 'نصيب العامل بيتحسب مصروف على الدورة، والباقي ليك' },
         { name: 'commission', label: 'عمولة على البيعة (جنيه)', type: 'number', placeholder: 'مثال 2000', hint: 'بتتسجل في سطر لوحدها، مش مدفونة في سعر الكيلو' },
-        { name: 'commission_taker', label: 'مين واخد العمولة؟', type: 'select', options: [{ value: 'me', label: 'أنا' }, { value: 'other', label: 'حد تاني' }], defaultValue: 'me', showIf: (v) => +v.commission > 0, hint: 'لو واخدها غيرك بتتحسب مصروف على الدورة' },
+        { name: 'commission_taker', label: 'مين واخد العمولة؟', type: 'select', options: [{ value: 'me', label: 'أنا' }, { value: 'other', label: 'حد تاني' }], defaultValue: 'me', showIf: (v) => +v.commission > 0, hint: 'فوق سعر البيع، المشتري بيدفعها — مش مصروف على الدورة' },
         { name: 'commission_name', label: 'اسم اللي خد العمولة', placeholder: 'مثال: الحاج سيد', showIf: (v) => +v.commission > 0 && v.commission_taker === 'other' },
         { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ]

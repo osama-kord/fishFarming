@@ -157,14 +157,14 @@ export default function CycleClose({ onTab } = {}) {
             <span className="text-[13.5px] font-extrabold"><Money value={closed.commissionOther || 0} /></span>
           </div>
           <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
-            بتتحسب مصروف على الدورة، فالربح بيقل وتكلفة الكيلو بتطلع بحقها.
+            فوق سعر البيع، والمشتري بيدفعها. مش مصروف على الدورة ومش بتقلل الربح ولا بترفع تكلفة الكيلو.
           </p>
           <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line-2 pt-2">
             <span className="text-[13px] font-bold">عمولات ليك إنت</span>
             <span className="text-[13.5px] font-extrabold text-green"><Money value={closed.commissionSelf || 0} /></span>
           </div>
           <p className="mt-0.5 text-[10.5px] font-semibold leading-4 text-ink-3">
-            دي مش مصروف على الدورة، بتتحسب لك لوحدك ومش بتقلل ربحها.
+            فوق سعر البيع كمان، وبتتجمع لك لوحدك. مش جزء من إيراد البيعة، فمش بتتحسب مرتين.
           </p>
           {commissions.length ? (
             <div className="mt-3 border-t border-line-2 pt-1">
