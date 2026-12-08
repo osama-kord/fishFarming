@@ -422,6 +422,8 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
         }
         $pdo->prepare('DELETE FROM entry_photos WHERE entry_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM sale_boxes WHERE entry_id = ?')->execute([$id]);
+        // الحادثة اللي الحركة دي طلعت منها تمسح معاها، وإلا تفضل في شاشة الكوارث لوحدها
+        $pdo->prepare('DELETE FROM incidents WHERE entry_id = ? AND farm_id = ?')->execute([$id, $farmId]);
         $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([$id]);
         // (الحساب المفتوح بيتشال فوق، قبل ما الحركة تتشال)
         if ($entry['kind'] === 'stock') {

@@ -1,7 +1,7 @@
 // The one entry form. Every screen opens it with a kind and gets the same fields,
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
-import { addEntry, updateEntry, addFishType, addLot, uploadPhoto, addIncident, listField } from './api'
+import { addEntry, updateEntry, deleteEntry, addFishType, addLot, uploadPhoto, addIncident, listField } from './api'
 import { makeThumb } from './photo'
 import { today, arDate, NOUN, countedText } from './format'
 
@@ -357,6 +357,12 @@ export async function openEntryEdit(entry, onSaved) {
     description: `${entry.title} · ${arDate(entry.date)}`,
     fields,
     submitLabel: 'احفظ التعديل',
+    deleteLabel: 'امسح الحركة',
+    onDelete: async () => {
+      await deleteEntry(entry.id)
+      showToast('اتشالت الحركة')
+      if (onSaved) onSaved()
+    },
     onSubmit: async (v) => {
       await updateEntry(entry.id, {
         amount: +v.amount,

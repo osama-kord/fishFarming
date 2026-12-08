@@ -209,6 +209,8 @@ export function SheetHost() {
   const [values, setValues] = useState({})
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
+  // المسح خطوتين: أول دوسة بتسلّح الزرار، والتانية بتمسح
+  const [delArmed, setDelArmed] = useState(false)
   // الشيت بيفتح بأنيميشن نص ثانية تقريبًا. الزرار ما يشتغلش غير لما يستقر،
   // عشان دبلة سريعة على الموبايل ما تحصلش على "امسح" وهي لسه بتطلع.
   const [ready, setReady] = useState(false)
@@ -226,7 +228,7 @@ export function SheetHost() {
           if (draft[k] !== undefined && draft[k] !== '') { init[k] = draft[k]; restored = true }
         }
       }
-      setValues(init); setErrors({}); setBusy(false); setSpec(next)
+      setValues(init); setErrors({}); setBusy(false); setDelArmed(false); setSpec(next)
       if (restored) showToast('رجّعت اللي كنت كتبته')
     }
     return () => { showSheet = null }
@@ -378,6 +380,18 @@ export function SheetHost() {
           <div className="mt-3 rounded-xl bg-green-soft px-3.5 py-2.5 text-[0.8333rem] font-extrabold text-green">
             {spec.liveTotal(values)}
           </div>
+        ) : null}
+        {spec.onDelete ? (
+          <button type="button" disabled={busy}
+            onClick={async () => {
+              if (!delArmed) { setDelArmed(true); return }
+              setBusy(true)
+              try { await spec.onDelete(); close(null) } catch (err) { setBusy(false); setDelArmed(false); showToast(err?.message || 'مش قادر أمسح دلوقتي', 'error') }
+            }}
+            className={`mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border text-[0.8889rem] font-extrabold disabled:opacity-60 ${
+              delArmed ? 'border-clay bg-clay text-clay-ink' : 'border-clay/50 bg-clay-soft text-clay'}`}>
+            <Icon name="x" size={15} /> {delArmed ? 'متأكد؟ دوس تاني وامسح' : (spec.deleteLabel || 'امسح الحركة')}
+          </button>
         ) : null}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" disabled={busy} onClick={() => close(null)}
