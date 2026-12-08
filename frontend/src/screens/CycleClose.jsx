@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, NOUN, countedText } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
+import { shareSheet } from '../lib/share'
 
 export default function CycleClose({ onTab } = {}) {
   const { d, error, reload, setD } = useData()
+  const reportRef = useRef(null)
+  const [busyShare, setBusyShare] = useState(false)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const { closed, costBreakdown } = d
   if (!closed) {
@@ -30,13 +33,14 @@ export default function CycleClose({ onTab } = {}) {
   const myCut = closed.profit - hisCut
   const entryCount = Number(closed.entryCount || 0)
   const countWord = entryCount >= 11 ? 'حركة' : entryCount >= 3 ? 'حركات' : 'حركة'
-  const shareReport = async () => {
-    const text = `${closed.cycle.name}${closed.pond ? ' · ' + closed.pond.name : ''}\nالربح ${money(closed.profit)} جنيه\nتكلفة الكيلو ${one(closed.costPerKg)} جنيه\nاتبيع بـ ${one(closed.avgPrice)} جنيه`
+  const shareReport = async (format = 'png') => {
+    setBusyShare(true)
     try {
-      if (navigator.share) { await navigator.share({ title: 'ملخص الدورة', text }); return }
-      await navigator.clipboard.writeText(text)
-      showToast('ملخص الدورة اتنسخ')
-    } catch { showToast('مش قادر أشارك دلوقتي، جرّب تاني', 'error') }
+      await shareSheet(reportRef.current, { name: `تقفيل-${closed.cycle.name}`, format })
+    } catch (e) {
+      if (e && e.name !== 'AbortError') showToast('مش قادر أشارك دلوقتي، جرّب تاني', 'error')
+    }
+    setBusyShare(false)
   }
 
   return (
@@ -55,11 +59,20 @@ export default function CycleClose({ onTab } = {}) {
         </button>
       </div>
 
-      {/* رأس الورقة وقت الطباعة: اسم المزرعة وصاحبها وتليفونه، عشان الورقة تتعرف لوحدها */}
-      <div className="hidden px-5 pt-2 print:block">
-        <p className="text-[1rem] font-extrabold">{d.farm?.name || 'المزرعة'}</p>
-        <p className="text-[0.7778rem] font-semibold text-ink-3">{[d.farm?.owner, d.farm?.phone].filter(Boolean).join(' · ')}</p>
-        <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">التقفيل{closed.pond ? ` · ${closed.pond.name}` : ''} · {closed.cycle.name}</p>
+      {/* الورقة: رأس باسم المزرعة وصاحبها وتليفونه، وبعده التقرير نفسه */}
+      <div ref={reportRef} className="print-sheet light-island bg-white pb-3">
+      <div className="px-5 pt-3">
+        <div className="border-b border-line-2 pb-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="whitespace-nowrap text-[1rem] font-extrabold">{d.farm?.name || 'المزرعة'}</p>
+            <p className="whitespace-nowrap text-[0.8333rem] font-extrabold">تقرير تقفيل دورة</p>
+          </div>
+          <p className="mt-0.5 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">{[d.farm?.owner, d.farm?.phone].filter(Boolean).join(' · ')}</p>
+          <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
+            {closed.cycle.name}{closed.cycle.end_date ? ` · قفلت ${arDate(closed.cycle.end_date)}` : ''}
+            {closed.pond ? ` · ${closed.pond.name}` : ''}
+          </p>
+        </div>
       </div>
 
       {/* verdict */}
@@ -233,15 +246,17 @@ export default function CycleClose({ onTab } = {}) {
         الأرقام محسوبة من <Num>{money(entryCount)}</Num> {countWord} مسجّلة على الدورة.
       </div>
 
+      </div>
+
       {/* sticky actions */}
       <div className="no-print fixed inset-x-0 bottom-[62px] z-30 mx-auto flex w-full max-w-[430px] gap-2 border-t border-line bg-paper/96 px-5 py-3 backdrop-blur"
         style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
-        <button type="button" onClick={shareReport}
-          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
-          <Icon name="share" size={16} className="text-gold" /> شارك التقرير
+        <button type="button" onClick={() => shareReport('png')} disabled={busyShare}
+          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white disabled:opacity-60">
+          <Icon name="share" size={16} className="text-gold" /> {busyShare ? 'بيتجهّز…' : 'شارك التقرير'}
         </button>
-        <button type="button" onClick={() => window.print()}
-          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[0.8333rem] font-bold text-ink-2">
+        <button type="button" onClick={() => shareReport('pdf')} disabled={busyShare}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[0.8333rem] font-bold text-ink-2 disabled:opacity-60">
           <Icon name="download" size={16} /> PDF
         </button>
       </div>

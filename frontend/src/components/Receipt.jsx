@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import { printOverlay } from './ui'
+import { shareSheet } from '../lib/share'
 import { useMemo, useRef, useState } from 'react'
 import { arDate, money } from '../lib/format'
 
@@ -34,89 +35,8 @@ export function handoverText(h, farm) {
 }
 
 // الرسم على كانفس: اللي بيتبعت في الواتس صورة نضيفة، مش سكرين شوت.
-function drawReceipt(canvas, title, amount, rows, farm, footNote) {
-  const W = 780
-  const pad = 44
-  const H = 470
-  const scale = 2
-  canvas.width = W * scale
-  canvas.height = H * scale
-  const x = canvas.getContext('2d')
-  x.scale(scale, scale)
-  x.fillStyle = '#ffffff'
-  x.fillRect(0, 0, W, H)
-  x.direction = 'rtl'
-  x.textAlign = 'right'
-  x.textBaseline = 'alphabetic'
-  const ink = '#1c2b2a'
-  const soft = '#5b6b69'
-  const line = '#d9ded9'
-  const fam = 'system-ui, "Segoe UI", Tahoma, Arial, sans-serif'
-
-  // ترويسة: اسم المزرعة يمين، ونوع الورقة شمال
-  x.fillStyle = ink
-  x.font = `800 24px ${fam}`
-  x.textAlign = 'right'
-  x.fillText(farm?.name || '', W - pad, pad + 24)
-  x.fillStyle = soft
-  x.font = `600 14px ${fam}`
-  if (farm?.place) x.fillText(farm.place, W - pad, pad + 46)
-
-  x.textAlign = 'left'
-  x.fillStyle = ink
-  x.font = `800 22px ${fam}`
-  x.fillText(title, pad, pad + 24)
-  x.fillStyle = soft
-  x.font = `600 14px ${fam}`
-  x.fillText(arDate(rows.date), pad, pad + 46)
-
-  let y = pad + 78
-  x.strokeStyle = line
-  x.lineWidth = 1
-  x.beginPath(); x.moveTo(pad, y); x.lineTo(W - pad, y); x.stroke()
-  y += 30
-
-  // المبلغ في نص الورقة، أكبر حاجة فيها
-  x.textAlign = 'center'
-  x.fillStyle = soft
-  x.font = `700 15px ${fam}`
-  x.fillText('المبلغ', W / 2, y)
-  y += 44
-  x.fillStyle = ink
-  x.font = `800 46px ${fam}`
-  x.fillText(`${num(amount)} جنيه`, W / 2, y)
-  y += 34
-  x.strokeStyle = line
-  x.beginPath(); x.moveTo(pad, y); x.lineTo(W - pad, y); x.stroke()
-  y += 34
-
-  // السطور: اللي استلم من مين، ومين استلم، وبإيه
-  for (const [label, value] of rows.items) {
-    if (!value) continue
-    x.textAlign = 'right'
-    x.fillStyle = soft
-    x.font = `600 15px ${fam}`
-    x.fillText(label, W - pad, y)
-    x.textAlign = 'left'
-    x.fillStyle = ink
-    x.font = `700 16px ${fam}`
-    x.fillText(String(value), pad, y)
-    y += 34
-  }
-
-  // تذييل الورقة
-  x.strokeStyle = line
-  x.beginPath(); x.moveTo(pad, H - 74); x.lineTo(W - pad, H - 74); x.stroke()
-  x.textAlign = 'right'
-  x.fillStyle = soft
-  x.font = `700 14px ${fam}`
-  x.fillText(farm?.name || '', W - pad, H - 44)
-  x.textAlign = 'left'
-  x.fillText(footNote, pad, H - 44)
-}
-
 export default function ReceiptOverlay({ doc, farm, onClose }) {
-  const canvasRef = useRef(null)
+  const sheetRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const isPay = doc.kind === 'payment'
   const title = isPay ? 'وصل استلام' : 'وصل تسليم'
@@ -142,23 +62,10 @@ export default function ReceiptOverlay({ doc, farm, onClose }) {
       }
   const footNote = isPay ? 'دفعة' : 'تسليم فلوس'
 
-  const share = async () => {
+  const share = async (format = 'png') => {
     setBusy(true)
     try {
-      const canvas = canvasRef.current
-      drawReceipt(canvas, title, doc.amount, rows, farm, footNote)
-      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'))
-      const file = new File([blob], `${title}-${doc.date}.png`, { type: 'image/png' })
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title })
-      } else {
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `${title}-${doc.date}.png`
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(url), 4000)
-      }
+      await shareSheet(sheetRef.current, { name: `${title}-${doc.date}`, format })
     } catch (e) {
       if (e && e.name !== 'AbortError') console.warn('share failed', e)
     }
@@ -167,7 +74,7 @@ export default function ReceiptOverlay({ doc, farm, onClose }) {
 
   return createPortal(
     <div className="print-host fixed inset-0 z-[90] flex flex-col bg-black/50 p-0 sm:items-center sm:justify-center sm:p-4" onClick={onClose}>
-      <div className="mt-auto flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-3xl bg-surface p-4 shadow-2xl sm:mt-0 sm:max-w-md sm:rounded-2xl"
+      <div className="sheet-panel mt-auto flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-3xl bg-surface p-4 shadow-2xl sm:mt-0 sm:max-w-md sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="no-print flex items-baseline justify-between gap-2">
@@ -180,14 +87,14 @@ export default function ReceiptOverlay({ doc, farm, onClose }) {
         </div>
 
         {/* الورقة نفسها: اللي على الشاشة هو اللي بيتطبع واللي بيتصور */}
-        <div className="mt-3 rounded-2xl border light-island border-line-2 bg-white p-3.5">
+        <div ref={sheetRef} className="print-sheet mt-3 rounded-2xl border light-island border-line-2 bg-white p-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[0.8333rem] font-extrabold">{farm?.name}</p>
-              <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place}</p>
+              <p className="mt-0.5 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place}</p>
             </div>
             <div className="text-end">
-              <p className="text-[0.8333rem] font-extrabold">{title}</p>
+              <p className="whitespace-nowrap text-[0.8333rem] font-extrabold">{title}</p>
               <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{arDate(doc.date)}</p>
             </div>
           </div>
@@ -206,18 +113,21 @@ export default function ReceiptOverlay({ doc, farm, onClose }) {
           <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">{farm?.name} · {footNote}</p>
         </div>
 
-        <div className="mt-3 grid gap-2">
-          <button type="button" disabled={busy} onClick={share}
+        <div className="no-print mt-3 grid gap-2">
+          <button type="button" disabled={busy} onClick={() => share('png')}
             className="min-h-11 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white disabled:opacity-60">
             {busy ? 'بيتجهّز…' : 'شارك الوصل صورة'}
           </button>
-          <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"
-            className="grid min-h-11 place-items-center rounded-xl border border-line bg-surface text-[0.8333rem] font-extrabold text-ink-2">
-            افتح واتس بالكلام
-          </a>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={busy} onClick={() => share('pdf')}
+              className="min-h-10 rounded-xl border border-line text-[0.8333rem] font-extrabold text-ink-2 disabled:opacity-60">PDF</button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"
+              className="grid min-h-10 place-items-center rounded-xl border border-line bg-surface text-[0.8333rem] font-extrabold text-ink-2">
+              واتساب بالكلام
+            </a>
+          </div>
           <p className="text-center text-[0.7778rem] font-semibold text-ink-3">التطبيق مش بيبعت حاجة لوحده. انت اللي بتبعت.</p>
         </div>
-        <canvas ref={canvasRef} className="hidden" />
       </div>
     </div>,
     document.body,

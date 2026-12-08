@@ -1,10 +1,11 @@
 // أوراق البيع: كشف حساب المشتري، وإذن تسليم بيتطبع.
 // كل رقم هنا جاي من الحركات نفسها، ما فيش رقم بيتحسب في الشاشة لوحده.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, LoadState } from '../components/ui'
 import { Num, Money, money, money2, arDate, NOUN, Counted } from '../lib/format'
 import { useData } from '../lib/useData'
+import { shareSheet } from '../lib/share'
 
 const NO_BUYER = 'من غير اسم'
 
@@ -39,37 +40,56 @@ function salesByBuyer(entries) {
     .sort((a, b) => b.amount - a.amount)
 }
 
-function PrintBar({ title, onBack }) {
+function PaperBar({ title, onBack, onShare, busy }) {
   return (
-    <div className="no-print mb-3 flex items-center justify-between px-5">
+    <div className="no-print mb-3 flex items-center gap-2 px-5">
       <button type="button" onClick={onBack} className="min-h-9 rounded-full border border-line bg-surface px-3.5 text-[0.7778rem] font-bold text-ink-2">
         رجوع
       </button>
-      <button type="button" onClick={() => window.print()} className="min-h-9 rounded-full bg-deep px-4 text-[0.7778rem] font-extrabold text-white">
-        اطبع {title}
+      <button type="button" onClick={() => onShare('pdf')} disabled={busy}
+        className="ms-auto min-h-9 rounded-full border border-line bg-surface px-3 text-[0.7778rem] font-extrabold text-ink-2 disabled:opacity-60">PDF</button>
+      <button type="button" onClick={() => onShare('png')} disabled={busy}
+        className="min-h-9 rounded-full bg-deep px-4 text-[0.7778rem] font-extrabold text-white disabled:opacity-60">
+        {busy ? 'بيتجهّز…' : `شارك ${title}`}
       </button>
     </div>
   )
 }
 
-function DeliveryNote({ sale, farm, onBack }) {
+function useSheetShare(nodeRef, name) {
+  const [busy, setBusy] = useState(false)
+  const share = async (format = 'png') => {
+    setBusy(true)
+    try {
+      await shareSheet(nodeRef.current, { name: typeof name === 'function' ? name() : name, format })
+    } catch (e) {
+      if (e && e.name !== 'AbortError') console.warn('share failed', e)
+    }
+    setBusy(false)
+  }
+  return [busy, share]
+}
+
+export function DeliveryNote({ sale, farm, onBack }) {
+  const sheetRef = useRef(null)
+  const [busy, share] = useSheetShare(sheetRef, () => `إذن-تسليم-${sale.party || sale.id}-${sale.date}`)
   const boxes = boxesOf(sale)
   const gross = boxes.reduce((s, b) => s + (Number(b.gross) || 0), 0)
   const tare = boxes.reduce((s, b) => s + (Number(b.tare) || 0), 0)
   const net = boxes.reduce((s, b) => s + (Number(b.net) || 0), 0)
   return (
     <div>
-      <PrintBar title="الإذن" onBack={onBack} />
+      <PaperBar title="الإذن" onBack={onBack} onShare={share} busy={busy} />
       <div className="px-5 pb-8">
-        <div className="print-doc light-island rounded-2xl border border-line bg-white p-5">
+        <div ref={sheetRef} className="print-sheet print-doc light-island rounded-2xl border border-line bg-white p-5">
           <div className="flex items-start justify-between border-b border-line pb-3">
             <div>
               <p className="text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
-              <p className="text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place || ''}</p>
+              <p className="whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place || ''}</p>
             </div>
             <div className="text-end">
               <p className="text-[0.8333rem] font-extrabold">إذن تسليم</p>
-              <p className="text-[0.7778rem] font-semibold text-ink-3">رقم الحركة {sale.id}</p>
+              <p className="whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">رقم الحركة {sale.id}</p>
             </div>
           </div>
 
@@ -138,52 +158,49 @@ function DeliveryNote({ sale, farm, onBack }) {
   )
 }
 
-function BuyerStatement({ buyer, farm, onOpen, onBack }) {
+export function BuyerStatement({ buyer, farm, onOpen, onBack }) {
+  const sheetRef = useRef(null)
+  const [busy, share] = useSheetShare(sheetRef, () => `كشف-${buyer.who}-${last?.date || ''}`)
   const first = buyer.list[0]
   const last = buyer.list[buyer.list.length - 1]
   return (
     <div>
-      <PrintBar title="الكشف" onBack={onBack} />
+      <PaperBar title="الكشف" onBack={onBack} onShare={share} busy={busy} />
       <div className="px-5 pb-8">
-        <div className="print-doc light-island rounded-2xl border border-line bg-white p-5">
-          <div className="flex items-start justify-between border-b border-line pb-3">
-            <div>
-              <p className="text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
-              <p className="text-[0.7778rem] font-semibold text-ink-3">كشف حساب مشتري</p>
+        <div ref={sheetRef} className="print-sheet print-doc light-island rounded-2xl border border-line bg-white p-5">
+          <div className="border-b border-line pb-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="whitespace-nowrap text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
+              <p className="whitespace-nowrap text-[0.8333rem] font-extrabold">كشف حساب مشتري</p>
             </div>
-            <div className="text-end">
+            <p className="mt-0.5 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ')}</p>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
               <p className="text-[0.8333rem] font-extrabold">{buyer.who}</p>
-              <p className="text-[0.7778rem] font-semibold text-ink-3">
+              <p className="flex-none text-[0.7778rem] font-semibold text-ink-3">
                 من {arDate(first.date)} لـ {arDate(last.date)}
               </p>
             </div>
           </div>
 
-          <table className="mt-4 w-full text-[0.7778rem]">
-            <thead>
-              <tr className="border-y border-line text-ink-3">
-                <th className="py-1.5 text-start font-bold">التاريخ</th>
-                <th className="py-1.5 text-start font-bold">النوع</th>
-                <th className="py-1.5 text-start font-bold">كجم</th>
-                <th className="py-1.5 text-start font-bold">السعر</th>
-                <th className="py-1.5 text-start font-bold">المبلغ</th>
-                <th className="py-1.5 text-start font-bold">الدفع</th>
-              </tr>
-            </thead>
-            <tbody>
-              {buyer.list.map((e) => (
-                <tr key={e.id} className="border-b border-line-2" onClick={() => onOpen(e)} role="button" tabIndex={0}
-                  onKeyDown={(ev) => { if (ev.key === 'Enter') onOpen(e) }}>
-                  <td className="py-1.5 font-semibold">{arDate(e.date)}</td>
-                  <td className="py-1.5 font-bold">{e.species || e.category}</td>
-                  <td className="py-1.5"><Num>{money2(e.kg)}</Num></td>
-                  <td className="py-1.5"><Num>{money(e.unit_price)}</Num></td>
-                  <td className="py-1.5 font-extrabold"><Num>{money(e.amount)}</Num></td>
-                  <td className="py-1.5">{e.credit ? 'آجل' : 'نقدي'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {/* كل بيعة في سطرين: على موبايل المشتري الجدول بـ6 عواميد بيتلخبط، فالسطور أوضح */}
+          <div className="mt-3 divide-y divide-line-2">
+            {buyer.list.map((e) => (
+              <div key={e.id} className="py-2" onClick={() => onOpen(e)} role="button" tabIndex={0}
+                onKeyDown={(ev) => { if (ev.key === 'Enter') onOpen(e) }}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[0.7778rem] font-extrabold">{arDate(e.date)}</span>
+                  <span className="text-[0.8333rem] font-extrabold"><Num>{money(e.amount)}</Num> جنيه</span>
+                </div>
+                <div className="mt-0.5 flex items-baseline justify-between gap-2 text-[0.7778rem] font-semibold text-ink-3">
+                  <span className="min-w-0">
+                    {e.species || e.category || 'سمك'} · <Num>{money2(e.kg)}</Num> كجم
+                    {e.unit_price ? ` · ${money(e.unit_price)} جنيه/كيلو` : ''}
+                  </span>
+                  <span className={e.credit ? 'flex-none font-extrabold text-clay' : 'flex-none'}>{e.credit ? 'آجل' : 'نقدي'}</span>
+                </div>
+              </div>
+            ))}
+          </div>
 
           <div className="mt-3 grid grid-cols-2 gap-y-1.5 text-[0.8333rem]">
             <p className="font-semibold text-ink-3">عدد البيعات</p>
