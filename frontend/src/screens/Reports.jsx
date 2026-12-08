@@ -45,22 +45,24 @@ export default function Reports() {
   }
 
   const Doc = ({ doc, withCycle }) => (
-    <Card className="flex items-center gap-3 p-3.5">
-      <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-paper-2 text-deep">
-        <Icon name={doc.icon} size={17} />
+    <Card className="p-3.5">
+      <div className="flex items-start gap-3">
+        <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-paper-2 text-deep">
+          <Icon name={doc.icon} size={17} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] font-extrabold leading-snug">{doc.title}</p>
+          <p className="mt-0.5 text-[11px] font-semibold leading-snug text-ink-3">{doc.line}</p>
+        </div>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[13.5px] font-extrabold">{doc.title}</p>
-        <p className="text-[11px] font-semibold text-ink-3">{doc.line}</p>
-      </div>
-      <div className="flex gap-1.5">
+      <div className="mt-2.5 flex gap-1.5">
         <button type="button" onClick={() => grab(doc.key, withCycle)} disabled={busy === doc.key || (withCycle && !chosen)}
-          className="flex h-9 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2 disabled:opacity-50">
-          <Icon name="download" size={14} /> {busy === doc.key ? 'بينزل' : 'Excel'}
+          className="flex h-8 flex-1 items-center justify-center gap-1 rounded-xl border border-line text-[11px] font-extrabold text-ink-2 disabled:opacity-50">
+          <Icon name="download" size={13} /> {busy === doc.key ? 'بينزل' : 'Excel'}
         </button>
         <button type="button" onClick={() => window.print()}
-          className="flex h-9 items-center gap-1 rounded-xl border border-line px-2.5 text-[10.5px] font-extrabold text-ink-2">
-          <Icon name="log" size={14} /> طباعة
+          className="flex h-8 flex-1 items-center justify-center gap-1 rounded-xl border border-line text-[11px] font-extrabold text-ink-2">
+          <Icon name="log" size={13} /> طباعة
         </button>
       </div>
     </Card>

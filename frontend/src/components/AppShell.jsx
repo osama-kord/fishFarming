@@ -91,7 +91,7 @@ function moreNotes(d) {
     breakeven: d.breakEven ? `${one(d.breakEven.costPerKg)} جنيه للكيلو` : '',
     partner: d.partner ? `${d.partner.share}%` : '',
     workers: (d.workers || []).length ? `${d.workers.length} ${d.workers.length === 1 ? 'عامل' : 'عمال'}` : '',
-    reports: '4 تقارير',
+    reports: '8 تقارير',
   }
 }
 
