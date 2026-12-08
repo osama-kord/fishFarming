@@ -143,8 +143,9 @@ if ($r === 'farms' && $method === 'POST') {
     $b = ff_body();
     $name = trim((string)($b['name'] ?? ''));
     if ($name === '') ff_fail('اكتب اسم المزرعة');
-    $pdo->prepare('INSERT INTO farms (name, place, owner, phone, created_at) VALUES (?,?,?,?,?)')
-        ->execute([$name, trim((string)($b['place'] ?? '')), trim((string)($b['owner'] ?? '')), trim((string)($b['phone'] ?? '')), ff_now()]);
+    // المزرعة الجديدة بتبدأ من غير شريك: الشريك إعداد على مستوى المزرعة، مش حاجة موروثة
+    $pdo->prepare('INSERT INTO farms (name, place, owner, phone, has_partner, created_at) VALUES (?,?,?,?,?,?)')
+        ->execute([$name, trim((string)($b['place'] ?? '')), trim((string)($b['owner'] ?? '')), trim((string)($b['phone'] ?? '')), 0, ff_now()]);
     $newId = (int)$pdo->lastInsertId();
     // المزرعة الجديدة تبقى شغالة على طول، عشان يبدأ يضيف فيها
     $t = ff_token_from_request();
