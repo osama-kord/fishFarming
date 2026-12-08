@@ -1,7 +1,7 @@
 // The one entry form. Every screen opens it with a kind and gets the same fields,
 // the same "تقريبي" freedom, and the same API call.
 import { openSheet, showToast } from '../components/ui'
-import { addEntry, updateEntry, addFishType, addLot, uploadPhoto, addIncident } from './api'
+import { addEntry, updateEntry, addFishType, addLot, uploadPhoto, addIncident, activeList } from './api'
 import { makeThumb } from './photo'
 import { today, arDate } from './format'
 
@@ -89,7 +89,7 @@ const SPECS = {
   expense: {
     title: 'سجّل مصروف',
     fields: () => [
-      { name: 'category', label: 'البند', type: 'select', options: EXPENSE_CATS, defaultValue: EXPENSE_CATS[0] },
+      { name: 'category', label: 'البند', type: 'select', options: activeList('expense', EXPENSE_CATS), defaultValue: activeList('expense', EXPENSE_CATS)[0] },
       { name: 'amount', label: 'المبلغ (جنيه)', type: 'number', required: true },
       { name: 'title', label: 'البيان (اختياري)', placeholder: 'سولار 300 لتر' },
       { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
@@ -229,7 +229,7 @@ const SPECS = {
       { name: 'worker_id', label: 'الحادثة على اسم مين؟', type: 'select', required: true,
         options: [{ value: '', label: 'اختار العامل' },
           ...(workers || []).filter((w) => w.active !== 0).map((w) => ({ value: String(w.id), label: w.role ? `${w.name} · ${w.role}` : w.name }))] },
-      { name: 'cause', label: 'السبب', type: 'select', options: LOSS_CAUSES, defaultValue: LOSS_CAUSES[0] },
+      { name: 'cause', label: 'السبب', type: 'select', options: activeList('loss', LOSS_CAUSES), defaultValue: activeList('loss', LOSS_CAUSES)[0] },
       { name: 'amount', label: 'قيمة الخسارة (جنيه)', type: 'number', required: true },
       { name: 'fish_count', label: 'عدد السمك (تقريبي)', type: 'number' },
       { name: 'note', label: 'تفاصيل', placeholder: '900 سمكة وزن 300 جم' },

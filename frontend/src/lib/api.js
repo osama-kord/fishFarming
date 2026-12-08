@@ -22,7 +22,15 @@ function dayCount(from) {
   return Math.max(0, Math.round((b - a) / 86400000))
 }
 
+// قوايم المزرعة الشغالة، عشان الفورمات تقرا منها بدل الثوابت
+let LISTS = {}
+export const activeList = (kind, fallback) => {
+  const rows = (LISTS[kind] || []).filter((r) => r.active)
+  return rows.length ? rows.map((r) => r.name) : fallback
+}
+
 function adapt(raw) {
+  LISTS = raw.lists || {}
   const cycles = raw.cycles || []
   const closed = cycles.filter((c) => c.cycle.status === 'closed').pop() || null
   const running = cycles.filter((c) => c.cycle.status === 'running').pop() || null

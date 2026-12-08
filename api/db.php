@@ -555,6 +555,10 @@ function ff_list_defaults(): array {
 // كل مزرعة بتتزرع بالقوايم الافتراضية اللي لسه مفيهاش
 function ff_seed_lists(PDO $pdo): void {
     try {
+        // الاتصال لازم يكون utf8mb4 وإلا العربي بيتحول علامات استفهام
+        try { $pdo->exec('SET NAMES utf8mb4'); } catch (Throwable $e) { }
+        // أي بند اتزرع بعربي بايظ (علامات استفهام) بيتشال ويتزرع تاني
+        try { $pdo->exec("DELETE FROM farm_lists WHERE name LIKE '%?%'"); } catch (Throwable $e) { }
         $farms = $pdo->query('SELECT id FROM farms')->fetchAll(PDO::FETCH_COLUMN);
         if (!$farms) return;
         $chk = $pdo->prepare('SELECT COUNT(*) FROM farm_lists WHERE farm_id = ? AND kind = ?');
