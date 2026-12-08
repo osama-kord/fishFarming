@@ -231,8 +231,9 @@ if ($r === 'cycles' && $method === 'POST') {
 if ($r === 'cycles' && $id) {
     // قراءة الدورة فيها فلوس المزرعة كلها، فما تنفعش من غير جلسة
     ff_require_user();
-    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
-    $st->execute([$id]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
     $cycle = $st->fetch(PDO::FETCH_ASSOC);
     if (!$cycle) ff_fail('الدورة مش موجودة', 404);
     if ($method === 'GET') ff_json(ff_cycle_payload($cycle));
@@ -266,8 +267,9 @@ if ($r === 'entries' && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
     $cycleId = (int)($b['cycle_id'] ?? 0);
-    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
-    $st->execute([$cycleId]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ? AND farm_id = ?');
+    $st->execute([$cycleId, $farmId]);
     $cycle = $st->fetch(PDO::FETCH_ASSOC);
     if (!$cycle) ff_fail('الدورة مش موجودة', 404);
     $kind = (string)($b['kind'] ?? '');
@@ -372,8 +374,9 @@ if ($r === 'entries' && $method === 'POST') {
 
 if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
     ff_require_user();
-    $st = $pdo->prepare('SELECT * FROM entries WHERE id = ?');
-    $st->execute([$id]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT e.* FROM entries e JOIN cycles c ON c.id = e.cycle_id WHERE e.id = ? AND c.farm_id = ?');
+    $st->execute([$id, $farmId]);
     $entry = $st->fetch(PDO::FETCH_ASSOC);
     if (!$entry) ff_fail('الحركة مش موجودة', 404);
     if ($method === 'DELETE') {
@@ -451,8 +454,9 @@ if ($r === 'ponds' && $method === 'POST') {
 if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
     ff_require_user();
     $b = ff_body();
-    $st = $pdo->prepare('SELECT * FROM ponds WHERE id = ?');
-    $st->execute([$id]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM ponds WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
     $p = $st->fetch(PDO::FETCH_ASSOC);
     if (!$p) ff_fail('الحوض مش موجود', 404);
     $pdo->prepare('UPDATE ponds SET name = ?, feddan = ?, species = ?, notes = ? WHERE id = ?')
@@ -474,8 +478,9 @@ if ($r === 'obligations' && $method === 'POST') {
 if ($r === 'obligations' && $id && ($method === 'PUT' || $method === 'POST')) {
     ff_require_user();
     $b = ff_body();
-    $st = $pdo->prepare('SELECT * FROM obligations WHERE id = ?');
-    $st->execute([$id]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM obligations WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
     $o = $st->fetch(PDO::FETCH_ASSOC);
     if (!$o) ff_fail('المستحق مش موجود', 404);
     $pdo->prepare('UPDATE obligations SET title = ?, amount = ?, due_date = ?, lead_days = ?, paid = ?, note = ? WHERE id = ?')
@@ -905,8 +910,9 @@ if ($r === 'samples' && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
     $cycleId = (int)($b['cycle_id'] ?? 0);
-    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
-    $st->execute([$cycleId]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ? AND farm_id = ?');
+    $st->execute([$cycleId, $farmId]);
     $cycle = $st->fetch(PDO::FETCH_ASSOC);
     if (!$cycle) ff_fail('الدورة مش موجودة', 404);
     $avg = round((float)($b['avg_g'] ?? 0), 1);
@@ -921,8 +927,9 @@ if ($r === 'samples' && $method === 'POST') {
 
 if ($r === 'samples' && $id && $method === 'DELETE') {
     ff_require_user();
-    $st = $pdo->prepare('SELECT * FROM samples WHERE id = ?');
-    $st->execute([$id]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT s.* FROM samples s JOIN cycles c ON c.id = s.cycle_id WHERE s.id = ? AND c.farm_id = ?');
+    $st->execute([$id, $farmId]);
     $smp = $st->fetch(PDO::FETCH_ASSOC);
     if (!$smp) ff_fail('العينة مش موجودة', 404);
     $pdo->prepare('DELETE FROM samples WHERE id = ?')->execute([$id]);
@@ -1134,8 +1141,9 @@ if ($r === 'workers' && !$id) {
 if ($r === 'workers' && $id) {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
-    $st = $pdo->prepare('SELECT * FROM workers WHERE id = ?');
-    $st->execute([$id]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM workers WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
     $w = $st->fetch(PDO::FETCH_ASSOC);
     if (!$w) ff_fail('العامل مش موجود', 404);
     $sub = $parts[2] ?? '';
@@ -1217,8 +1225,9 @@ if ($r === 'fuel' && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
     $machineId = (int)($b['machine_id'] ?? 0);
-    $st = $pdo->prepare('SELECT * FROM machines WHERE id = ?');
-    $st->execute([$machineId]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM machines WHERE id = ? AND farm_id = ?');
+    $st->execute([$machineId, $farmId]);
     if (!$st->fetch()) ff_fail('الموتور مش موجود', 404);
     $liters = (float)($b['liters'] ?? 0);
     $price = (float)($b['price_per_liter'] ?? 0);
@@ -1233,8 +1242,9 @@ if ($r === 'services' && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
     $machineId = (int)($b['machine_id'] ?? 0);
-    $st = $pdo->prepare('SELECT * FROM machines WHERE id = ?');
-    $st->execute([$machineId]);
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM machines WHERE id = ? AND farm_id = ?');
+    $st->execute([$machineId, $farmId]);
     if (!$st->fetch()) ff_fail('الموتور مش موجود', 404);
     $pdo->prepare('INSERT INTO services (machine_id, kind, amount, entry_date, next_due, note, created_at) VALUES (?,?,?,?,?,?,?)')
         ->execute([$machineId, (string)($b['kind'] ?? 'service'), (float)($b['amount'] ?? 0),
@@ -1584,8 +1594,8 @@ if ($r === 'reports') {
     $format = $_GET['format'] ?? 'csv';
     $cycleId = (int)($_GET['cycle_id'] ?? 0);
     if ($cycleId) {
-        $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
-        $st->execute([$cycleId]);
+        $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ? AND farm_id = ?');
+        $st->execute([$cycleId, $farmId]);
     } else {
         $st = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? AND status = ? ORDER BY end_date DESC, id DESC LIMIT 1');
         $st->execute([$farmId, 'closed']);
