@@ -290,7 +290,7 @@ export default function Home({ onOpen, onTab }) {
                 <span className="text-[11px] font-semibold text-ink-3">على {running.cycle.name}</span>
                 <span className="ms-auto text-[11px] font-bold text-ink-3">{cRows.length ? <><Num>{cRows.length}</Num> عمولة</> : 'مفيش'}</span>
               </div>
-              <p className="mt-1 text-[10.5px] font-semibold leading-4 text-ink-3">فوق سعر البيع — مش مصروف على الدورة ومش بتقلل الربح.</p>
+              <p className="mt-1 text-[10.5px] font-semibold leading-4 text-ink-3">{cMine ? 'عمولتك دخل تاني: بتدخل الربح وإيدك، ومش جزء من إيراد البيعة.' : 'فوق سعر البيع — مش مصروف على الدورة ومش بتقلل الربح.'}</p>
               <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line-2 pt-2">
                 <span className="text-[12px] font-bold">واخدها غيرك</span>
                 <span className="text-[13px] font-extrabold">{cOther ? <Money value={cOther} /> : <span className="font-bold text-ink-3">مفيش</span>}</span>
