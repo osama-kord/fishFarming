@@ -4,7 +4,7 @@ import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState, E
 import { Num, Counted, NOUN, arDate, money, today } from '../lib/format'
 import {
   bootstrap, addGrade, updateGrade, deleteGrade,
-  addHarvest, deleteHarvest, addTruck, deleteTruck, addHarvestLine, deleteHarvestLine,
+  addHarvest, deleteHarvest, addTruck, deleteTruck, addHarvestLine, updateHarvestLine, deleteHarvestLine,
   setTruckPaid, setTruckEmpty, setTruckBroker, payReceivable, listOptions,
 } from '../lib/api'
 import InvoiceOverlay from '../components/Invoice'
@@ -145,19 +145,21 @@ export default function Harvest() {
     try { await deleteTruck(t.id); showToast('العربية اتمسحت'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
-  const newLine = async (t, day) => {
+  // سطر الطلعة: إضافة أو تعديل. نفس الشيت للحالتين — اللي بيكتب سطر جديد
+  // هو اللي بيصلحه، من غير ما يمسح السطر ويعيد كتابته.
+  const lineSheet = async (t, day, line = null) => {
     if (!grades.length) { showToast('ضيف درجة الأول', 'error'); return }
     const r = await openSheet({
-      title: `سطر في عربية ${t.owner}`,
-      description: 'كل نوع ودرجة لوحده: عدد البوكسات، ووزن البوكسة.',
+      title: line ? `تعديل سطر ${line.grade}` : `سطر في عربية ${t.owner}`,
+      description: line ? 'غيّر اللي اتكتب غلط، والمجموع بيتظبط لوحده.' : 'كل نوع ودرجة لوحده: عدد البوكسات، ووزن البوكسة.',
       fields: [
-        { name: 'grade', label: 'الدرجة', type: 'select', options: grades.map((g) => ({ value: g.name, label: g.band ? `${g.name} · ${g.band}` : g.name })), defaultValue: grades[0].name },
-        { name: 'species', label: 'النوع', type: 'select', options: [{ value: '', label: 'من غير نوع' }, ...types.map((t2) => ({ value: t2, label: t2 }))], defaultValue: '' },
-        { name: 'boxes', label: 'عدد البوكسات', type: 'number', required: true },
-        { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'number', defaultValue: day && day.boxKg ? String(day.boxKg) : '25', hint: day && day.boxKg ? `الافتراضي من الطلعة ${plain(day.boxKg)} كجم — غيّرها للسطر ده بس لو البوكس وزنه مختلف` : '25 كجم هي البوكسة اللي بتتوزن على العربية' },
-        { name: 'kg', label: 'الوزن لو اتوزن لوحده (كجم)', type: 'number', hint: 'سيبها فاضية والوزن هيطلع من البوكسات × وزن البوكسة' },
-        { name: 'price', label: 'السعر', type: 'number', hint: 'سيبها فاضية لو لسه ما اتفقناش على سعر' },
-        { name: 'price_basis', label: 'السعر على إيه؟', type: 'select', options: [{ value: 'kg', label: 'الكيلو' }, { value: 'box', label: 'البوكسة' }], defaultValue: 'kg' },
+        { name: 'grade', label: 'الدرجة', type: 'select', options: grades.map((g) => ({ value: g.name, label: g.band ? `${g.name} · ${g.band}` : g.name })), defaultValue: line ? line.grade : grades[0].name },
+        { name: 'species', label: 'النوع', type: 'select', options: [{ value: '', label: 'من غير نوع' }, ...types.map((t2) => ({ value: t2, label: t2 }))], defaultValue: line && line.species ? line.species : '' },
+        { name: 'boxes', label: 'عدد البوكسات', type: 'number', required: true, defaultValue: line ? String(line.boxes ?? '') : '' },
+        { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'number', defaultValue: line && line.boxKg ? String(line.boxKg) : (day && day.boxKg ? String(day.boxKg) : '25'), hint: day && day.boxKg ? `الافتراضي من الطلعة ${plain(day.boxKg)} كجم — غيّرها للسطر ده بس لو البوكس وزنه مختلف` : '25 كجم هي البوكسة اللي بتتوزن على العربية' },
+        { name: 'kg', label: 'الوزن لو اتوزن لوحده (كجم)', type: 'number', defaultValue: line && line.kg ? String(line.kg) : '', hint: 'سيبها فاضية والوزن هيطلع من البوكسات × وزن البوكسة' },
+        { name: 'price', label: 'السعر', type: 'number', defaultValue: line && line.price !== null && line.price !== undefined ? String(line.price) : '', hint: 'سيبها فاضية لو لسه ما اتفقناش على سعر' },
+        { name: 'price_basis', label: 'السعر على إيه؟', type: 'select', options: [{ value: 'kg', label: 'الكيلو' }, { value: 'box', label: 'البوكسة' }], defaultValue: line && line.priceBasis ? line.priceBasis : 'kg' },
       ],
       liveTotal: (v) => {
         const kg = v.kg ? Number(v.kg) : Number(v.boxes || 0) * Number(v.box_kg || 0)
@@ -168,14 +170,18 @@ export default function Harvest() {
         if (amount > 0) parts.push(`المبلغ: ${money(amount)} جنيه`)
         return parts.length ? parts.join(' · ') : null
       },
-      submitLabel: 'احفظ السطر',
+      submitLabel: line ? 'احفظ التعديل' : 'احفظ السطر',
       onSubmit: async (v) => {
-        await addHarvestLine({ truck_id: t.id, grade: v.grade, species: v.species || null, boxes: v.boxes, box_kg: v.box_kg || null, kg: v.kg || null, price: v.price || null, price_basis: v.price_basis || 'kg' })
+        const payload = { grade: v.grade, species: v.species || null, boxes: v.boxes, box_kg: v.box_kg || null, kg: v.kg || null, price: v.price || null, price_basis: v.price_basis || 'kg' }
+        if (line) await updateHarvestLine(line.id, payload)
+        else await addHarvestLine({ truck_id: t.id, ...payload })
         return v
       },
     })
-    if (r) { showToast('السطر اتضاف'); await refresh() }
+    if (r) { showToast(line ? 'السطر اتحفظ' : 'السطر اتضاف'); await refresh() }
   }
+
+  const newLine = (t, day) => lineSheet(t, day, null)
 
   const removeLine = async (l) => {
     if (!(await askConfirm(`هتمسح سطر ${l.grade} بعدد ${plain(l.boxes)} بوكسة.`, { danger: true, confirmLabel: 'امسح' }))) return
@@ -411,6 +417,7 @@ export default function Harvest() {
                                 {l.boxKg && h.boxKg && Number(l.boxKg) !== Number(h.boxKg) ? (
                                   <span className="ms-1 font-extrabold text-clay">(بوكسة {plain(l.boxKg)} كجم)</span>
                                 ) : null}
+                                <button type="button" onClick={() => lineSheet(t, h, l)} className="ms-2 font-bold text-green">تعديل</button>
                                 <button type="button" onClick={() => removeLine(l)} className="ms-2 text-clay" aria-label="امسح السطر">×</button>
                               </span>
                             </div>

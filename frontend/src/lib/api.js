@@ -751,6 +751,10 @@ export async function deleteHarvest(id) { return call(`harvests/${id}`, { method
 export async function addTruck(payload) { return call('harvest-trucks', { method: 'POST', body: payload }) }
 export async function deleteTruck(id) { return call(`harvest-trucks/${id}`, { method: 'DELETE' }) }
 export async function addHarvestLine(payload) { return call('harvest-lines', { method: 'POST', body: payload }) }
+export async function updateHarvestLine(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`harvest-lines/${id}`, { method: 'PUT', body: payload })
+}
 export async function deleteHarvestLine(id) { return call(`harvest-lines/${id}`, { method: 'DELETE' }) }
 export async function setTruckPaid(id, paid) { return call(`harvest-trucks/${id}`, { method: 'POST', body: { paid } }) }
 export async function setTruckBroker(id, payload) { return call(`harvest-trucks/${id}`, { method: 'POST', body: payload }) }

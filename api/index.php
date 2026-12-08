@@ -2270,7 +2270,7 @@ if ($r === 'harvest-trucks' && $id && $method === 'POST') {
 if ($r === 'harvest-trucks' && $id && $method === 'DELETE') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
-    $st = $pdo->prepare('SELECT t.id, h.box_kg AS harvest_box_kg FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
+    $st = $pdo->prepare('SELECT t.id, t.empty_truck, h.box_kg AS harvest_box_kg FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ? AND h.farm_id = ?');
     $st->execute([$id, $farmId]);
     if (!$st->fetch(PDO::FETCH_ASSOC)) ff_fail('العربية مش موجودة', 404);
     ff_harvest_drop_receivables($pdo, 0, (int)$id);
@@ -2311,6 +2311,43 @@ if ($r === 'harvest-lines' && !$id && $method === 'POST') {
         ->execute([$tid, $species !== '' ? $species : null, $grade, $boxes, $boxKg, $kg, $price, $basis, $amount, $note, ff_now()]);
     ff_harvest_sync_receivable($pdo, $tid);
     ff_json(['harvests' => ff_harvests($pdo, $farmId)], 201);
+}
+
+// تعديل سطر في العربية: وزن البوكسة والسعر والدرجة والبوكسات. المجموع والفارق
+// بيتعاد حسابه من نفس دالة المزامنة اللي بتشتغل بعد الإضافة والمسح.
+if ($r === 'harvest-lines' && $id && $method === 'PUT') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT l.*, t.id AS tid, h.box_kg AS harvest_box_kg FROM harvest_lines l JOIN harvest_trucks t ON t.id = l.truck_id JOIN harvests h ON h.id = t.harvest_id WHERE l.id = ? AND h.farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $line = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$line) ff_fail('السطر مش موجود', 404);
+    $b = ff_body();
+    $grade = isset($b['grade']) ? trim((string)$b['grade']) : (string)$line['grade'];
+    if ($grade === '') ff_fail('الدرجة مطلوبة');
+    $species = array_key_exists('species', $b) ? trim((string)$b['species']) : (string)$line['species'];
+    $boxes = (isset($b['boxes']) && $b['boxes'] !== '' && $b['boxes'] !== null) ? (float)$b['boxes'] : (float)$line['boxes'];
+    $boxKgIn = (isset($b['box_kg']) && $b['box_kg'] !== '' && $b['box_kg'] !== null) ? (float)$b['box_kg'] : null;
+    $kgIn = (isset($b['kg']) && $b['kg'] !== '' && $b['kg'] !== null) ? (float)$b['kg'] : null;
+    $boxKg = ($boxKgIn !== null && $boxKgIn > 0) ? $boxKgIn : ($line['box_kg'] !== null ? (float)$line['box_kg'] : null);
+    if ($boxKg === null) {
+        $hBox = isset($line['harvest_box_kg']) ? (float)$line['harvest_box_kg'] : 0;
+        $boxKg = $hBox > 0 ? $hBox : null;
+    }
+    if ($boxes <= 0 && ($kgIn === null || $kgIn <= 0)) ff_fail('عدد البوكسات أو الوزن مطلوب');
+    $kg = $kgIn !== null ? round($kgIn, 1) : ($boxKg !== null ? round($boxes * $boxKg, 1) : null);
+    $price = (isset($b['price']) && $b['price'] !== '' && $b['price'] !== null)
+        ? round((float)$b['price'], 2)
+        : ($line['price'] === null ? null : (float)$line['price']);
+    $basis = ((string)($b['price_basis'] ?? $line['price_basis'] ?? 'kg')) === 'box' ? 'box' : 'kg';
+    $amount = $price === null ? null : round($price * ($basis === 'box' ? $boxes : (float)$kg), 2);
+    $note = array_key_exists('note', $b)
+        ? (trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null)
+        : $line['note'];
+    $pdo->prepare('UPDATE harvest_lines SET species = ?, grade = ?, boxes = ?, box_kg = ?, kg = ?, price = ?, price_basis = ?, amount = ?, note = ? WHERE id = ?')
+        ->execute([$species !== '' ? $species : null, $grade, $boxes, $boxKg, $kg, $price, $basis, $amount, $note, $id]);
+    ff_harvest_sync_receivable($pdo, (int)$line['tid']);
+    ff_json(['harvests' => ff_harvests($pdo, $farmId)]);
 }
 
 if ($r === 'harvest-lines' && $id && $method === 'DELETE') {
