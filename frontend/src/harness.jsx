@@ -83,6 +83,7 @@ async function main() {
 }
 
 main().catch((e) => {
+  document.title = "ERR " + String(e && (e.message || e))
   createRoot(document.getElementById('root')).render(
     <pre style={{ padding: 12, font: '13px monospace', color: '#900', whiteSpace: 'pre-wrap' }}>
       {String(e && (e.stack || e.message || e))}

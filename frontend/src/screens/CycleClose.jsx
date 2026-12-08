@@ -251,13 +251,13 @@ export default function CycleClose({ onTab } = {}) {
       {/* sticky actions */}
       <div className="no-print fixed inset-x-0 bottom-[62px] z-30 mx-auto flex w-full max-w-[430px] gap-2 border-t border-line bg-paper/96 px-5 py-3 backdrop-blur"
         style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
-        <button type="button" onClick={() => shareReport('png')} disabled={busyShare}
-          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white disabled:opacity-60">
-          <Icon name="share" size={16} className="text-gold" /> {busyShare ? 'بيتجهّز…' : 'شارك التقرير'}
-        </button>
         <button type="button" onClick={() => shareReport('pdf')} disabled={busyShare}
+          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white disabled:opacity-60">
+          <Icon name="share" size={16} className="text-gold" /> {busyShare ? 'بيتجهّز…' : 'شارك التقرير PDF'}
+        </button>
+        <button type="button" onClick={() => shareReport('png')} disabled={busyShare}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[0.8333rem] font-bold text-ink-2 disabled:opacity-60">
-          <Icon name="download" size={16} /> PDF
+          <Icon name="download" size={16} /> صورة
         </button>
       </div>
     </div>

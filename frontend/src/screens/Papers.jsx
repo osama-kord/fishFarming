@@ -82,15 +82,13 @@ export function DeliveryNote({ sale, farm, onBack }) {
       <PaperBar title="الإذن" onBack={onBack} onShare={share} busy={busy} />
       <div className="px-5 pb-8">
         <div ref={sheetRef} className="print-sheet print-doc light-island rounded-2xl border border-line bg-white p-5">
-          <div className="flex items-start justify-between border-b border-line pb-3">
-            <div>
-              <p className="text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
-              <p className="whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place || ''}</p>
+          <div className="border-b border-line pb-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="whitespace-nowrap text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
+              <p className="whitespace-nowrap text-[0.8333rem] font-extrabold">إذن تسليم</p>
             </div>
-            <div className="text-end">
-              <p className="text-[0.8333rem] font-extrabold">إذن تسليم</p>
-              <p className="whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">رقم الحركة {sale.id}</p>
-            </div>
+            <p className="mt-0.5 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place || ''}</p>
+            <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">رقم الحركة {sale.id}</p>
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-y-2 text-[0.7778rem]">

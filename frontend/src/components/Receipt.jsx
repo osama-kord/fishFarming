@@ -1,5 +1,4 @@
 import { createPortal } from 'react-dom'
-import { printOverlay } from './ui'
 import { shareSheet } from '../lib/share'
 import { useMemo, useRef, useState } from 'react'
 import { arDate, money } from '../lib/format'
@@ -79,24 +78,18 @@ export default function ReceiptOverlay({ doc, farm, onClose }) {
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="no-print flex items-baseline justify-between gap-2">
           <h3 className="text-[1.1111rem] font-extrabold">{title} · {money(doc.amount)} جنيه</h3>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={printOverlay}
-              className="min-h-9 rounded-lg border border-line px-3 text-[0.7778rem] font-extrabold text-ink-2">اطبع</button>
-            <button type="button" onClick={onClose} className="text-[0.7778rem] font-bold text-ink-3">اقفل</button>
-          </div>
+          <button type="button" onClick={onClose} className="text-[0.7778rem] font-bold text-ink-3">اقفل</button>
         </div>
 
         {/* الورقة نفسها: اللي على الشاشة هو اللي بيتطبع واللي بيتصور */}
         <div ref={sheetRef} className="print-sheet mt-3 rounded-2xl border light-island border-line-2 bg-white p-3.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[0.8333rem] font-extrabold">{farm?.name}</p>
-              <p className="mt-0.5 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place}</p>
-            </div>
-            <div className="text-end">
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="whitespace-nowrap text-[0.8333rem] font-extrabold">{farm?.name}</p>
               <p className="whitespace-nowrap text-[0.8333rem] font-extrabold">{title}</p>
-              <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{arDate(doc.date)}</p>
             </div>
+            <p className="mt-0.5 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">{[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place}</p>
+            <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{arDate(doc.date)}</p>
           </div>
           <div className="mt-3 border-y border-line-2 py-3 text-center">
             <p className="text-[0.7778rem] font-semibold text-ink-3">المبلغ</p>

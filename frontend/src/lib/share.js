@@ -12,8 +12,15 @@ const OPTS = {
   filter: (n) => !(n.classList && n.classList.contains('no-print')),
 }
 
+// الورقة نفسها لو أوسع من مكانها، الملف هيطلع مقطوع: بنقيس scrollWidth على clientWidth
+// ونرفض نطلع ملف ناقص بدل ما نبعت ورقة مقطوعة للمشتري.
+function overflows(node) {
+  return node.scrollWidth - node.clientWidth > 1
+}
+
 export async function renderSheet(node) {
   if (!node) throw new Error('مفيش ورقة أصوّرها')
+  if (overflows(node)) throw new Error('OVERFLOW: الورقة أوسع من مكانها، مش هطلع ملف ناقص')
   return toPng(node, OPTS)
 }
 

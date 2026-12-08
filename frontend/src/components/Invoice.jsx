@@ -1,5 +1,4 @@
 import { createPortal } from 'react-dom'
-import { printOverlay } from './ui'
 import { shareSheet } from '../lib/share'
 import { useMemo, useRef, useState } from 'react'
 import { arDate, money } from '../lib/format'
@@ -61,26 +60,20 @@ export default function InvoiceOverlay({ day, truck, farm, onClose }) {
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="no-print flex items-baseline justify-between gap-2">
           <h3 className="text-[1.1111rem] font-extrabold">فاتورة {truck.owner}</h3>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={printOverlay}
-              className="min-h-9 rounded-lg border border-line px-3 text-[0.7778rem] font-extrabold text-ink-2">اطبع</button>
-            <button type="button" onClick={onClose} className="text-[0.7778rem] font-bold text-ink-3">اقفل</button>
-          </div>
+          <button type="button" onClick={onClose} className="text-[0.7778rem] font-bold text-ink-3">اقفل</button>
         </div>
 
         {/* الورقة نفسها: اللي هيتشاف على الشاشة هو اللي هيتطبع */}
         <div ref={sheetRef} className="print-sheet mt-3 rounded-2xl border light-island border-line-2 bg-white p-3.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[0.8333rem] font-extrabold">{farm?.name}</p>
-              <p className="mt-0.5 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">
-                {[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place}
-              </p>
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="whitespace-nowrap text-[0.8333rem] font-extrabold">{farm?.name}</p>
+              <p className="whitespace-nowrap text-[0.8333rem] font-extrabold">فاتورة طلعة</p>
             </div>
-            <div className="text-end">
-              <p className="text-[0.8333rem] font-extrabold">فاتورة طلعة</p>
-              <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{arDate(day.date)} · {day.pond}</p>
-            </div>
+            <p className="mt-0.5 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">
+              {[farm?.owner, farm?.phone].filter(Boolean).join(' · ') || farm?.place}
+            </p>
+            <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">{arDate(day.date)} · {day.pond}</p>
           </div>
           <div className="mt-2 flex items-baseline justify-between border-y border-line-2 py-1.5">
             <p className="text-[0.7778rem] font-extrabold">{truck.owner}</p>
@@ -90,22 +83,22 @@ export default function InvoiceOverlay({ day, truck, farm, onClose }) {
             </p>
           </div>
           <div className="mt-1.5 grid gap-1">
-            <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-3 border-b border-line-2 pb-1 text-[0.7778rem] font-bold text-ink-3">
+            <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 border-b border-line-2 pb-1 text-[0.7778rem] font-bold text-ink-3">
               <span>الصنف والدرجة</span>
-              <span className="w-9 text-center">بوكسة</span>
-              <span className="w-9 text-center">كجم</span>
+              <span className="w-10 text-center">بوكسة</span>
+              <span className="w-10 text-center">كجم</span>
               <span className="w-14 text-end">المبلغ</span>
             </div>
             {(truck.lines || []).map((l) => (
-              <div key={l.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-3 text-[0.7778rem] font-semibold">
+              <div key={l.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 text-[0.7778rem] font-semibold">
                 <span className="min-w-0">
                   <span className="block truncate">{l.grade}{l.species ? ` · ${l.species}` : ''}</span>
                   <span className="block text-[0.7778rem] text-ink-3">
                     {l.price === null || l.price === undefined ? 'من غير سعر' : `${plain(l.price)} لل${l.priceBasis === 'box' ? 'بوكسة' : 'كيلو'}`}
                   </span>
                 </span>
-                <span className="w-9 text-center tabular-nums">{plain(l.boxes)}</span>
-                <span className="w-9 text-center tabular-nums">{plain(l.kg)}</span>
+                <span className="w-10 text-center tabular-nums">{plain(l.boxes)}</span>
+                <span className="w-10 text-center tabular-nums">{plain(l.kg)}</span>
                 <span className="w-14 text-end font-extrabold tabular-nums">{l.amount === null || l.amount === undefined ? '—' : plain(l.amount)}</span>
               </div>
             ))}
