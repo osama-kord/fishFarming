@@ -21,6 +21,7 @@ import Papers from './screens/Papers'
 import Pond from './screens/Pond'
 import Harvest from './screens/Harvest'
 import Cash from './screens/Cash'
+import People, { Person } from './screens/People'
 import Suppliers from './screens/Suppliers'
 import Statement from './screens/Statement'
 import Lists from './screens/Lists'
@@ -52,7 +53,7 @@ const SCREENS = {
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
   machines: Machines, workers: Workers, incidents: Incidents, money: Money,
   dues: Obligations, farmexp: FarmExpenses, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, settings: Settings, feed: Feed, papers: Papers,
-  harvest: Harvest, cash: Cash, suppliers: Suppliers, water: Water, prices: Prices, dryings: Drying,
+  harvest: Harvest, cash: Cash, people: People, suppliers: Suppliers, water: Water, prices: Prices, dryings: Drying,
 }
 
 export default function App() {
@@ -69,12 +70,15 @@ export default function App() {
   if (!authed) return (<><Login onDone={() => setAuthed(true)} /><ToastHost /></>)
   const pondMatch = /^pond:(\d+)$/.exec(tab)
   const stmtMatch = /^statement:(.+)$/.exec(tab)
-  const Screen = stmtMatch ? Statement : pondMatch ? Pond : (SCREENS[tab] || Home)
-  const baseTab = pondMatch ? 'ponds' : stmtMatch ? 'money' : tab
+  const personMatch = /^person:(.+)$/.exec(tab)
+  const Screen = stmtMatch ? Statement : personMatch ? Person : pondMatch ? Pond : (SCREENS[tab] || Home)
+  const baseTab = pondMatch ? 'ponds' : personMatch ? 'people' : stmtMatch ? 'money' : tab
   return (
     <AppShell tab={baseTab} onTab={setTab}>
       <ErrorBoundary key={tab}>
-        {stmtMatch
+        {personMatch
+          ? <Person who={decodeURIComponent(personMatch[1])} onTab={setTab} />
+          : stmtMatch
           ? <Statement who={decodeURIComponent(stmtMatch[1])} onTab={setTab} />
           : pondMatch
             ? <Pond pondId={Number(pondMatch[1])} onTab={setTab} />

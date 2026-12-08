@@ -52,6 +52,7 @@ const GROUPS = [
       { key: 'dues', label: 'اللي عليك', icon: 'cal' },
       { key: 'cash', label: 'الفلوس في الإيد', icon: 'wallet' },
       { key: 'money', label: 'الفلوس ليه وعليه', icon: 'receipt' },
+      { key: 'people', label: 'الناس', icon: 'user' },
       { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
       { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
     ],
