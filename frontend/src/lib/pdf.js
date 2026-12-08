@@ -86,15 +86,21 @@ function drawHeader(x, doc, pageNo, pageCount) {
 
   x.fillStyle = '#4b5a53'
   x.font = `400 ${px(10)}px ${FONT}`
+  const pair = (label, value) => {
+    x.direction = 'rtl'
+    x.textAlign = 'right'
+    x.fillText(label, right, y)
+    const lw = x.measureText(label).width
+    x.direction = 'ltr'
+    x.fillText(String(value), right - lw, y)
+    x.direction = 'rtl'
+    y += px(16)
+  }
   for (const [k, v] of doc.meta) {
     if (k === 'المزرعة' || k === 'صاحبها' || !v) continue
-    x.fillText(`${k}: ${fixLtr(String(v))}`, right, y)
-    y += px(16)
+    pair(`${k}: `, v)
   }
-  if (doc.printed_at) {
-    x.fillText(`اتطبع: ${LRI}${doc.printed_at}${PDI}`, right, y)
-    y += px(16)
-  }
+  if (doc.printed_at) pair('اتطبع: ', doc.printed_at)
   y += px(4)
   x.strokeStyle = '#d8ded9'
   x.lineWidth = 1
@@ -169,8 +175,11 @@ function drawTablePages(doc) {
     let cx = right
     r.forEach((cell, i) => {
       const txt = fixCell(cell)
+      const ltr = /^[\d.,\-:\/ ]+$/.test(txt)
       x.textAlign = 'right'
+      if (ltr) x.direction = 'ltr'
       x.fillText(txt, cx - px(7), y + rowH / 2 + px(3.5))
+      if (ltr) x.direction = 'rtl'
       cx -= widths[i]
     })
     x.strokeStyle = '#e8ebe8'
