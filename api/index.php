@@ -259,7 +259,7 @@ if ($r === 'cycles' && $id) {
             $partnerPct,
             $id,
         ]);
-    $st->execute([$id]);
+    $st->execute([$id, $farmId]);
     ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)));
 }
 
@@ -366,7 +366,7 @@ if ($r === 'entries' && $method === 'POST') {
             $pdo->prepare("UPDATE entries SET $col = ? WHERE id = ?")->execute([(int)$pdo->lastInsertId(), $newId]);
         }
     }
-    $st->execute([$cycleId]);
+    $st->execute([$cycleId, $farmId]);
     $payload = ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC));
     $payload['entry_id'] = $newId;
     ff_json($payload, 201);
@@ -921,7 +921,7 @@ if ($r === 'samples' && $method === 'POST') {
     $pdo->prepare('INSERT INTO samples (cycle_id, pond_id, sample_date, avg_g, fish_count, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?)')
         ->execute([$cycleId, (int)$cycle['pond_id'], $date, $avg, (int)($b['fish_count'] ?? 0), $b['note'] ?? null, ff_now(), ff_uid()]);
     ff_samples_sync($pdo, $cycleId);
-    $st->execute([$cycleId]);
+    $st->execute([$cycleId, $farmId]);
     ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)), 201);
 }
 
