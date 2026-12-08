@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, LoadState } from '../components/ui'
-import { Money, Num, money, Counted, NOUN } from '../lib/format'
+import { Money, Num, money, arDate, Counted, NOUN } from '../lib/format'
 import { getFeed } from '../lib/api'
 import { buildPeople, netLabel } from '../lib/people'
 import { useData } from '../lib/useData'
@@ -142,7 +142,7 @@ export function Person({ who, onTab }) {
               <div className="min-w-0">
                 <p className="truncate text-[0.8889rem] font-extrabold">{m.label}</p>
                 <p className="mt-0.5 truncate text-[0.75rem] font-semibold text-ink-3">
-                  {m.date ? `${m.date} · ` : ''}{m.source}{m.note ? ` · ${m.note}` : ''}
+                  {m.date ? `${arDate(m.date)} · ` : ''}{m.source}{m.note ? ` · ${m.note}` : ''}
                 </p>
               </div>
               <p className={`shrink-0 text-[0.9444rem] font-extrabold ${m.dir === 'in' ? 'text-green' : 'text-clay'}`}>
