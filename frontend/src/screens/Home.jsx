@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
+import FarmArt from '../components/FarmArt'
 import { Card, SectionHead, Pill, Bar, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, daysUntil, Counted, NOUN, DateText, pct, today } from '../lib/format'
 import { activeCycleId, bootstrap, addSample, answerWaterTurn, uploadFarmPhoto } from '../lib/api'
@@ -88,13 +89,14 @@ function FarmPhoto({ photo, onChanged }) {
             </span>
           </>
         ) : (
-          <span className="flex h-[104px] w-full items-center gap-3 bg-green-soft px-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface text-green"><Icon name="sun" size={22} /></span>
-            <span className="min-w-0">
-              <span className="block text-[13px] font-extrabold">{busy ? 'بيرفع الصورة…' : 'صوّر مزرعتك'}</span>
-              <span className="mt-0.5 block text-[11px] font-semibold text-ink-3">صورة واحدة تفضل في أول الشاشة</span>
+          <span className="relative block h-[104px] w-full overflow-hidden bg-green-soft">
+            <FarmArt className="absolute inset-0 h-full w-full" />
+            <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/45 to-transparent px-3 pb-2 pt-6">
+              <span className="min-w-0 text-[11px] font-extrabold text-white">
+                {busy ? 'بيرفع الصورة…' : 'صوّر مزرعتك — صورة واحدة تفضل هنا'}
+              </span>
+              <span className="ms-auto grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/90 text-ink-2"><Icon name="plus" size={14} /></span>
             </span>
-            <span className="ms-auto grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface text-ink-2"><Icon name="plus" size={16} /></span>
           </span>
         )}
       </button>
