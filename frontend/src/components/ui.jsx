@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Num, Money, arDateFull } from '../lib/format'
+import { Num, Money, arDateFull, today } from '../lib/format'
 import Icon from './Icon'
 import { shrink } from '../lib/photo'
 
@@ -247,6 +247,16 @@ export function SheetHost() {
     for (const f of spec.fields || []) {
       const need = typeof f.required === 'function' ? f.required(vals) : !!f.required
       if (need && !String(vals[f.name] ?? '').trim()) errs[f.name] = 'الحقل ده مطلوب'
+    }
+    // تاريخ في المستقبل: أي شيت بيسجل حاجة حصلت خلاص ما يقبلش تاريخ بعد النهاردة.
+    // الميعاد اللي لسه جاي (زي استحقاق أو مناوبة مجدولة) بيتعلّم بـ allowFuture.
+    if (!spec.allowFuture) {
+      const t = today()
+      for (const f of spec.fields || []) {
+        if (f.type !== 'date' || f.allowFuture) continue
+        const v = String(vals[f.name] ?? '').trim()
+        if (v && v > t) errs[f.name] = 'التاريخ ما يعدّيش النهاردة'
+      }
     }
     if (Object.keys(errs).length) { setErrors(errs); return }
     setBusy(true)
