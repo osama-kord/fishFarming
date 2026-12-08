@@ -91,7 +91,7 @@ export default function Feed() {
 
       <div className="grid gap-2 px-5">
         {hasIn ? (
-          <Card className="p-4">
+          <Card className="min-w-0 p-4">
             <div className="text-[11.5px] font-semibold text-ink-3">فاضل في المخزن</div>
             {leftKnown ? (
             <div className={`mt-1 flex items-end gap-2 ${leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
@@ -140,7 +140,7 @@ export default function Feed() {
         )}
 
         {types.length > 1 ? (
-          <Card className="p-4">
+          <Card className="min-w-0 p-4">
             <div className="text-[12px] font-extrabold">الأنواع</div>
             {Number(t.eatenUnnamedKg || 0) > 0 ? (
               <p className="mt-1 text-[11px] font-semibold leading-relaxed text-ink-3">
@@ -169,7 +169,7 @@ export default function Feed() {
 
         {moves.length ? (
           moves.slice(0, pg.cap).map((m) => (
-            <Card key={m.id} className="flex items-center gap-2.5 p-3.5">
+            <Card key={m.id} className="flex min-w-0 items-center gap-2.5 p-3.5">
               <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${m.kind === 'in' ? 'bg-gold-soft text-deep' : 'bg-paper-2 text-ink-3'}`}>
                 <Icon name="sack" size={17} />
               </div>

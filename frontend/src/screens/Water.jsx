@@ -1,7 +1,7 @@
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState, usePaged, MoreButton } from '../components/ui'
 import Icon from '../components/Icon'
 import WaterTurnCard from '../components/WaterTurn'
-import { Counted, NOUN, DateText, arDate, timeAr, today } from '../lib/format'
+import { Counted, NOUN, countedText, DateText, arDate, timeAr, today } from '../lib/format'
 import { bootstrap, addWaterTurn, answerWaterTurn, deleteWaterTurn, listNames } from '../lib/api'
 import { useData } from '../lib/useData'
 import { TURN_TIMES, sortTurns, turnState, turnWindow, turnDay, tapTime, answerLabel } from '../lib/water'
@@ -141,7 +141,7 @@ export default function Water() {
                 </p>
                 <p className="text-[10.5px] font-semibold text-ink-3">
                   {t ? <>على مناوبة <DateText>{turnWindow(t)}</DateText></> : 'من غير مناوبة'}
-                  {w.flags && w.flags.length ? ` · ${w.flags.length} برا المعدل` : ''}
+                  {w.flags && w.flags.length ? ` · ${countedText(w.flags.length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' })} برا المعدل` : ''}
                 </p>
               </div>
               {w.flags && w.flags.length ? <span className="ms-auto flex-none"><Pill tone="clay">برا المعدل</Pill></span> : null}

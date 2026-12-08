@@ -192,7 +192,7 @@ export default function Pond({ pondId, onTab }) {
               </div>
             </Card>
           </div>
-          <SectionHead title="قراءات المية" note={(d.water || []).filter((w) => w.pondId === pond?.id).length ? countedText((d.water || []).filter((w) => w.pondId === pond?.id).length, NOUN.reading) : 'مفيش قراءات'} />
+          <SectionHead title="قراءات المية" note={(d.water || []).filter((w) => w.pondId === pond?.id).length ? countedText((d.water || []).filter((w) => w.pondId === pond?.id).length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' }) : 'مفيش قراءات'} />
           <div className="px-5">
             <Card className="p-3.5">
               {(() => {
@@ -205,7 +205,7 @@ export default function Pond({ pondId, onTab }) {
                       <>
                         <div className="flex items-center justify-between">
                           <span className="text-[11.5px] font-semibold text-ink-3">آخر قراية <DateText>{arDate(last.date)}</DateText></span>
-                          {last.flags && last.flags.length ? <Pill tone="clay">{last.flags.length} برا المعدل</Pill> : <Pill tone="green">في المعدل</Pill>}
+                          {last.flags && last.flags.length ? <Pill tone="clay">{countedText(last.flags.length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' })} برا المعدل</Pill> : <Pill tone="green">في المعدل</Pill>}
                         </div>
                         <div className="mt-2 grid grid-cols-4 gap-1.5">
                           {[['الأكسجين', last.do, ranges.do_mg?.unit], ['الحرارة', last.temp, '°م'], ['pH', last.ph, ''], ['أمونيا', last.ammonia, '']].map(([l, v, u]) => {
