@@ -18,7 +18,7 @@ export function SectionHead({ title, note, action, onAction }) {
     <div className="mt-4 mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-5">
       <h2 className="min-w-0 text-[1.1111rem] font-extrabold tracking-tight">{title}</h2>
       <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 whitespace-nowrap">
-        {note ? <span className="text-[0.8333rem] font-bold text-ink-2">{note}</span> : null}
+        {note ? <span className="text-[0.7778rem] font-semibold text-ink-3">{note}</span> : null}
         {action ? (
           <button type="button" onClick={onAction} className="text-[0.7778rem] font-bold text-green">
             {action}
@@ -26,6 +26,17 @@ export function SectionHead({ title, note, action, onAction }) {
         ) : null}
       </div>
     </div>
+  )
+}
+
+/* زرار اختيار جوّه مجموعة: المختار بيتلوّن بلون العلامة ونصّه أبيض/غامق حسب الوضع،
+   وغير المختار ليه حد ظاهر عشان المجموعة تبان ٣ اختيارات مش ٢. */
+export function Choice({ selected, onClick, children, className = '', style }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={selected ? 'true' : 'false'} style={style}
+      className={`flex h-11 min-w-[72px] flex-1 items-center justify-center whitespace-nowrap rounded-lg border px-1 text-[0.7778rem] font-extrabold transition-colors ${selected ? 'border-pick bg-pick text-pick-ink' : 'border-ink-3/40 bg-surface text-ink-2'} ${className}`}>
+      {children}
+    </button>
   )
 }
 
@@ -109,7 +120,7 @@ export function ToastHost() {
       className="no-print pointer-events-none fixed inset-x-0 top-3 z-[90] flex flex-col items-center gap-2 px-4">
       {items.map((t) => (
         <div key={t.id}
-          className={`toast-in pointer-events-auto flex max-w-sm items-start gap-2 rounded-2xl px-4 py-3 text-[0.8333rem] font-bold text-white shadow-2xl ${t.type === 'error' ? 'bg-clay' : 'bg-deep'}`}>
+          className={`toast-in pointer-events-auto flex max-w-sm items-start gap-2 rounded-2xl px-4 py-3 text-[0.8333rem] font-bold text-white shadow-2xl ${t.type === 'error' ? 'bg-clay text-clay-ink' : 'bg-deep'}`}>
           <Icon name={t.type === 'error' ? 'alert' : 'check'} size={16} className={t.type === 'error' ? '' : 'text-gold'} />
           <span>{t.message}</span>
         </div>
@@ -149,7 +160,7 @@ export function MoreButton({ more, onClick }) {
   if (!more) return null
   return (
     <button type="button" onClick={onClick}
-      className="mt-2 min-h-11 w-full rounded-xl border border-line bg-surface text-[0.8333rem] font-extrabold text-deep">
+      className="mt-2 min-h-11 w-full rounded-xl border border-line bg-surface text-[0.8333rem] font-extrabold text-deep-ink">
       شوف الباقي · {more.toLocaleString('en-US')}
     </button>
   )
@@ -356,7 +367,7 @@ export function SheetHost() {
           <button type="button" disabled={busy} onClick={() => close(null)}
             className="min-h-11 rounded-xl border border-line px-5 text-[0.8333rem] font-bold text-ink-2 disabled:opacity-50">إلغاء</button>
           <button type="submit" disabled={busy || !ready}
-            className={`min-h-11 rounded-xl px-5 text-[0.8333rem] font-extrabold text-white disabled:opacity-60 ${danger ? 'bg-clay' : 'bg-deep'}`}>
+            className={`min-h-11 rounded-xl px-5 text-[0.8333rem] font-extrabold text-white disabled:opacity-60 ${danger ? 'bg-clay text-clay-ink' : 'bg-deep'}`}>
             {busy ? '…' : spec.submitLabel || 'تأكيد'}
           </button>
         </div>

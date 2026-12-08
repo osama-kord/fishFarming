@@ -175,7 +175,7 @@ export default function ReceiptOverlay({ doc, farm, onClose }) {
         </div>
 
         {/* الورقة نفسها: اللي على الشاشة هو اللي بيتطبع واللي بيتصور */}
-        <div className="mt-3 rounded-2xl border border-line-2 bg-white p-3.5">
+        <div className="mt-3 rounded-2xl border light-island border-line-2 bg-white p-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[0.8333rem] font-extrabold">{farm?.name}</p>

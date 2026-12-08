@@ -15,7 +15,7 @@ const KINDS = [
 ]
 const unitFor = (e) => (/سولار|ديزل|وقود|بنزين/.test(`${e.title} ${e.category || ''}`) ? 'لتر' : 'كجم')
 const ICON = { sale: 'fish', feed: 'sack', expense: 'receipt', loss: 'alert', stock: 'download', sample: 'scale', delivery: 'download' }
-const TONE = { sale: 'text-green bg-green-soft', feed: 'text-deep bg-gold-soft', expense: 'text-ink-2 bg-paper-2', loss: 'text-clay bg-clay-soft', delivery: 'text-deep bg-gold-soft' }
+const TONE = { sale: 'text-green bg-green-soft', feed: 'text-gold-ink bg-gold-soft', expense: 'text-ink-2 bg-paper-2', loss: 'text-clay bg-clay-soft', delivery: 'text-gold-ink bg-gold-soft' }
 
 export default function Log() {
   const { d, error, reload } = useData()

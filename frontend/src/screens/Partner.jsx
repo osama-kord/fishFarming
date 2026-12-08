@@ -135,7 +135,7 @@ export default function Partner() {
               <div className="text-[0.7778rem] font-semibold text-ink-3">نصيب {p.name} من الدورة اللي قفلت</div>
               <div className="mt-1 text-[1.6667rem] font-black"><Money value={p.his} /></div>
             </div>
-            <div className="grid h-11 w-11 place-items-center rounded-xl bg-paper-2 text-deep"><Icon name="user" size={18} /></div>
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-paper-2 text-deep-ink"><Icon name="user" size={18} /></div>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line-2 pt-3">
             <div>
@@ -160,14 +160,14 @@ export default function Partner() {
           <div className="flex items-start justify-between">
             <div>
               <div className="text-[0.7778rem] font-semibold text-ink-3">الرصيد اللي في الدفتر</div>
-              <div className={`mt-1 text-[1.6667rem] font-black ${p.balance >= 0 ? 'text-deep' : 'text-clay'}`}>
+              <div className={`mt-1 text-[1.6667rem] font-black ${p.balance >= 0 ? 'text-deep-ink' : 'text-clay'}`}>
                 <Money value={Math.abs(p.balance || 0)} />
               </div>
               <div className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                 {p.balance >= 0 ? `المزرعة مدينة لـ${p.name} بالمبلغ ده` : `${p.name} خد أكتر من حسابه`}
               </div>
             </div>
-            <div className="grid h-11 w-11 place-items-center rounded-xl bg-gold-soft text-deep"><Icon name="receipt" size={18} /></div>
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-gold-soft text-gold-ink"><Icon name="receipt" size={18} /></div>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line-2 pt-3">
             <div>
@@ -270,7 +270,7 @@ export default function Partner() {
           <div className="flex items-center justify-between">
             <div>
               <div className="text-[0.7778rem] font-semibold text-ink-3">{p.settle >= 0 ? `المتبقي لـ${p.name}` : 'الشريك خد أكتر من نصيبه'}</div>
-              <div className={`mt-0.5 text-[1.5556rem] font-extrabold ${p.settle >= 0 ? 'text-deep' : 'text-clay'}`}>
+              <div className={`mt-0.5 text-[1.5556rem] font-extrabold ${p.settle >= 0 ? 'text-deep-ink' : 'text-clay'}`}>
                 <Money value={Math.abs(p.settle)} />
               </div>
             </div>

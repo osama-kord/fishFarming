@@ -62,7 +62,7 @@ export default function FarmPhoto({ photo, onChanged }) {
               <span className="min-w-0 text-[0.7778rem] font-extrabold text-white">
                 {busy ? 'بيرفع الصورة…' : 'صوّر مزرعتك — صورة واحدة تفضل هنا'}
               </span>
-              <span className="ms-auto grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/90 text-ink-2"><Icon name="plus" size={14} /></span>
+              <span className="ms-auto grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-surface/90 text-ink-2"><Icon name="plus" size={14} /></span>
             </span>
           </span>
         )}

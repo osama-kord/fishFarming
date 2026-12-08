@@ -97,7 +97,7 @@ export default function Prices() {
         ) : brokers.map((b) => (
           <Card key={b.name} className="p-3">
             <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 flex-none place-items-center rounded-xl bg-paper-2 text-deep"><Icon name="handshake" size={16} /></span>
+              <span className="grid h-8 w-8 flex-none place-items-center rounded-xl bg-paper-2 text-deep-ink"><Icon name="handshake" size={16} /></span>
               <div className="min-w-0">
                 <b className="block truncate text-[1rem] font-extrabold">{b.name}</b>
                 <span className="block text-[0.7778rem] font-semibold text-ink-3"><Counted n={b.trucks} forms={NOUN.truck} /></span>

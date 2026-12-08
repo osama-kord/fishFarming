@@ -130,7 +130,7 @@ export default function Obligations() {
         </div>
         <div className="mt-2.5 flex gap-1.5 border-t border-line-2 pt-2.5">
           <button type="button" onClick={() => (o.paid ? undoPay(o) : payFor(o))}
-            className={`flex h-11 flex-1 items-center justify-center gap-1 rounded-lg border text-[0.7778rem] font-extrabold ${o.paid ? 'border-line text-ink-2' : 'border-green/40 bg-green-soft text-deep'}`}>
+            className={`flex h-11 flex-1 items-center justify-center gap-1 rounded-lg border text-[0.7778rem] font-extrabold ${o.paid ? 'border-ink-3/40 bg-surface text-ink-2' : 'border-pick bg-pick text-pick-ink'}`}>
             <Icon name="check" size={13} /> {o.paid ? 'تراجع' : 'اتدفع'}
           </button>
           <button type="button" onClick={() => editObligation(o)}
@@ -172,7 +172,7 @@ export default function Obligations() {
                       <div className="text-[0.7778rem] font-bold text-clay">فاضل <Num>{daysUntil(next.due)}</Num> يوم</div>
                     </>
                   ) : (
-                    <div className="text-[0.8333rem] font-extrabold text-deep">كله متسدد</div>
+                    <div className="text-[0.8333rem] font-extrabold text-deep-ink">كله متسدد</div>
                   )}
                 </div>
               </div>

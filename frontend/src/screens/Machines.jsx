@@ -133,7 +133,7 @@ export default function Machines() {
           return (
             <Card key={m.id} className="p-3.5">
               <div className="flex items-center gap-2.5">
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-gold-soft text-deep"><Icon name="gear" size={17} /></div>
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-gold-soft text-gold-ink"><Icon name="gear" size={17} /></div>
                 <div className="min-w-0">
                   <p className="text-[1rem] font-extrabold">{m.name}</p>
                   <p className="text-[0.7778rem] font-semibold text-ink-3">{m.pondId ? pondOf(m.pondId) : 'المزرعة'} · <Num>{m.hours.toLocaleString('en-US')}</Num> ساعة</p>

@@ -265,7 +265,7 @@ export default function AppShell({ tab, onTab, children }) {
                 return (
                   <button key={m.key} type="button" onClick={() => go(m.key)}
                     className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-start ${on ? 'bg-green-soft' : ''}`}>
-                    <span className={`grid h-8 w-8 place-items-center rounded-lg ${on ? 'bg-green text-white' : 'bg-paper-2 text-deep'}`}>
+                    <span className={`grid h-8 w-8 place-items-center rounded-lg ${on ? 'bg-pick text-pick-ink' : 'bg-paper-2 text-deep-ink'}`}>
                       <Icon name={m.icon} size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -322,7 +322,7 @@ export default function AppShell({ tab, onTab, children }) {
                 return (
                   <button key={f.id} type="button" onClick={() => pickFarm(f.id)} disabled={busyFarm}
                     className={`flex min-h-14 items-center gap-3 rounded-xl px-3 text-start ${on ? 'bg-green-soft' : 'border border-line-2'}`}>
-                    <span className={`grid h-9 w-9 place-items-center rounded-lg ${on ? 'bg-green text-white' : 'bg-paper-2 text-deep'}`}>
+                    <span className={`grid h-9 w-9 place-items-center rounded-lg ${on ? 'bg-pick text-pick-ink' : 'bg-paper-2 text-deep-ink'}`}>
                       <Icon name="pond" size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -342,7 +342,7 @@ export default function AppShell({ tab, onTab, children }) {
             </button>
             <button type="button" onClick={() => { setFarmSheet(false); addFarm() }} disabled={busyFarm}
               className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl border border-dashed border-line px-3 text-start">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep"><Icon name="plus" size={15} /></span>
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep-ink"><Icon name="plus" size={15} /></span>
               <span className="text-[0.8333rem] font-extrabold">ضيف مزرعة</span>
             </button>
             {manyFarms ? (

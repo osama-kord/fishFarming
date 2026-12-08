@@ -33,7 +33,7 @@ export default function WaterTurnCard({ turns, onAnswer, onOpen, className = '' 
   return (
     <Card className={`p-3.5 ${className}`}>
       <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 flex-none place-items-center rounded-xl bg-paper-2 text-deep"><Icon name="pond" size={16} /></span>
+        <span className="grid h-8 w-8 flex-none place-items-center rounded-xl bg-paper-2 text-deep-ink"><Icon name="pond" size={16} /></span>
         <div className="min-w-0">
           <b className="block text-[1rem] font-extrabold leading-5">مناوبة المية</b>
           <span className="block text-[0.7778rem] font-semibold text-ink-3">{head}</span>

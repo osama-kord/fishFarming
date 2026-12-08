@@ -44,6 +44,14 @@
   --color-gold-soft: #F5EBD7;
   --color-sky: #2E6E8E;
   --color-sky-soft: #E7F0F5;
+
+  /* «المختار» في أي مجموعة أزرار: خلفية ونص بيتبدلوا مع بعض، عشان النص ما يختفيش في الوضع الغامق */
+  --color-pick: #0D3F31;
+  --color-pick-ink: #FFFFFF;
+  /* نص بلون العلامة على خلفية فاتحة (أرقام، أيقونات) */
+  --color-deep-ink: #0D3F31;
+  --color-gold-ink: #8A6A22;
+  --color-clay-ink: #FFFFFF;
 }
 
 /* Dark theme: the same tokens flipped, so components never need dark: colour pairs. */
@@ -56,8 +64,8 @@
   --color-ink-3: #7C8C85;
   --color-line: #20302A;
   --color-line-2: #182620;
-  --color-deep: #0B3128;
-  --color-deep-2: #061C16;
+  --color-deep: #11483A;
+  --color-deep-2: #0A2A22;
   --color-green: #35B98A;
   --color-green-soft: #10312A;
   --color-clay: #E08A5F;
@@ -66,6 +74,42 @@
   --color-gold-soft: #2A2317;
   --color-sky: #6FB3D2;
   --color-sky-soft: #10222B;
+
+  --color-pick: #35B98A;
+  --color-pick-ink: #04140F;
+  --color-deep-ink: #9DEBCB;
+  --color-gold-ink: #D8B772;
+  --color-clay-ink: #2A1006;
+}
+
+/* الورقة اللي بتتطبع أو بتتصوّر (فاتورة، إيصال، إذن) بتفضل فاتحة في الوضع الغامق:
+   نفس التوكنز الفاتحة بترجع جوّه العنصر، فالورقة تطلع زي ما هي على الشاشة وفي الطباعة. */
+.light-island {
+  --color-paper: #F6F3EC;
+  --color-paper-2: #EFEBE1;
+  --color-surface: #FFFFFF;
+  --color-ink: #0E1B17;
+  --color-ink-2: #4C5B54;
+  --color-ink-3: #7E8C85;
+  --color-line: #E4DED0;
+  --color-line-2: #F0EBDF;
+  --color-deep: #0D3F31;
+  --color-deep-2: #082B22;
+  --color-green: #0E7C59;
+  --color-green-soft: #E6F1EB;
+  --color-clay: #B2542E;
+  --color-clay-soft: #FAEDE5;
+  --color-gold: #C9A65A;
+  --color-gold-soft: #F5EBD7;
+  --color-sky: #2E6E8E;
+  --color-sky-soft: #E7F0F5;
+  --color-pick: #0D3F31;
+  --color-pick-ink: #FFFFFF;
+  --color-deep-ink: #0D3F31;
+  --color-gold-ink: #8A6A22;
+  --color-clay-ink: #FFFFFF;
+  color: var(--color-ink);
+  background-color: #FFFFFF;
 }
 
 html { font-family: var(--font-sans); -webkit-text-size-adjust: 100%; }

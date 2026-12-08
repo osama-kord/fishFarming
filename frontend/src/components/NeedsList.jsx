@@ -4,7 +4,7 @@ import { Money } from '../lib/format'
 const TONE = {
   late: 'bg-clay-soft text-clay',
   today: 'bg-gold-soft text-gold',
-  soon: 'bg-paper-2 text-deep',
+  soon: 'bg-paper-2 text-deep-ink',
 }
 
 // سطر واحد في «محتاج منك النهاردة». كل سطر له زرار واحد يوديه الشاشة الصح.

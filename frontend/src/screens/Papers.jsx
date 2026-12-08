@@ -61,7 +61,7 @@ function DeliveryNote({ sale, farm, onBack }) {
     <div>
       <PrintBar title="الإذن" onBack={onBack} />
       <div className="px-5 pb-8">
-        <div className="print-doc rounded-2xl border border-line bg-white p-5">
+        <div className="print-doc light-island rounded-2xl border border-line bg-white p-5">
           <div className="flex items-start justify-between border-b border-line pb-3">
             <div>
               <p className="text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
@@ -145,7 +145,7 @@ function BuyerStatement({ buyer, farm, onOpen, onBack }) {
     <div>
       <PrintBar title="الكشف" onBack={onBack} />
       <div className="px-5 pb-8">
-        <div className="print-doc rounded-2xl border border-line bg-white p-5">
+        <div className="print-doc light-island rounded-2xl border border-line bg-white p-5">
           <div className="flex items-start justify-between border-b border-line pb-3">
             <div>
               <p className="text-[1rem] font-extrabold">{farm?.name || 'المزرعة'}</p>
@@ -255,7 +255,7 @@ export default function Papers() {
               {buyers.map((b) => (
                 <button key={b.who} type="button" onClick={() => setWho(b.who)}
                   className="flex w-full items-center gap-3 py-3 text-start">
-                  <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-gold-soft text-deep">
+                  <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-gold-soft text-gold-ink">
                     <Icon name="truck" size={16} />
                   </div>
                   <div className="min-w-0 flex-1">

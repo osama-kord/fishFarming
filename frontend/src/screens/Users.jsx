@@ -54,7 +54,7 @@ export default function Users() {
       <div className="grid gap-2 px-5">
         {state.users.map((u) => (
           <Card key={u.id} className="flex items-center gap-2.5 p-3.5">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold-soft text-deep"><Icon name="user" size={17} /></div>
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold-soft text-gold-ink"><Icon name="user" size={17} /></div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[1rem] font-extrabold">{u.name || u.username}</p>
               <p className="mt-0.5 truncate text-[0.7778rem] font-semibold text-ink-3" dir="ltr">{u.username}</p>

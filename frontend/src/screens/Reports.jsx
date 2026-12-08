@@ -61,7 +61,7 @@ export default function Reports() {
   const Doc = ({ doc, withCycle }) => (
     <Card className="p-3.5">
       <div className="flex items-start gap-3">
-        <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-paper-2 text-deep">
+        <div className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-paper-2 text-deep-ink">
           <Icon name={doc.icon} size={17} />
         </div>
         <div className="min-w-0 flex-1">
@@ -100,7 +100,7 @@ export default function Reports() {
       <div className="px-5">
         <Card className="p-4">
           <div className="flex items-start gap-3">
-            <div className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-paper-2 text-deep">
+            <div className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-paper-2 text-deep-ink">
               <Icon name="download" size={18} />
             </div>
             <div className="min-w-0 flex-1">

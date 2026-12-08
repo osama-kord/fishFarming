@@ -94,7 +94,7 @@ export default function Feed() {
           <Card className="min-w-0 p-4">
             <div className="text-[0.7778rem] font-semibold text-ink-3">فاضل في المخزن</div>
             {leftKnown ? (
-            <div className={`mt-1 flex items-end gap-2 ${leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
+            <div className={`mt-1 flex items-end gap-2 ${leftKg < 0 ? 'text-clay' : 'text-deep-ink'}`}>
               <Num className="text-[1.6667rem] font-extrabold leading-none">{one(leftKg)}</Num>
               <span className="pb-0.5 text-[0.7778rem] font-semibold text-ink-3">كجم</span>
             </div>
@@ -156,7 +156,7 @@ export default function Feed() {
                       دخل <Num>{one(x.kgIn)}</Num> كجم · أكلوا <Num>{one(x.eatenKg)}</Num> كجم
                     </p>
                   </div>
-                  <div className={`shrink-0 text-[0.8333rem] font-extrabold ${x.leftKg !== null && x.leftKg < 0 ? 'text-clay' : 'text-deep'}`}>
+                  <div className={`shrink-0 text-[0.8333rem] font-extrabold ${x.leftKg !== null && x.leftKg < 0 ? 'text-clay' : 'text-deep-ink'}`}>
                     {x.leftKg === null || x.leftKg === undefined
                       ? <span className="text-ink-3">مش معروف</span>
                       : <><Num>{one(x.leftKg)}</Num> <span className="text-[0.7778rem] font-semibold text-ink-3">كجم</span></>}
@@ -170,7 +170,7 @@ export default function Feed() {
         {moves.length ? (
           moves.slice(0, pg.cap).map((m) => (
             <Card key={m.id} className="flex min-w-0 items-center gap-2.5 p-3.5">
-              <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${m.kind === 'in' ? 'bg-gold-soft text-deep' : 'bg-paper-2 text-ink-3'}`}>
+              <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${m.kind === 'in' ? 'bg-gold-soft text-gold-ink' : 'bg-paper-2 text-ink-3'}`}>
                 <Icon name="sack" size={17} />
               </div>
               <div className="min-w-0 flex-1">

@@ -1,0 +1,18 @@
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const btn = [...document.querySelectorAll('button')].find(b => /سجّل قراية|قراية جديدة/.test(b.innerText));
+if (!btn) return 'مالقيتش زرار القراية: ' + [...document.querySelectorAll('button')].map(b=>b.innerText.trim()).slice(0,20).join(' / ');
+btn.click(); await sleep(900);
+const ids = [...document.querySelectorAll('input,select')].map(e => e.id + ':' + e.type);
+const dateEl = document.querySelector('input[type=date]');
+if (!dateEl) return 'مفيش حقل تاريخ: ' + ids.join(', ');
+const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+setter.call(dateEl, '2027-01-01');
+dateEl.dispatchEvent(new Event('input', { bubbles: true }));
+dateEl.dispatchEvent(new Event('change', { bubbles: true }));
+await sleep(400);
+const form = document.querySelector('form');
+const sub = [...form.querySelectorAll('button')].find(b => /حفظ|سجّل/.test(b.innerText) && b.type !== 'button');
+if (sub) sub.click(); else form.requestSubmit();
+await sleep(1500);
+const t = document.body.innerText;
+return { dateField: dateEl.id, shown: t.includes('التاريخ ما يعدّيش النهاردة'), stillOpen: !!document.querySelector('form input'), ids };
