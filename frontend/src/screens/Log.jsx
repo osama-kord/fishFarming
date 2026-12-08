@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, EmptyState, LoadState, askConfirm, showToast, Lightbox, usePaged, MoreButton } from '../components/ui'
+import { Card, SectionHead, EmptyState, LoadState, askConfirm, showToast, Lightbox, usePaged, MoreButton, CostSources } from '../components/ui'
 import { Num, Money, money, arDate, Counted, NOUN, DateText } from '../lib/format'
 import { useData } from '../lib/useData'
 import { openEntryEdit } from '../lib/entries'
@@ -131,6 +131,7 @@ export default function Log() {
                     </div>
                   ) : null}
                 </div>
+                <CostSources extras={shown.extras} className="mt-2" />
               </>
             ) : (
               <p className="text-[0.8889rem] font-semibold text-ink-2">

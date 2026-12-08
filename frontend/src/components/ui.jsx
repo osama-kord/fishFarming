@@ -76,6 +76,28 @@ export function Bar({ parts, height = 6 }) {
   )
 }
 
+// مصاريف الدورة اللي مش حركة: إيجار الأرض من المستحقات، والسولار من سجلات الموتورات،
+// والعلف من المخزن. السطر ده بيخلي التكلفة قابلة للتتبع من الشاشة نفسها.
+export function CostSources({ extras, className = '' }) {
+  const rows = [
+    ['إيجار', Number(extras?.rent) || 0],
+    ['سولار', Number(extras?.diesel) || 0],
+    ['علف من المخزن', Number(extras?.feedCost) || 0],
+  ].filter(([, v]) => v > 0)
+  if (!rows.length) return null
+  return (
+    <p className={`text-[0.7778rem] font-semibold leading-relaxed text-ink-3 ${className}`}>
+      كمان على الدورة دي مصاريف مش مسجّلة كحركة:{' '}
+      {rows.map(([label, v], i) => (
+        <span key={label}>
+          {i ? ' · ' : ''}{label} <Money value={v} currency="" />
+        </span>
+      ))}
+      {' '}— بتتجمّع من المستحقات المدفوعة وسجلات السولار ومخزن العلف.
+    </p>
+  )
+}
+
 export function EmptyState({ icon = 'pond', title, line, action, onAction }) {
   return (
     <div className="mx-5 rounded-2xl border border-dashed border-line bg-surface px-6 pb-8 pt-7 text-center">

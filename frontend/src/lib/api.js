@@ -69,6 +69,7 @@ function adapt(raw) {
     commissionOther: closed.totals.commissionOther || 0,
     entryCount: (closed.entries || []).length,
     samples: closed.samples || [],
+    extras: { feedKg: closed.totals.feedStoreKg || 0, feedCost: closed.totals.feedStoreCost || 0, diesel: closed.totals.dieselCost || 0, rent: closed.totals.rentCost || 0 },
   } : null
 
   const runningTotals = running ? {
@@ -82,6 +83,7 @@ function adapt(raw) {
     commissionOther: running.totals.commissionOther || 0,
     avgWeightG: Number(running.cycle.last_sample_weight_g) || 0,
     day: dayCount(running.cycle.start_date),
+    extras: { feedKg: running.totals.feedStoreKg || 0, feedCost: running.totals.feedStoreCost || 0, diesel: running.totals.dieselCost || 0, rent: running.totals.rentCost || 0 },
   } : null
 
   const pondOf = (cy) => (cy ? ponds.find((p) => Number(p.id) === Number(cy.cycle.pond_id)) || null : null)
@@ -191,6 +193,7 @@ function adapt(raw) {
       profit: c.totals.profit,
       revenue: c.totals.revenue,
       entryCount: (c.entries || []).length,
+      extras: { feedKg: c.totals.feedStoreKg || 0, feedCost: c.totals.feedStoreCost || 0, diesel: c.totals.dieselCost || 0, rent: c.totals.rentCost || 0 },
     })),
   }
 }

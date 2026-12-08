@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, Pill, EmptyState, showToast, LoadState } from '../components/ui'
+import { Card, SectionHead, Pill, EmptyState, showToast, LoadState, CostSources } from '../components/ui'
 import { Num, Money, money, one, arDate, NOUN, countedText } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -166,6 +166,7 @@ export default function CycleClose({ onTab } = {}) {
             )
           })}
         </Card>
+        <CostSources extras={closed.extras} className="mt-2" />
       </div>
 
       {/* العمولات: مكان واحد بيجمعها كلها، ومين واخدها */}
