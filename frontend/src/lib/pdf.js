@@ -16,10 +16,33 @@ const money = (n) => {
 }
 
 // تواريخ السيرفر بتيجي 2026-03-01، وبنكتبها 01-03-2026 عشان تتقرا صح في اتجاه عربي
+const LRI = '\u2066'
+const PDI = '\u2069'
+// التواريخ والأرقام المركبة بنحطها في عزل اتجاه LTR، وإلا العربي بيقلب ترتيبها
+const isoDate = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim())
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null
+}
 const fixDate = (v) => {
   if (typeof v !== 'string') return v
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim())
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : v
+  const d = isoDate(v)
+  return d ? LRI + d + PDI : v
+}
+const fixLtr = (v) => {
+  if (typeof v !== 'string') return v
+  const t = v.trim()
+  if (/^\d{1,2}-\d{1,2}-\d{4}/.test(t) || /^\d{4}-\d{2}-\d{2}/.test(t) || /^\d{1,2}-\d{1,2}-\d{4} \d/.test(t)) return LRI + t + PDI
+  return v
+}
+// أي رقم في الجدول يتكتب زي الشاشة بالظبط (فاصلة الآلاف)
+const fixCell = (v) => {
+  if (v === null || v === undefined) return ''
+  if (typeof v === 'number') return money(v)
+  const t = String(v).trim()
+  const d = isoDate(t)
+  if (d) return LRI + d + PDI
+  if (/^-?\d+(\.\d+)?$/.test(t)) return money(Number(t))
+  return v
 }
 
 const px = (pt) => Math.round(pt * SCALE)
@@ -65,11 +88,11 @@ function drawHeader(x, doc, pageNo, pageCount) {
   x.font = `400 ${px(10)}px ${FONT}`
   for (const [k, v] of doc.meta) {
     if (k === 'المزرعة' || k === 'صاحبها' || !v) continue
-    x.fillText(`${k}: ${fixDate(String(v))}`, right, y)
+    x.fillText(`${k}: ${fixLtr(String(v))}`, right, y)
     y += px(16)
   }
   if (doc.printed_at) {
-    x.fillText(`اتطبع: ${doc.printed_at}`, right, y)
+    x.fillText(`اتطبع: ${LRI}${doc.printed_at}${PDI}`, right, y)
     y += px(16)
   }
   y += px(4)
@@ -97,7 +120,7 @@ function colWidths(x, doc, avail) {
     let w = x.measureText(String(c)).width
     x.font = `400 ${px(10)}px ${FONT}`
     for (const r of doc.rows) {
-      const cell = r[i] === null || r[i] === undefined ? '' : String(fixDate(r[i]))
+      const cell = String(fixCell(r[i]))
       const cw = x.measureText(cell).width
       if (cw > w) w = cw
     }
@@ -112,8 +135,10 @@ function drawTablePages(doc) {
   const avail = W - px(M) * 2
   const probe = makeCanvas().x
   const widths = colWidths(probe, doc, avail)
-  const rowH = px(23)
-  const headH = px(25)
+  const short = doc.rows.length <= 12
+  const rowH = short ? px(31) : px(23)
+  const rowFont = short ? 11.5 : 10
+  const headH = short ? px(30) : px(25)
   const bottom = px(PT_H) - px(M) - px(18)
 
   const pages = []
@@ -128,7 +153,7 @@ function drawTablePages(doc) {
     x.fillStyle = '#eef2ef'
     x.fillRect(left, y, avail, headH)
     x.fillStyle = '#111827'
-    x.font = `700 ${px(10)}px ${FONT}`
+    x.font = `700 ${px(short ? 11 : 10)}px ${FONT}`
     x.textAlign = 'right'
     let cx = right
     doc.columns.forEach((col, i) => {
@@ -139,11 +164,11 @@ function drawTablePages(doc) {
   }
 
   const drawRow = (r) => {
-    x.font = `400 ${px(10)}px ${FONT}`
+    x.font = `400 ${px(rowFont)}px ${FONT}`
     x.fillStyle = '#1f2937'
     let cx = right
     r.forEach((cell, i) => {
-      const txt = cell === null || cell === undefined ? '' : String(fixDate(cell))
+      const txt = fixCell(cell)
       x.textAlign = 'right'
       x.fillText(txt, cx - px(7), y + rowH / 2 + px(3.5))
       cx -= widths[i]
