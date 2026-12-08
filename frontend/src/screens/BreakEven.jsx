@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, LoadState } from '../components/ui'
-import { Num, Money, money, one } from '../lib/format'
+import { Num, Money, money, one, Counted, NOUN } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -77,6 +77,54 @@ export default function BreakEven() {
               <div className="text-[14px] font-extrabold"><Money value={b.variable} /></div>
             </div>
           </div>
+        </Card>
+      </div>
+
+      <SectionHead title="تكلفة الكيلو في الدورات" note={`${(d.cycles || []).length} دورة`} />
+      <div className="px-5">
+        <Card className="divide-y divide-line-2 px-4">
+          {(d.cycles || []).map((c) => {
+            const pondBasis = c.costPerKgBasis === 'pond'
+            const hasSales = Number(c.kgSold) > 0
+            return (
+              <div key={c.id} className="py-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-extrabold">{c.name}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
+                      {c.pondName || 'حوض'} · <Counted n={c.entryCount} forms={NOUN.entry} /> · {c.status === 'closed' ? 'مقفولة' : 'شغالة'}
+                    </p>
+                  </div>
+                  <div className="text-end">
+                    <div className="money text-[17px] font-extrabold">
+                      {c.costPerKg === null || c.costPerKg === undefined ? '—' : one(c.costPerKg)}
+                    </div>
+                    <div className="text-[10.5px] font-semibold text-ink-3">{pondBasis ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو'}</div>
+                  </div>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line-2 pt-2">
+                  <div>
+                    <div className="text-[10.5px] font-semibold text-ink-3">اتبيع بـ</div>
+                    <div className="text-[12.5px] font-extrabold">
+                      {hasSales && c.avgPrice !== null && c.avgPrice !== undefined ? <><Num>{one(c.avgPrice)}</Num> جنيه</> : '—'}
+                    </div>
+                  </div>
+                  <div className="border-s border-line-2 ps-2">
+                    <div className="text-[10.5px] font-semibold text-ink-3">ربح الكيلو</div>
+                    <div className={`text-[12.5px] font-extrabold ${c.profitPerKg === null || !hasSales ? '' : c.profitPerKg >= 0 ? 'text-green' : 'text-clay'}`}>
+                      {hasSales && c.profitPerKg !== null && c.profitPerKg !== undefined ? <Num>{one(c.profitPerKg)}</Num> : '—'}
+                    </div>
+                  </div>
+                  <div className="border-s border-line-2 ps-2">
+                    <div className="text-[10.5px] font-semibold text-ink-3">خرج منها</div>
+                    <div className="text-[12.5px] font-extrabold">
+                      {hasSales ? <><Num>{money(c.kgSold)}</Num> كجم</> : 'لسه مبيعات'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </Card>
       </div>
 

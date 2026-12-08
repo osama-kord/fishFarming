@@ -122,6 +122,22 @@ function adapt(raw) {
     buyers: raw.buyers || [],
     stockingLots: raw.stockingLots || [],
     waterRanges: raw.waterRanges || {},
+    // كل الدورات سطر واحد لكل واحدة، عشان تتقارن تكلفة الكيلو جنب بعضها
+    cycles: (raw.cycles || []).map((c) => ({
+      id: c.cycle.id,
+      name: c.cycle.name,
+      status: c.cycle.status,
+      pondName: (pondOf(c) || {}).name || '',
+      kgSold: c.totals.kgSold,
+      cost: c.totals.cost,
+      costPerKg: c.totals.costPerKg,
+      costPerKgBasis: c.totals.costPerKgBasis || null,
+      avgPrice: c.totals.avgPrice,
+      profitPerKg: (c.totals.avgPrice !== null && c.totals.avgPrice !== undefined && c.totals.costPerKg !== null && c.totals.costPerKg !== undefined)
+        ? c.totals.avgPrice - c.totals.costPerKg : null,
+      profit: c.totals.profit,
+      entryCount: (c.entries || []).length,
+    })),
   }
 }
 
