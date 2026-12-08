@@ -1413,14 +1413,20 @@ function ff_cash_hands(PDO $pdo, int $farmId): array {
         if ($n === '') return;
         if (!isset($people[$n])) $people[$n] = ['name' => $n, 'received' => 0.0, 'handedOver' => 0.0, 'taken' => 0.0, 'paid' => 0.0];
     };
-    // كل دفعة بتحرك إيد واحد: اللي استلم الفلوس بتزيد إيده، واللي دفع لمورد بتقل إيده
+    // كل دفعة بتحرك إيد واحد: اللي استلم الفلوس بتزيد إيده، واللي دفع بتقل إيده.
+    // الدفعة الخارجة (سداد مورد): اللي دفع هو اللي إيده بتقل، والمورد ما يبقاش
+    // صاحب إيد في المزرعة — كان بيفضل في القايمة بإيد بالسالب.
     foreach (ff_payments($pdo, $farmId) as $p) {
-        $add($p['receivedBy']);
         if (($p['direction'] ?? 'in') === 'out') {
-            $people[$p['receivedBy']]['paid'] = ($people[$p['receivedBy']]['paid'] ?? 0) + $p['amount'];
-        } else {
-            $people[$p['receivedBy']]['received'] += $p['amount'];
+            $who = trim((string)($p['payer'] ?? ''));
+            if ($who !== '') {
+                $add($who);
+                $people[$who]['paid'] = ($people[$who]['paid'] ?? 0) + $p['amount'];
+            }
+            continue;
         }
+        $add($p['receivedBy']);
+        $people[$p['receivedBy']]['received'] += $p['amount'];
     }
     foreach (ff_handovers($pdo, $farmId) as $h) {
         $add($h['from']);
