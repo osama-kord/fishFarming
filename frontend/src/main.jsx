@@ -11,6 +11,9 @@ createRoot(document.getElementById('root')).render(<App />)
 // التطبيق على الموبايل: القشرة تتخزن عشان يفتح من غير نت، والأرقام تفضل من الشبكة.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => { /* مش مشكلة، التطبيق بيفضل شغال من الشبكة */ })
+    // ?v= بيتغيّر لما الـ sw.js يتغيّر: الاستضافة بتخلي ملفات .js immutable،
+    // فلو الرابط ثابت ممكن تفضل نسخة قديمة (أو صفحة تحقق HTML) محفوظة في الكاش.
+    navigator.serviceWorker.register('/sw.js?v=1', { updateViaCache: 'none' })
+      .catch(() => { /* مش مشكلة، التطبيق بيفضل شغال من الشبكة */ })
   })
 }
