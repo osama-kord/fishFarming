@@ -163,6 +163,9 @@ function ff_machines(PDO $pdo, int $farmId): array {
             'hp' => (float)$m['hp'],
             'kind' => $m['kind'],
             'hours' => round($hours, 1),
+            // الساعات اللي كانت على الموتور قبل ما يتسجل أي تعبئة. الشيت بيعدّل دي بس،
+            // عشان ساعات التعبئات ما تتضافش مرتين لما تعدّل الموتور.
+            'baseHours' => round((float)$m['hours'], 1),
             'liters' => round($liters, 1),
             'cost' => round((float)$fuel['cost'], 2),
             'perHour' => $hours > 0 ? round($liters / $hours, 1) : null,

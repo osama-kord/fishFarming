@@ -43,7 +43,8 @@ export default function Log() {
     return String(b.start_date || '').localeCompare(String(a.start_date || ''))
   })
   const runningCycle = cycles.find((c) => c.status === 'running') || null
-  const shown = (pick ? cycles.find((c) => String(c.id) === pick) : null) || runningCycle
+  // مفيش دورة شغالة؟ السجل يفتح على آخر دورة (مقفولة) بحركاتها، مش على شاشة فاضية
+  const shown = (pick ? cycles.find((c) => String(c.id) === pick) : null) || runningCycle || cycles[0] || null
   const pondName = pond === 'all' ? '' : ((ponds.find((p) => String(p.id) === pond) || {}).name || '')
 
   const inScope = (e) => {
@@ -78,7 +79,7 @@ export default function Log() {
   return (
     <div className="fade-up">
       <div className="tab-fade mt-3 flex gap-1.5 px-5 pb-1">
-        {[{ key: 'running', label: 'الدورة الشغالة' }, { key: 'all', label: 'كل الحركات' }].map((x) => (
+        {[{ key: 'running', label: runningCycle ? 'الدورة الشغالة' : 'آخر دورة' }, { key: 'all', label: 'كل الحركات' }].map((x) => (
           <button key={x.key} type="button" onClick={() => setTab(x.key)}
             className={`min-h-10 flex-1 rounded-xl border text-[0.8889rem] font-extrabold ${
               tab === x.key ? 'border-deep bg-deep text-white' : 'border-line bg-surface text-ink-2'}`}>
@@ -133,7 +134,7 @@ export default function Log() {
               </>
             ) : (
               <p className="text-[0.8889rem] font-semibold text-ink-2">
-                مفيش دورة شغالة دلوقتي. الحركات القديمة كلها في «كل الحركات».
+                مفيش دورات على المزرعة دي لسه. ابدأ دورة من شاشة الأحواض، وحركاتها هتبان هنا.
               </p>
             )}
           </Card>
