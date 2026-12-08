@@ -1293,6 +1293,41 @@ if ($r === 'fish-types' && $method === 'POST') {
     ff_json(['fishTypes' => ff_fish_types($pdo, $farmId)], 201);
 }
 
+// تعديل موتور: الاسم والحوض والحصان والملاحظة. السولار والصيانة ليهم سجلاتهم، مش بيتلمسوا.
+if ($r === 'machines' && $id && $method === 'PUT') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM machines WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    $m = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$m) ff_fail('الموتور مش موجود', 404);
+    $b = ff_body();
+    $name = trim((string)($b['name'] ?? ''));
+    if ($name === '') ff_fail('اسم الموتور مطلوب');
+    $pdo->prepare('UPDATE machines SET name = ?, pond_id = ?, hp = ?, hours = ?, note = ? WHERE id = ? AND farm_id = ?')
+        ->execute([$name, !empty($b['pond_id']) ? (int)$b['pond_id'] : null,
+            isset($b['hp']) ? (float)$b['hp'] : (float)$m['hp'],
+            isset($b['hours']) && $b['hours'] !== '' ? (float)$b['hours'] : (float)$m['hours'],
+            array_key_exists('note', $b) ? ($b['note'] === '' ? null : $b['note']) : $m['note'],
+            $id, $farmId]);
+    ff_json(['machines' => ff_machines($pdo, $farmId)]);
+}
+
+// مسح موتور: بس الموتور اللي لسه عليه سولار أو صيانة متسجلين بيتقفل، مش بيتمسح —
+// عشان ما نضيعش تكلفة اتسجلت ولا نكسر سجل الصيانة.
+if ($r === 'machines' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id, name FROM machines WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetchColumn()) ff_fail('الموتور مش موجود', 404);
+    $chk = $pdo->prepare('SELECT (SELECT COUNT(*) FROM fuel_logs WHERE machine_id = ?) + (SELECT COUNT(*) FROM services WHERE machine_id = ?)');
+    $chk->execute([$id, $id]);
+    if ((int)$chk->fetchColumn() > 0) ff_fail('الموتور عليه سولار أو صيانة متسجلين، مينفعش يتمسح', 409);
+    $pdo->prepare('DELETE FROM machines WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    ff_json(['ok' => true]);
+}
+
 // ---- machines, diesel, service ------------------------------------------------
 if ($r === 'machines') {
     ff_require_user();

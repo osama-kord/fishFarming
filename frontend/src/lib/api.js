@@ -145,6 +145,7 @@ function adapt(raw) {
     machines: (raw.machines || []).map((m) => ({
       id: m.id, name: m.name, pondId: m.pond_id ? Number(m.pond_id) : null, pond: m.pond_id ? `حوض ${m.pond_id}` : 'المزرعة',
       hours: m.hours, liters: m.liters, cost: m.cost, perHour: m.perHour,
+      hp: Number(m.hp) || 0, kind: m.kind || 'motor', note: m.note || '',
       lastService: m.lastService, nextService: m.nextService, daysLeft: m.daysLeft, status: m.status,
     })),
     incidents: raw.incidents || [],
@@ -366,6 +367,21 @@ export async function startCycle(payload) {
 export async function closeCycle(cycleId, extra = {}) {
   if (MOCK) { await wait(); return null }
   return call(`cycles/${cycleId}`, { method: 'PUT', body: { status: 'closed', ...extra } })
+}
+
+export async function addMachine(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('machines', { method: 'POST', body: payload })
+}
+
+export async function updateMachine(id, payload) {
+  if (MOCK) { await wait(); return null }
+  return call(`machines/${id}`, { method: 'PUT', body: payload })
+}
+
+export async function deleteMachine(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`machines/${id}`, { method: 'DELETE' })
 }
 
 export async function addFuel(payload) {

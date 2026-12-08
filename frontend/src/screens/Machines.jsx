@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import { Num, Money, money, one, arDate, Counted, NOUN, today, DateText } from '../lib/format'
-import { bootstrap, addFuel, addPower, deletePower } from '../lib/api'
+import { bootstrap, addFuel, addPower, deletePower, addMachine, updateMachine, deleteMachine } from '../lib/api'
 import { useData } from '../lib/useData'
 
 export default function Machines() {
@@ -42,6 +42,44 @@ export default function Machines() {
       },
     })
     if (r) { showToast('اتسجل قطع الكهربا'); const fresh = await bootstrap(); setD(fresh) }
+  }
+
+  // الموتور نفسه: إضافة وتعديل ومسح. السولار والصيانة ليهم سجلاتهم، والمسح بيترفض
+  // لو الموتور عليه أي حركة — نفس قاعدة الحوض.
+  const motorSheet = async (m) => {
+    const r = await openSheet({
+      title: m ? `تعديل ${m.name}` : 'ضيف موتور',
+      description: m
+        ? 'الاسم والحوض والحصان. السولار والصيانة متسجلين لوحدهم وما بيتغيروش من هنا.'
+        : 'الموتور اللي بيشتغل على الحوض. بعد كده تسجّل تعبئته وصيانته وقطعات الكهربا.',
+      submitLabel: m ? 'احفظ' : 'ضيف',
+      fields: [
+        { name: 'name', label: 'اسم الموتور', required: true, defaultValue: m ? m.name : '', placeholder: 'زي: موتور الحوض القبلي' },
+        { name: 'pond_id', label: 'بيشتغل على', type: 'select', options: [{ value: '', label: 'المزرعة كلها' }, ...ponds.map((p2) => ({ value: String(p2.id), label: p2.name }))], defaultValue: m && m.pondId ? String(m.pondId) : '' },
+        { name: 'hp', label: 'الحصان (اختياري)', type: 'number', defaultValue: m && m.hp ? String(m.hp) : '' },
+        { name: 'hours', label: 'ساعات التشغيل الكلية', type: 'number', defaultValue: m ? String(m.hours ?? 0) : '0', hint: 'بتزيد لوحدها مع كل تعبئة بتسجّل ساعاتها' },
+        { name: 'note', label: 'ملاحظة (اختياري)', type: 'text', defaultValue: m ? m.note : '' },
+      ],
+      onSubmit: async (v) => {
+        const payload = {
+          name: v.name,
+          pond_id: v.pond_id ? +v.pond_id : null,
+          hp: v.hp ? +v.hp : 0,
+          hours: v.hours === '' ? 0 : +v.hours,
+          note: v.note || null,
+        }
+        if (m) await updateMachine(m.id, payload)
+        else await addMachine(payload)
+        return v
+      },
+    })
+    if (r) { showToast(m ? 'اتحفظ الموتور' : 'اتضاف الموتور'); const fresh = await bootstrap(); setD(fresh) }
+  }
+
+  const removeMotor = async (m) => {
+    if (!(await askConfirm(`هنمسح ${m.name} من الموتيرات.`, { danger: true, confirmLabel: 'امسح' }))) return
+    try { await deleteMachine(m.id); showToast('اتمسح الموتور'); const fresh = await bootstrap(); setD(fresh) }
+    catch (e) { showToast(e?.message || 'مش قادر أمسح الموتور', 'error') }
   }
 
   const fuelSheet = async () => {
@@ -152,9 +190,30 @@ export default function Machines() {
                 <span>آخر صيانة {m.lastService ? <DateText>{arDate(m.lastService)}</DateText> : '—'}</span>
                 <span className={soon ? 'font-bold text-clay' : ''}>{m.nextService ? <>الجاية <DateText>{arDate(m.nextService)}</DateText> · فاضل <Num>{days}</Num> يوم</> : 'مفيش ميعاد صيانة مسجّل'}</span>
               </div>
+              <div className="mt-2 flex gap-1.5 border-t border-line-2 pt-2">
+                <button type="button" onClick={() => motorSheet(m)}
+                  className="min-h-9 flex-1 rounded-lg border border-line text-[0.7778rem] font-bold text-ink-2">تعديل الموتور</button>
+                <button type="button" onClick={() => removeMotor(m)}
+                  className="min-h-9 rounded-lg border border-line px-3 text-[0.7778rem] font-bold text-clay">امسح</button>
+              </div>
             </Card>
           )
         })}
+      </div>
+
+      {ms.length === 0 ? (
+        <div className="px-5">
+          <Card className="p-3.5">
+            <p className="text-[0.8333rem] font-extrabold">مفيش موتور مسجّل</p>
+            <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">ضيف موتور الأول، وبعدها تسجّل تعبئته وصيانته وقطع الكهربا اللي وقف فيها.</p>
+          </Card>
+        </div>
+      ) : null}
+      <div className="mt-2 px-5">
+        <button type="button" onClick={() => motorSheet(null)}
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line text-[0.8333rem] font-extrabold text-ink-2">
+          <Icon name="plus" size={16} /> ضيف موتور
+        </button>
       </div>
 
       <div className="mt-3 px-5">
