@@ -331,6 +331,18 @@ if ($r === 'entries' && $method === 'POST') {
     if ($unit === 'بوكسة' && $qty && $boxKg) $kg = round($qty * $boxKg, 2);
     if ($unit === 'بوكسة' && $qty && $perBox) $fishCount = (int)round($qty * $perBox);
     else $fishCount = isset($b['fish_count']) ? (int)$b['fish_count'] : null;
+    // المخزن: مينفعش نسحب علف أكتر من اللي فيه. الرصيد السالب معناه سمك اتغذّى على
+    // علف مش موجود، وده بيطلع تكلفة غلط على الدورة.
+    if ($kind === 'feed' && $kg !== null && $kg > 0) {
+        $fk = (isset($b['feed_kind']) && $b['feed_kind'] === 'sabla') ? 'sabla' : 'feed';
+        $store = ff_feed($pdo, (int)$cycle['farm_id']);
+        $left = isset($store['kinds'][$fk]['leftKg']) ? $store['kinds'][$fk]['leftKg'] : null;
+        if ($left !== null && (float)$kg > (float)$left) {
+            $name = $fk === 'sabla' ? 'السبلة' : 'العلف';
+            $have = rtrim(rtrim(number_format((float)$left, 1, '.', ','), '0'), '.');
+            ff_fail('المخزن فيه ' . $have . ' كجم بس من ' . $name . '. سجّل النقلة الأول، وبعدين اسحب.');
+        }
+    }
     // العامل اللي باع والنسبة بتاعته: البيع بمبلغه، والنصيب بيتحسب مصروف
     $workerId = !empty($b['worker_id']) ? (int)$b['worker_id'] : null;
     $workerPct = isset($b['worker_pct']) && (float)$b['worker_pct'] > 0 ? min(100, (float)$b['worker_pct']) : null;

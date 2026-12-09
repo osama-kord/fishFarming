@@ -251,6 +251,13 @@ const SPECS = {
       fish_count: +v.fish_count, stocked_avg_g: v.stocked_avg_g ? +v.stocked_avg_g : null,
       entry_date: v.entry_date,
     }),
+    // سعر الألف جنب العدد، عشان الغلطة تبان قبل الحفظ
+    liveTotal: (v) => {
+      const n = +v.fish_count, p = +v.per_thousand
+      if (!(n > 0) || !(p > 0)) return ''
+      const total = Math.round((n / 1000) * p * 100) / 100
+      return `${n.toLocaleString('en-US')} إصبعية × ${p.toLocaleString('en-US')} جنيه للألف = ${total.toLocaleString('en-US')} جنيه`
+    },
   },
 }
 
@@ -272,6 +279,20 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
       const moneyFree = payload.kind === 'custom' || payload.kind === 'death'
         || (payload.kind === 'feed' && Number(payload.kg) > 0)
       if (!moneyFree && !(payload.amount > 0)) throw Object.assign(new Error('المبلغ لازم يكون أكبر من صفر'), { fieldErrors: { amount: 'اكتب مبلغ أكبر من صفر' } })
+      // حماية سعر الوحدة: رقم خرافي في خانة السعر بيطلع تكلفة غلط على الدورة كلها
+      if (payload.kind === 'stock') {
+        const perThousand = Number(values.per_thousand)
+        if (perThousand > 10000) {
+          throw Object.assign(new Error('السعر مش منطقي'), {
+            fieldErrors: { per_thousand: `الخانة دي سعر الألف إصبعية، مش سعر السمكة. ${perThousand.toLocaleString('en-US')} جنيه للألف يعني ${Math.round(perThousand / 10) / 100} جنيه للسمكة.` },
+          })
+        }
+      }
+      if (payload.kind === 'sale' && Number(payload.unit_price) > 500) {
+        throw Object.assign(new Error('السعر مش منطقي'), {
+          fieldErrors: { unit_price: `سعر الكيلو ${Number(payload.unit_price).toLocaleString('en-US')} جنيه — ده مش سعر سمك. الخانة دي سعر الكيلو الواحد.` },
+        })
+      }
       // الكارثة بتتكتب في جدول الحوادث (وعليها اسم العامل)، والحركة المالية بتتولد منه،
       // فالسجل والحوادث بيقروا من نفس الحقيقة.
       if (payload.kind === 'loss') {

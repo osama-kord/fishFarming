@@ -93,7 +93,18 @@ export default function Machines() {
         { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ],
       submitLabel: 'احفظ',
+      liveTotal: (v) => {
+        const l = +v.liters, p = +v.price_per_liter
+        if (!(l > 0) || !(p > 0)) return ''
+        return `${l.toLocaleString('en-US')} لتر × ${p.toLocaleString('en-US')} جنيه = ${Math.round(l * p).toLocaleString('en-US')} جنيه`
+      },
       onSubmit: async (v) => {
+        // حماية: سعر اللتر مش سعر التعبئة كلها
+        if (+v.price_per_liter > 50) {
+          throw Object.assign(new Error('السعر مش منطقي'), {
+            fieldErrors: { price_per_liter: `سعر اللتر ${(+v.price_per_liter).toLocaleString('en-US')} جنيه — الخانة دي سعر اللتر الواحد، مش إجمالي التعبئة.` },
+          })
+        }
         await addFuel({ machine_id: +v.machine_id, liters: +v.liters, price_per_liter: +v.price_per_liter, hours: v.hours ? +v.hours : 0, entry_date: v.entry_date })
         return v
       },
