@@ -336,7 +336,11 @@ if ($r === 'entries' && $method === 'POST') {
     if ($kind === 'feed' && $kg !== null && $kg > 0) {
         $fk = (isset($b['feed_kind']) && $b['feed_kind'] === 'sabla') ? 'sabla' : 'feed';
         $store = ff_feed($pdo, (int)$cycle['farm_id']);
-        $left = isset($store['kinds'][$fk]['leftKg']) ? $store['kinds'][$fk]['leftKg'] : null;
+        // المخزن بيرجّع الأنواع في ليستة، مش مفهرسة بالاسم
+        $left = null;
+        foreach ((isset($store['kinds']) && is_array($store['kinds']) ? $store['kinds'] : []) as $k) {
+            if ((string)($k['kind'] ?? '') === $fk) { $left = $k['leftKg'] ?? null; break; }
+        }
         if ($left !== null && (float)$kg > (float)$left) {
             $name = $fk === 'sabla' ? 'السبلة' : 'العلف';
             $have = rtrim(rtrim(number_format((float)$left, 1, '.', ','), '0'), '.');
