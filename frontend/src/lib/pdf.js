@@ -110,7 +110,12 @@ function drawHeader(x, doc, pageNo, pageCount) {
     metaMap.set('الفترة', to && to !== 'لسه شغالة' ? `من ${fixDate(from)} إلى ${fixDate(to)}` : `من ${fixDate(from)} — لسه شغالة`)
   }
   for (const [k, v] of metaMap) pair(`${k}: `, v)
-  if (doc.printed_at) pair('اتطبع: ', doc.printed_at)
+  if (doc.printed_at) {
+    // «09-12-2026 03:28» -> «9 ديسمبر 2026 — 03:28»
+    const m = /^(\d{2})-(\d{2})-(\d{4})\s+(\d{2}:\d{2})$/.exec(String(doc.printed_at).trim())
+    const stamp = m ? `${Number(m[1])} ${AR_MONTHS[Number(m[2]) - 1]} ${m[3]} — ${m[4]}` : doc.printed_at
+    pair('اتطبع: ', stamp)
+  }
   y += px(4)
   x.strokeStyle = '#d8ded9'
   x.lineWidth = 1
