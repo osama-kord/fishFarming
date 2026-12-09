@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Money as MoneyText, money, arDate, Counted, countedText, NOUN } from '../lib/format'
+import { Money as MoneyText, money, arDate, Counted, countedText, NOUN, today } from '../lib/format'
 import { addPayment, deletePayment, addHandover, deleteHandover, renameCashHand, bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 import ReceiptOverlay, { METHOD_LABEL } from '../components/Receipt'
@@ -9,8 +9,6 @@ import ReceiptOverlay, { METHOD_LABEL } from '../components/Receipt'
 // الفلوس في الإيد: السؤال اللي بيوجع صاحب المزرعة مش "كام قبضت"، هو "الفلوس فين وديت مين".
 // عشان كده كل دفعة ليها مستلم بالاسم، والتسليم بين الأشخاص سجل لوحده،
 // واللي في إيد أي حد = اللي وصل له − اللي سلّمه.
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 export default function Cash() {
   const { d, error, reload, setD } = useData()

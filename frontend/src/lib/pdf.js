@@ -2,6 +2,8 @@
 // بنرسم التقرير على canvas بالمتصفح (عشان ده اللي بيوصل الحروف العربية صح وبيحط الأرقام في مكانها)،
 // وبعدين بنلف كل صفحة صورة JPEG جوّه ملف PDF بنكتبه بإيدينا. دوسة واحدة = ملف بينزل على طول.
 
+import { today } from './format'
+
 const PT_W = 595.28 // عرض A4 بالنقط
 const PT_H = 841.89
 const SCALE = 2.08 // 1240×1754 بكسل للصفحة
@@ -348,7 +350,7 @@ export async function makePdfBlob(doc) {
 
 export async function buildReportPdf(doc) {
   const blob = await makePdfBlob(doc)
-  const stamp = new Date().toISOString().slice(0, 10)
+  const stamp = today()
   const name = `aquapilot-${(doc.file || 'report').replace(/\.csv$/, '')}-${stamp}.pdf`
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
