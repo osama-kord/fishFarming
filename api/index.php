@@ -350,6 +350,19 @@ if ($r === 'entries' && $method === 'POST') {
     if ($credit && $creditKind && $party === null) {
         ff_fail($kind === 'sale' ? 'اكتب اسم المشتري — الآجل لازم يبقى على اسم حد' : 'اكتب اسم اللي جبت منه — الآجل لازم يبقى على اسم حد');
     }
+    // سطر مكرر: لو نفس الحركة اتحفظت في آخر دقيقتين بنفس القيم، بنرجّع اللي موجود
+    // بدل ما نعمل سطر تاني — الشيت ممكن يبعت تاني لو الرد اتأخر أو الشبكة قطعت
+    // بعد ما السيرفر حفظ، والمستخدم مش هيقدر يفرّق بين سطرين زي بعض.
+    $dup = $pdo->prepare('SELECT id FROM entries WHERE cycle_id = ? AND kind = ? AND title = ? AND amount = ? AND COALESCE(kg, -1) = ? AND COALESCE(fish_count, -1) = ? AND entry_date = ? AND created_at >= ? ORDER BY id DESC LIMIT 1');
+    $dup->execute([$cycleId, $kind, (string)($b['title'] ?? ''), $amount, $kg ?? -1, $fishCount ?? -1,
+        (string)($b['entry_date'] ?? ff_today()), gmdate('c', time() - 120)]);
+    if ($dupRow = $dup->fetch(PDO::FETCH_ASSOC)) {
+        $st->execute([$cycleId, $farmId]);
+        $payload = ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC));
+        $payload['entry_id'] = (int)$dupRow['id'];
+        $payload['duplicate'] = true;
+        ff_json($payload, 200);
+    }
     $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g, user_id, commission, commission_to) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
