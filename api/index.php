@@ -470,6 +470,30 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
         }
     } else {
         $b = ff_body();
+        // نفس حماية المخزن على التعديل: حركة علف قديمة اتعدّلت لكمية أكبر من الرصيد
+        // بتخلي المخزن بالسالب، والتكلفة تطلع غلط.
+        if ((string)$entry['kind'] === 'feed') {
+            $newKg = isset($b['kg']) ? (float)$b['kg'] : (float)($entry['kg'] ?? 0);
+            $fkOld = (($entry['feed_kind'] ?? 'feed') === 'sabla') ? 'sabla' : 'feed';
+            $fkNew = isset($b['feed_kind']) ? (($b['feed_kind'] === 'sabla') ? 'sabla' : 'feed') : $fkOld;
+            if ($newKg > 0) {
+                $store = ff_feed($pdo, $farmId);
+                $left = null;
+                foreach ((isset($store['kinds']) && is_array($store['kinds']) ? $store['kinds'] : []) as $k) {
+                    if ((string)($k['kind'] ?? '') === $fkNew) { $left = $k['leftKg'] ?? null; break; }
+                }
+                if ($left !== null) {
+                    // الرصيد فيه الحركة دي محسوبة، فبنرجّع كميتها قبل ما نقارن
+                    $oldKg = ($fkOld === $fkNew) ? (float)($entry['kg'] ?? 0) : 0.0;
+                    $available = round((float)$left + $oldKg, 2);
+                    if ($newKg > $available) {
+                        $name = $fkNew === 'sabla' ? 'السبلة' : 'العلف';
+                        $have = rtrim(rtrim(number_format($available, 1, '.', ','), '0'), '.');
+                        ff_fail('المخزن فيه ' . $have . ' كجم بس من ' . $name . '. الكمية الجديدة أكبر من الرصيد.');
+                    }
+                }
+            }
+        }
         $pdo->prepare('UPDATE entries SET title = ?, category = ?, amount = ?, kg = ?, unit_price = ?, fish_count = ?, credit = ?, transport = ?, note = ?, entry_date = ?, commission = ?, commission_to = ? WHERE id = ?')
             ->execute([
                 $b['title'] ?? $entry['title'], $b['category'] ?? $entry['category'],

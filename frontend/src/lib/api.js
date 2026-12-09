@@ -319,15 +319,35 @@ async function readJson(res) {
   }
 }
 
+// الرد الضايع بعد الحفظ: الحركة ممكن تكون وصلت واتسجلت، والرد هو اللي ما وصلش.
+// لو قلنا للمستخدم "فشل" هيدوس تاني ويتعمل سطر مكرر — فبنقول الحقيقة.
+function maybeSavedError() {
+  clearBootstrapCache()
+  const e = new Error('ممكن تكون اتسجلت — بص في السجل قبل ما تحاول تاني')
+  e.maybeSaved = true
+  return e
+}
 async function call(path, { method = 'GET', body } = {}) {
   const token = localStorage.getItem('ff_token') || ''
-  const res = await fetchSafe(`${BASE}/${path}`, {
-    method,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  const data = res.status === 204 ? {} : await readJson(res)
+  let res
+  try {
+    res = await fetchSafe(`${BASE}/${path}`, {
+      method,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch (e) {
+    if (method !== 'GET' && !e?.challenge && !e?.sessionDead) throw maybeSavedError()
+    throw e
+  }
+  let data
+  try {
+    data = res.status === 204 ? {} : await readJson(res)
+  } catch (e) {
+    if (method !== 'GET' && res.ok) throw maybeSavedError()
+    throw e
+  }
   if (res.status === 401) {
     // 401 من الدخول معناها كلمة سر غلط، مش جلسة انتهت
     if (path === 'login') throw new Error(data.error || 'اسم المستخدم أو كلمة السر غلط')
