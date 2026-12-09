@@ -1,7 +1,7 @@
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState, usePaged, MoreButton } from '../components/ui'
 import Icon from '../components/Icon'
 import WaterTurnCard from '../components/WaterTurn'
-import { Counted, NOUN, countedText, DateText, arDate, timeAr, today } from '../lib/format'
+import { Counted, NOUN, DateText, arDate, timeAr, today } from '../lib/format'
 import { bootstrap, addWaterTurn, answerWaterTurn, deleteWaterTurn, listNames } from '../lib/api'
 import { useData } from '../lib/useData'
 import { TURN_TIMES, sortTurns, turnState, turnWindow, turnDay, tapTime, answerLabel } from '../lib/water'
@@ -20,10 +20,6 @@ export default function Water() {
   const { d, error, reload, setD } = useData()
   const now = new Date()
   const turns = sortTurns(d?.waterTurns || []).reverse()
-  const ponds = d?.ponds || []
-  const pondName = (id) => (ponds.find((p) => Number(p.id) === Number(id)) || {}).name || 'حوض'
-  const turnOf = (id) => (d?.waterTurns || []).find((t) => Number(t.id) === Number(id)) || null
-  const readings = (d?.water || []).slice(0, 6)
   const pg = usePaged(turns.length, 30)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
@@ -93,7 +89,6 @@ export default function Water() {
                 </p>
                 <p className="text-[0.7778rem] font-semibold text-ink-3">
                   {t.source || 'مش محدد'}
-                  {t.readings ? <> · <Counted n={t.readings} forms={NOUN.reading} /> عليها</> : null}
                   {t.note ? ` · ${t.note}` : null}
                 </p>
               </div>
@@ -125,29 +120,6 @@ export default function Water() {
           </Card>
         ))}
         <MoreButton more={pg.more} onClick={pg.grow} />
-      </div>
-
-      <SectionHead title="قرايات المية" note={readings.length ? <Counted n={(d.water || []).length} forms={NOUN.reading} /> : 'مفيش قرايات'} />
-      <div className="grid grid-cols-1 gap-2 px-5 pb-4">
-        {readings.length === 0 ? (
-          <EmptyState icon="drop" title="مفيش قرايات" line="القرايات بتتسجل من شاشة الحوض، وممكن تتعلّق بمناوبة عشان تعرف سبب القراية الوحشة." />
-        ) : readings.map((w) => {
-          const t = w.turnId ? turnOf(w.turnId) : null
-          return (
-            <Card key={w.id} className="flex items-center gap-2 p-2.5">
-              <div className="min-w-0">
-                <p className="truncate text-[0.8333rem] font-extrabold">
-                  {pondName(w.pondId)} · <DateText>{arDate(w.date)}</DateText>
-                </p>
-                <p className="text-[0.7778rem] font-semibold text-ink-3">
-                  {t ? <>على مناوبة <DateText>{turnWindow(t)}</DateText></> : 'من غير مناوبة'}
-                  {w.flags && w.flags.length ? ` · ${countedText(w.flags.length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' })} برا المعدل` : ''}
-                </p>
-              </div>
-              {w.flags && w.flags.length ? <span className="ms-auto flex-none"><Pill tone="clay">برا المعدل</Pill></span> : null}
-            </Card>
-          )
-        })}
       </div>
     </div>
   )
