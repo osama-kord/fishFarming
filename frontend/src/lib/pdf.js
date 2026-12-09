@@ -19,14 +19,19 @@ const money = (n) => {
 const LRI = '\u2066'
 const PDI = '\u2069'
 // التواريخ والأرقام المركبة بنحطها في عزل اتجاه LTR، وإلا العربي بيقلب ترتيبها
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+// التاريخ بيتكتب زي الشاشة: 9 ديسمبر 2026
 const isoDate = (v) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim())
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null
+  if (!m) return null
+  const d = Number(m[3]), mo = Number(m[2])
+  if (!d || !mo || mo > 12) return null
+  return `${d} ${AR_MONTHS[mo - 1]} ${m[1]}`
 }
 const fixDate = (v) => {
   if (typeof v !== 'string') return v
   const d = isoDate(v)
-  return d ? LRI + d + PDI : v
+  return d || v
 }
 const fixLtr = (v) => {
   if (typeof v !== 'string') return v
@@ -40,7 +45,7 @@ const fixCell = (v) => {
   if (typeof v === 'number') return money(v)
   const t = String(v).trim()
   const d = isoDate(t)
-  if (d) return LRI + d + PDI
+  if (d) return d
   if (/^-?\d+(\.\d+)?$/.test(t)) return money(Number(t))
   return v
 }
@@ -92,15 +97,19 @@ function drawHeader(x, doc, pageNo, pageCount) {
     x.textAlign = 'right'
     x.fillText(label, right, y)
     const lw = x.measureText(label).width
-    x.direction = 'ltr'
+    // القيمة عربي أو رقم: بنكتبها في سياق عربي زي باقي الورقة
     x.fillText(String(value), right - lw, y)
-    x.direction = 'rtl'
     y += px(16)
   }
-  for (const [k, v] of doc.meta) {
-    if (k === 'المزرعة' || k === 'صاحبها' || !v) continue
-    pair(`${k}: `, v)
+  // الفترة في سطر واحد: «من 9 ديسمبر 2026 إلى 9 ديسمبر 2026»
+  const metaMap = new Map(doc.meta.filter(([k, v]) => k !== 'المزرعة' && k !== 'صاحبها' && v))
+  if (metaMap.has('من')) {
+    const from = metaMap.get('من')
+    const to = metaMap.get('إلى') || ''
+    metaMap.delete('من'); metaMap.delete('إلى')
+    metaMap.set('الفترة', to && to !== 'لسه شغالة' ? `من ${fixDate(from)} إلى ${fixDate(to)}` : `من ${fixDate(from)} — لسه شغالة`)
   }
+  for (const [k, v] of metaMap) pair(`${k}: `, v)
   if (doc.printed_at) pair('اتطبع: ', doc.printed_at)
   y += px(4)
   x.strokeStyle = '#d8ded9'
@@ -134,6 +143,9 @@ function colWidths(x, doc, avail) {
     return Math.max(w + pad, px(46))
   })
   const total = weights.reduce((a, b) => a + b, 0) || 1
+  // الجدول بياخد عرض محتواه، وبيتقلّص بس لو المحتوى أوسع من الصفحة.
+  // التمديد على عرض الصفحة كان بيسيب فراغ كبير بين العمودين.
+  if (total <= avail) return weights
   return weights.map((w) => (w / total) * avail)
 }
 
@@ -154,11 +166,12 @@ function drawTablePages(doc) {
   let y = drawHeader(x, doc, pageNo, 1)
 
   const right = W - px(M)
-  const left = right - avail
+  const tableW = widths.reduce((a, b) => a + b, 0)
+  const left = right - tableW
 
   const drawHead = () => {
     x.fillStyle = '#eef2ef'
-    x.fillRect(left, y, avail, headH)
+    x.fillRect(left, y, tableW, headH)
     x.fillStyle = '#111827'
     x.font = `700 ${px(short ? 11 : 10)}px ${FONT}`
     x.textAlign = 'right'
@@ -221,7 +234,9 @@ function drawTablePages(doc) {
       x.fillStyle = '#0f3d2e'
       x.textAlign = 'right'
       x.fillText(String(k), right, y + rowH / 2 + px(4))
-      x.fillText(money(v), right - px(150), y + rowH / 2 + px(4))
+      // المبلغ تحت عمود القيمة نفسه، مش بعيد عنه
+      const valRight = right - (widths[0] || 0)
+      x.fillText(money(v), Math.min(valRight - px(7), right - px(7)), y + rowH / 2 + px(4))
       x.strokeStyle = '#eef0ee'
       x.beginPath()
       x.moveTo(left, y + rowH)

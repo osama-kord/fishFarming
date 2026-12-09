@@ -2228,8 +2228,16 @@ if ($r === 'reports') {
         }
         $cy = $st->fetch(PDO::FETCH_ASSOC);
         if (!$cy) ff_fail('مفيش دورة', 404);
+        // اسم الحوض في الهيدر: الورقة بتتطبع وتتقدم لعميل، فلازم تعرف الحوض من أول نظرة
+        if (!empty($cy['pond_id'])) {
+            $pn = $pdo->prepare('SELECT name FROM ponds WHERE id = ?');
+            $pn->execute([(int)$cy['pond_id']]);
+            $pname = (string)($pn->fetchColumn() ?: '');
+            if ($pname !== '') $meta[] = ['الحوض', $pname];
+        }
         $meta[] = ['الدورة', $cy['name'] . ($cy['status'] === 'closed' ? ' (مقفولة)' : ' (شغالة)')];
-        $dmy = static function ($d) { return $d ? implode('-', array_reverse(explode('-', substr((string)$d, 0, 10)))) : ''; };
+        // التواريخ بتتبعت خام (Y-m-d) والورقة بتحوّلها عربي: «9 ديسمبر 2026»
+        $dmy = static function ($d) { return $d ? substr((string)$d, 0, 10) : ''; };
         $meta[] = ['من', $dmy($cy['start_date'])];
         $meta[] = ['إلى', $cy['end_date'] ? $dmy($cy['end_date']) : 'لسه شغالة'];
         $payload = ff_cycle_payload($cy);
