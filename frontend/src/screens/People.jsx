@@ -73,7 +73,7 @@ export default function People({ onTab }) {
                         {p.custody ? <>عهدة <Num>{money(p.custody)}</Num></> : null}
                         {p.custody && p.salary ? ' · ' : ''}
                         {p.salary ? <>مرتب <Num>{money(p.salary)}</Num></> : null}
-                        {!p.owedToFarm && !p.owedByFarm && !p.custody && !p.salary ? 'مفيش رصيد، بس فيه حركات' : ''}
+                        {!p.owedToFarm && !p.owedByFarm && !p.custody && !p.salary ? 'مفيش رصيد' : ''}
                       </span>
                     </span>
                     <span className="shrink-0 text-end">
