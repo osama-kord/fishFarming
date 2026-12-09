@@ -131,7 +131,7 @@ function ff_days_left(?string $date): ?int {
     if (!$date) return null;
     $d = strtotime($date . ' 00:00:00');
     if ($d === false) return null;
-    return (int)floor(($d - strtotime(date('Y-m-d') . ' 00:00:00')) / 86400);
+    return (int)floor(($d - strtotime(ff_today() . ' 00:00:00')) / 86400);
 }
 
 function ff_due_status(?int $days): string {
@@ -410,7 +410,7 @@ function ff_workers(PDO $pdo, int $farmId): array {
     $st = $pdo->prepare('SELECT * FROM workers WHERE farm_id = ? ORDER BY active DESC, id');
     $st->execute([$farmId]);
     $out = [];
-    $today = new DateTimeImmutable(date('Y-m-d'));
+    $today = new DateTimeImmutable(ff_today());
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $w) {
         $wid = (int)$w['id'];
         $ps = $pdo->prepare("SELECT * FROM entries WHERE worker_id = ? AND kind = 'expense' ORDER BY entry_date DESC, id DESC");
@@ -665,7 +665,7 @@ function ff_stocking_lots(PDO $pdo, int $farmId): array {
             $countByCycle[$cid] = ($countByCycle[$cid] ?? 0) + (int)$l['count'];
             $lotsByCycle[$cid] = ($lotsByCycle[$cid] ?? 0) + 1;
         }
-        $today = date('Y-m-d');
+        $today = ff_today();
         foreach ($out as $i => $l) {
             $cid = (int)$l['cycleId'];
             $c = $cycles[$cid] ?? null;
@@ -746,7 +746,7 @@ function ff_dryings(PDO $pdo, int $farmId): array {
     $ls = $pdo->prepare('SELECT pond_id, lot_date, cycle_id, species FROM stocking_lots WHERE farm_id = ? ORDER BY lot_date ASC, id ASC');
     $ls->execute([$farmId]);
     foreach ($ls->fetchAll(PDO::FETCH_ASSOC) as $l) $byPond[(int)$l['pond_id']][] = $l;
-    $today = date('Y-m-d');
+    $today = ff_today();
     $out = [];
     foreach ($rows as $r) {
         $pid = (int)$r['pond_id'];
@@ -1019,7 +1019,7 @@ function ff_feed(PDO $pdo, int $farmId): array {
     // حطة إعادة الطلب: 3 أيام من استهلاكه الحقيقي، والطلب بيوصل نفس اليوم.
     // الأرقام كلها من اللي هو مسجله، والحساب بيتكتب على الشاشة عشان يتشاف مش يتصدق.
     $win = 30;
-    $from = date('Y-m-d', strtotime('-' . $win . ' days'));
+    $from = date('Y-m-d', strtotime(ff_today() . ' -' . $win . ' days'));
     $st3 = $pdo->prepare("SELECT COALESCE(SUM(e.kg),0) AS kg, MIN(e.entry_date) AS first_day
         FROM entries e JOIN cycles c ON c.id = e.cycle_id
         WHERE c.farm_id = ? AND e.kind = 'feed' AND e.kg IS NOT NULL AND e.kg > 0 AND e.entry_date >= ?");
@@ -1029,7 +1029,7 @@ function ff_feed(PDO $pdo, int $farmId): array {
     $days = 0;
     if (!empty($w['first_day'])) {
         $d1 = new DateTime((string)$w['first_day']);
-        $d2 = new DateTime(date('Y-m-d'));
+        $d2 = new DateTime(ff_today());
         $days = max(1, (int)$d1->diff($d2)->days + 1);
     }
     $daily = ($winKg > 0 && $days > 0) ? round($winKg / $days, 1) : null;
@@ -1127,8 +1127,8 @@ function ff_grade_prices(PDO $pdo, int $farmId): array {
             'buyer' => (string)$r['owner_name'],
         ];
     }
-    $cut30 = gmdate('Y-m-d', time() - 30 * 86400);
-    $cut60 = gmdate('Y-m-d', time() - 60 * 86400);
+    $cut30 = date('Y-m-d', strtotime(ff_today() . ' -30 days'));
+    $cut60 = date('Y-m-d', strtotime(ff_today() . ' -60 days'));
     $win = function (array $list, string $from, ?string $to) {
         $amount = 0.0;
         $kg = 0.0;

@@ -2145,7 +2145,7 @@ if ($r === 'reports') {
         }
         $out['counts'] = $counts;
         $out['total_rows'] = array_sum($counts);
-        $name = 'aquapilot-farm' . $farmId . '-' . date('Ymd-His') . '.json';
+        $name = 'aquapilot-farm' . $farmId . '-' . (new DateTime('now', new DateTimeZone('Africa/Cairo')))->format('Ymd-His') . '.json';
         header('Content-Type: application/json; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $name . '"');
         echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
