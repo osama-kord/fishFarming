@@ -138,6 +138,27 @@ function moreNotes(d) {
   }
 }
 
+// الحساب لسه فاضي: مفيش أي مزرعة. أول حاجة يشوفها اسمها إيه، وبعدها زرار واحد يبدأ بيه.
+function FirstFarm({ onAdd }) {
+  return (
+    <div className="grid place-items-center px-[18px] py-10">
+      <div className="w-full rounded-2xl border border-line bg-surface p-6 text-center">
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-green-soft text-green">
+          <Icon name="plus" size={26} stroke={2} />
+        </div>
+        <p className="mt-4 text-[1.2222rem] font-extrabold leading-7">ابدأ مزرعتك الأولى</p>
+        <p className="mt-2 text-[1rem] leading-6 text-ink-2">
+          لسه مفيش مزارع على الحساب. اكتب اسم مزرعتك وصاحبها، وبعدها تسجّل الأحواض والتسكينة والعلف يوم بيوم.
+        </p>
+        <button type="button" onClick={onAdd}
+          className="mt-5 min-h-12 w-full rounded-xl bg-deep px-4 text-[1rem] font-bold text-white">
+          ضيف مزرعة
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function AppShell({ tab, onTab, children }) {
   const [menu, setMenu] = useState(new URLSearchParams(location.search).get('menu') === '1')
   const [farmSheet, setFarmSheet] = useState(false)
@@ -160,6 +181,8 @@ export default function AppShell({ tab, onTab, children }) {
   // مزرعة واحدة يعني ما فيش داعي لقايمة تبديل، والزرار يفضل زي ما هو
   const farms = (d && d.farms && d.farms.length) ? d.farms : (d && d.farm ? [{ ...d.farm }] : [])
   const manyFarms = farms.length > 1
+  // اتأكدنا من الرد: مفيش ولا مزرعة على الحساب
+  const noFarms = !!(d && Array.isArray(d.farms) && d.farms.length === 0 && !d.farm?.id)
   const pickFarm = async (id) => {
     if (busyFarm || Number(id) === Number(farm.id)) { setFarmSheet(false); return }
     setBusyFarm(true)
@@ -232,15 +255,15 @@ export default function AppShell({ tab, onTab, children }) {
           className="grid h-[44px] w-[44px] flex-none place-items-center rounded-full border border-line bg-surface text-ink-2">
           <Icon name="menu" size={18} />
         </button>
-        <button type="button" onClick={() => setFarmSheet(true)} aria-label="المزارع"
+        <button type="button" onClick={() => (noFarms ? addFarm() : setFarmSheet(true))} aria-label="المزارع"
           className="min-w-0 flex-1 text-start">
           <p className="flex items-center gap-1.5 truncate text-[1.1111rem] font-extrabold leading-6">
-            <span className="truncate">{farm.name}</span>
+            <span className="truncate">{noFarms ? 'أكوابايلوت' : farm.name}</span>
             {manyFarms ? <span className="hidden shrink-0 rounded-full bg-green-soft px-1.5 py-0.5 text-[0.7778rem] font-extrabold text-green min-[431px]:inline">بدّل</span> : null}
           </p>
           {d ? (
             <p className="ff-farm-sub text-[0.7778rem] font-semibold leading-4 text-ink-3">
-              {farm.owner || farm.place ? (
+              {noFarms ? 'مفيش مزرعة لسه' : farm.owner || farm.place ? (
                 <>
                   {farm.owner || farm.place}
                   {farm.phone ? <span className="whitespace-nowrap">{` · ${farm.phone}`}</span> : ''}
@@ -266,7 +289,7 @@ export default function AppShell({ tab, onTab, children }) {
         </button>
       </header>
 
-      <main className="flex-1 pb-[92px]">{children}</main>
+      <main className="flex-1 pb-[92px]">{noFarms ? <FirstFarm onAdd={addFarm} /> : children}</main>
 
       <nav aria-label="أقسام التطبيق"
         className="no-print fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[430px] items-stretch border-t border-line bg-surface/96 backdrop-blur"
