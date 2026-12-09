@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Num, Money, arDateFull, today } from '../lib/format'
+import { Num, Money, today } from '../lib/format'
 import Icon from './Icon'
 import { shrink } from '../lib/photo'
 
@@ -226,6 +226,52 @@ function writeDraft(title, values) {
 }
 function clearDraft(title) { try { if (title) sessionStorage.removeItem(DRAFT_KEY + title) } catch { /* ignore */ } }
 
+// تاريخ بيتكتب بالإيد: يوم/شهر/سنة على الشاشة، والقيمة اللي بتتخزن في الشيت ISO.
+// تقويم النظام مش بيتصور في التسجيل ومش واضح على الموبايل، والقلم أسرع منه في التسجيل.
+function isoToText(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''))
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
+}
+function textToIso(text) {
+  const d = String(text || '').replace(/[^\d]/g, '')
+  if (d.length !== 8) return ''
+  const day = Number(d.slice(0, 2)); const mon = Number(d.slice(2, 4)); const yr = Number(d.slice(4))
+  if (yr < 2000 || yr > 2100 || mon < 1 || mon > 12 || day < 1 || day > 31) return ''
+  const dt = new Date(Date.UTC(yr, mon - 1, day))
+  if (dt.getUTCDate() !== day || dt.getUTCMonth() !== mon - 1) return ''
+  return `${yr}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+function DateField({ name, value, onISO, invalid }) {
+  const [text, setText] = useState(isoToText(value))
+  const last = useRef(isoToText(value))
+  useEffect(() => {
+    const t = isoToText(value)
+    if (t !== last.current) { last.current = t; setText(t) }
+  }, [value])
+  return (
+    <input id={`s-${name}`} name={name} data-field={name} inputMode="numeric" dir="ltr" autoComplete="off"
+      value={text} placeholder="يوم/شهر/سنة"
+      onChange={(e) => {
+        const raw = e.target.value
+        setText(raw)
+        const iso = textToIso(raw)
+        last.current = isoToText(iso)
+        onISO(iso)
+      }}
+      aria-invalid={invalid ? 'true' : undefined}
+      className={`${field} ${invalid ? 'border-clay' : ''}`} />
+  )
+}
+
+function optLabel(f, value) {
+  for (const o of f.options || []) {
+    const val = typeof o === 'string' ? o : o.value
+    if (String(val) === String(value ?? '')) return typeof o === 'string' ? o : o.label
+  }
+  return ''
+}
+
 export function SheetHost() {
   const [spec, setSpec] = useState(null)
   const [values, setValues] = useState({})
@@ -233,11 +279,12 @@ export function SheetHost() {
   const [busy, setBusy] = useState(false)
   // المسح خطوتين: أول دوسة بتسلّح الزرار، والتانية بتمسح
   const [delArmed, setDelArmed] = useState(false)
+  // القايمة المفتوحة على الشاشة: واحدة بس في المرة
+  const [openPick, setOpenPick] = useState(null)
   // الشيت بيفتح بأنيميشن نص ثانية تقريبًا. الزرار ما يشتغلش غير لما يستقر،
   // عشان دبلة سريعة على الموبايل ما تحصلش على "امسح" وهي لسه بتطلع.
   const [ready, setReady] = useState(false)
   const panel = useRef(null)
-  const dateRefs = useRef({})
 
   useEffect(() => {
     showSheet = (next) => {
@@ -250,7 +297,7 @@ export function SheetHost() {
           if (draft[k] !== undefined && draft[k] !== '') { init[k] = draft[k]; restored = true }
         }
       }
-      setValues(init); setErrors({}); setBusy(false); setDelArmed(false); setSpec(next)
+      setValues(init); setErrors({}); setBusy(false); setDelArmed(false); setOpenPick(null); setSpec(next)
       if (restored) showToast('رجّعت اللي كنت كتبته')
     }
     return () => { showSheet = null }
@@ -344,28 +391,42 @@ export function SheetHost() {
               <div key={f.name}>
                 <label htmlFor={`s-${f.name}`} className="mb-1 block text-[0.8333rem] font-bold text-ink-2">{f.label}</label>
                 {f.type === 'select' ? (
-                  <select id={`s-${f.name}`} name={f.name} value={values[f.name] ?? ''}
-                    onChange={(e) => { setValues({ ...values, [f.name]: e.target.value }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }) }}
-                    className={`${field} ${errors[f.name] ? 'border-clay' : ''}`}>
-                    {(f.options || []).map((o) => {
-                      const val = typeof o === 'string' ? o : o.value
-                      const lab = typeof o === 'string' ? o : o.label
-                      return <option key={val} value={val}>{lab}</option>
-                    })}
-                  </select>
-                ) : f.type === 'date' ? (
-                  <div className="relative">
-                    <input ref={(el) => { dateRefs.current[f.name] = el }} id={`s-${f.name}`} name={f.name} type="date"
-                      value={values[f.name] ?? ''} tabIndex={-1} aria-hidden="true"
-                      onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-                      className="pointer-events-none absolute bottom-0 left-0 h-px w-px opacity-0" />
-                    <button type="button"
-                      onClick={() => { const el = dateRefs.current[f.name]; if (el && el.showPicker) el.showPicker(); else if (el) el.click() }}
-                      className={`${field} flex items-center justify-between text-start`}>
-                      <span className={values[f.name] ? '' : 'text-ink-3'}>{values[f.name] ? arDateFull(values[f.name]) : 'اختار التاريخ'}</span>
-                      <Icon name="cal" size={16} className="text-ink-3" />
+                  <div>
+                    <button type="button" id={`s-${f.name}`} data-field={f.name}
+                      aria-haspopup="listbox" aria-expanded={openPick === f.name ? 'true' : 'false'}
+                      onClick={() => setOpenPick(openPick === f.name ? null : f.name)}
+                      className={`${field} flex items-center justify-between gap-2 text-start ${errors[f.name] ? 'border-clay' : ''}`}>
+                      <span className={`min-w-0 break-words ${values[f.name] ? '' : 'text-ink-3'}`}>
+                        {optLabel(f, values[f.name]) || f.placeholder || 'اختار من القايمة'}
+                      </span>
+                      <Icon name="back" size={16} className="flex-none rotate-[-90deg] text-ink-3" />
                     </button>
+                    {openPick === f.name ? (
+                      <div role="listbox"
+                        className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface shadow-sm">
+                        {(f.options || []).map((o) => {
+                          const val = typeof o === 'string' ? o : o.value
+                          const lab = typeof o === 'string' ? o : o.label
+                          const sel = String(values[f.name] ?? '') === String(val)
+                          return (
+                            <button key={val} type="button" role="option" data-opt={val} aria-selected={sel ? 'true' : 'false'}
+                              onClick={() => {
+                                setValues({ ...values, [f.name]: val })
+                                setOpenPick(null)
+                                if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined })
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 px-3 py-3 text-start text-[0.9444rem] font-bold ${sel ? 'bg-pick text-pick-ink' : 'text-ink-2'}`}>
+                              <span className="min-w-0 break-words">{lab}</span>
+                              {sel ? <Icon name="check" size={15} className="flex-none" /> : null}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ) : null}
                   </div>
+                ) : f.type === 'date' ? (
+                  <DateField name={f.name} value={values[f.name] ?? ''} invalid={!!errors[f.name]}
+                    onISO={(iso) => { setValues({ ...values, [f.name]: iso }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }) }} />
                 ) : f.type === 'photo' ? (
                   <div>
                     <input id={`s-${f.name}`} name={f.name} type="file" accept="image/*" capture="environment"
