@@ -353,6 +353,9 @@ if ($r === 'entries' && $method === 'POST') {
     if ($workerPct !== null && $workerId === null) $workerPct = null;
     if ($kind !== 'sale' && $workerPct !== null) $workerPct = null;
     $species = isset($b['species']) && trim((string)$b['species']) !== '' ? trim((string)$b['species']) : null;
+    if ($kind === 'sale' && isset($b['unit_price']) && (float)$b['unit_price'] > 500) {
+        ff_fail('السعر مش منطقي: ' . number_format((float)$b['unit_price']) . ' جنيه للكيلو. الخانة دي سعر الكيلو الواحد.');
+    }
     $stockedAvgG = isset($b['stocked_avg_g']) && (float)$b['stocked_avg_g'] > 0 ? (float)$b['stocked_avg_g'] : null;
     // العمولة: مبلغ لوحده على البيعة، ومين واخدها. فاضي = هو اللي واخدها.
     $commission = ($kind === 'sale' && isset($b['commission']) && (float)$b['commission'] > 0) ? round((float)$b['commission'], 2) : null;
@@ -1272,6 +1275,10 @@ if ($r === 'lots' && !$id && $method === 'POST') {
     if (!$cycleId) ff_fail('مفيش دورة شغالة على الحوض', 404);
     $avgG = isset($b['avg_g']) && (float)$b['avg_g'] > 0 ? (float)$b['avg_g'] : null;
     $perThousand = isset($b['unit_price']) && (float)$b['unit_price'] > 0 ? (float)$b['unit_price'] : null;
+    // حماية: الخانة دي سعر الألف، مش سعر السمكة ولا إجمالي التسكينة
+    if ($perThousand !== null && $perThousand > 10000) {
+        ff_fail('السعر مش منطقي: ' . number_format($perThousand) . ' جنيه للألف يعني ' . round($perThousand / 1000, 2) . ' جنيه للسمكة. الخانة دي سعر الألف إصبعية.');
+    }
     $cost = isset($b['cost']) && (float)$b['cost'] > 0 ? round((float)$b['cost'], 2)
         : ($perThousand !== null ? round(($count / 1000) * $perThousand, 2) : 0.0);
     $date = (string)($b['lot_date'] ?? ff_today());
@@ -1532,6 +1539,7 @@ if ($r === 'fuel' && $method === 'POST') {
     $price = (float)($b['price_per_liter'] ?? 0);
     $amount = isset($b['amount']) ? (float)$b['amount'] : round($liters * $price, 2);
     if ($liters <= 0) ff_fail('عدد اللترات لازم يكون أكبر من صفر');
+    if ($price > 50) ff_fail('السعر مش منطقي: ' . number_format($price) . ' جنيه للتر. الخانة دي سعر اللتر الواحد، مش إجمالي التعبئة.');
     $pdo->prepare('INSERT INTO fuel_logs (machine_id, liters, price_per_liter, amount, hours, entry_date, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
         ->execute([$machineId, $liters, $price, $amount, (float)($b['hours'] ?? 0), (string)($b['entry_date'] ?? ff_today()), $b['note'] ?? null, ff_now()]);
     ff_json(['machines' => ff_machines($pdo, ff_farm_id($pdo))], 201);

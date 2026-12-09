@@ -351,7 +351,19 @@ export async function openLotSheet({ pondId, cycleId, fishTypes, dryings, onSave
       { name: 'lot_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ...(dryings && dryings.length ? [{ name: 'drying_id', label: 'الحوض كان قافل قبله؟', type: 'select', options: dryOpts, defaultValue: '', hint: 'لو التسكينة بعد تجفيف، الدورة تبدأ من هنا' }] : []),
     ],
+    liveTotal: (v) => {
+      const n = +v.fish_count, p = +v.unit_price
+      if (!(n > 0) || !(p > 0)) return ''
+      const total = Math.round((n / 1000) * p * 100) / 100
+      return `${n.toLocaleString('en-US')} إصبعية × ${p.toLocaleString('en-US')} جنيه للألف = ${total.toLocaleString('en-US')} جنيه`
+    },
     onSubmit: async (v) => {
+      // حماية: الخانة دي سعر الألف، مش إجمالي التسكينة
+      if (+v.unit_price > 10000) {
+        throw Object.assign(new Error('السعر مش منطقي'), {
+          fieldErrors: { unit_price: `الخانة دي سعر الألف إصبعية، مش إجمالي التسكينة. ${(+v.unit_price).toLocaleString('en-US')} جنيه للألف يعني ${Math.round(+v.unit_price / 10) / 100} جنيه للسمكة.` },
+        })
+      }
       await addLot({
         pond_id: pondId, cycle_id: cycleId, species: v.species, fish_count: +v.fish_count,
         avg_g: v.avg_g ? +v.avg_g : null, unit_price: v.unit_price ? +v.unit_price : null,
