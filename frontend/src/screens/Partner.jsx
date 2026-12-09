@@ -42,12 +42,6 @@ export default function Partner() {
           action={setting.hasPartner ? 'تعديل الشريك' : 'حدّد الشريك'}
           onAction={openSetting}
         />
-        <div className="mt-3 px-5">
-          <button type="button" onClick={openSetting}
-            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
-            <Icon name="handshake" size={16} /> إعداد الشريك
-          </button>
-        </div>
       </div>
     )
   }

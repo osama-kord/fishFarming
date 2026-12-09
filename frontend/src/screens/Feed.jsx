@@ -242,11 +242,11 @@ export default function Feed() {
 
       <div className="mt-3 grid grid-cols-1 gap-2 px-5">
         <button type="button" onClick={addMove}
-          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-[0.8333rem] font-bold text-ink-2 active:bg-paper-2">
+          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-line py-3 text-[0.8333rem] font-bold text-ink-2 active:bg-paper-2">
           <Icon name="plus" size={16} /> ضيف شوالات علف
         </button>
         <button type="button" onClick={addSabla}
-          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-[0.8333rem] font-bold text-ink-2 active:bg-paper-2">
+          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-line py-3 text-[0.8333rem] font-bold text-ink-2 active:bg-paper-2">
           <Icon name="plus" size={16} /> ضيف نقلة سبلة
         </button>
       </div>

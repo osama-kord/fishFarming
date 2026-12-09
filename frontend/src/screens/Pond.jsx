@@ -300,7 +300,7 @@ export default function Pond({ pondId, onTab }) {
             <Card className="p-3.5">
               {lots.length ? (
                 <>
-                  <div className="rounded-xl border border-dashed border-line-2 bg-paper-2/50 px-2.5 pb-2.5 pt-2">
+                  <div className="rounded-xl border border-line-2 bg-paper-2/50 px-2.5 pb-2.5 pt-2">
                   <p className="mb-1.5 text-[0.7778rem] font-extrabold text-ink-3">إجمالي التسكين</p>
                   <div className="grid grid-cols-3 ff-grid3 gap-2">
                     {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), lotAvg === null ? '' : 'جم'], ['تكلفة التسكين', money(lotCost), 'جنيه']].map(([l, v, u], i) => (

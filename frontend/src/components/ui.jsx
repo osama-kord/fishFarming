@@ -100,7 +100,7 @@ export function CostSources({ extras, className = '' }) {
 
 export function EmptyState({ icon = 'pond', title, line, action, onAction }) {
   return (
-    <div className="mx-5 rounded-2xl border border-dashed border-line bg-surface px-6 pb-8 pt-7 text-center">
+    <div className="mx-5 rounded-3xl border border-line bg-surface px-6 pb-8 pt-7 text-center shadow-[0_10px_30px_-18px_rgba(10,54,38,0.35)]">
       <div className="relative mx-auto grid h-[68px] w-[68px] place-items-center">
         <span className="absolute inset-0 rounded-[22px] bg-green-soft" aria-hidden="true" />
         <span className="absolute inset-[7px] rounded-[16px] border border-green/20" aria-hidden="true" />
@@ -438,7 +438,7 @@ export function SheetHost() {
                           setValues((prev) => ({ ...prev, [f.name]: small }))
                         } catch (err) { showToast(err?.message || 'مش قادر أقرا الصورة', 'error') }
                       }}
-                      className="w-full rounded-xl border border-dashed border-line bg-paper px-3 py-2.5 text-[0.8333rem] font-semibold text-ink-2" />
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[0.8333rem] font-semibold text-ink-2" />
                     {values[f.name] ? (
                       <img src={URL.createObjectURL(values[f.name])} alt="الصورة اللي هتترفع" className="mt-2 h-24 w-24 rounded-xl object-cover" />
                     ) : null}

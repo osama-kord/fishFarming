@@ -151,7 +151,7 @@ export default function Drying() {
               </div>
             </div>
 
-            <div className="mt-2 grid grid-cols-3 gap-2 rounded-xl border border-dashed border-line-2 bg-paper-2/50 px-2.5 py-2">
+            <div className="mt-2 grid grid-cols-3 gap-2 rounded-xl border border-line-2 bg-paper-2/50 px-2.5 py-2">
               {[
                 ['قعد فاضي', String(x.days ?? '—'), 'يوم'],
                 ['لحد ما بقى جاهز', x.daysReady === null || x.daysReady === undefined ? '—' : String(x.daysReady), x.daysReady === null || x.daysReady === undefined ? '' : 'يوم'],
