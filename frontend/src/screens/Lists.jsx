@@ -23,7 +23,7 @@ export default function Lists() {
     title: item ? 'عدّل البند' : 'ضيف بند',
     description: 'التعديل بيأثر على الاختيار الجاي بس. الحركات القديمة بتفضل باسمها زي ما هي.',
     fields: [{ name: 'name', label: 'الاسم', required: true, defaultValue: item ? item.name : '' }],
-    submit: 'احفظ',
+    submitLabel: 'احفظ',
     onSubmit: async (v) => {
       if (item) await updateListItem(item.id, { name: v.name })
       else await addListItem(kind, v.name)
