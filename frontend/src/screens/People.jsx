@@ -130,7 +130,7 @@ export function Person({ who, onTab }) {
             <Money value={Math.abs(p.net)} />
           </p>
           <div className="mt-3 grid gap-1.5 border-t border-line-2 pt-3">
-            {parts.length === 0 ? <p className="text-[0.8333rem] font-semibold text-ink-3">مفيش رصيد، فيه حركات بس.</p> : parts.map(([l, v, dir]) => (
+            {parts.length === 0 ? <p className="text-[0.8333rem] font-semibold text-ink-3">مفيش رصيد</p> : parts.map(([l, v, dir]) => (
               <div key={l} className="flex items-baseline justify-between gap-2">
                 <span className="text-[0.8333rem] font-semibold text-ink-2">{l}</span>
                 <span className={`text-[0.8889rem] font-extrabold ${dir === 'in' ? 'text-green' : 'text-clay'}`}><Money value={v} /></span>
