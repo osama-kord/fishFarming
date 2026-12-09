@@ -35,7 +35,13 @@ export default function Partner() {
     return (
       <div>
         <SectionHead title="حساب الشريك" />
-        <EmptyState icon="handshake" title={setting.hasPartner ? 'مفيش شريك مسجّل' : 'مفيش شريك على المزرعة'} line="الربح كله ليك. لو دخل شريك، حدّد نسبته والحساب يطلع لوحده." action="حدّد الشريك" onAction={openSetting} />
+        <EmptyState
+          icon="handshake"
+          title={setting.hasPartner ? `الشريك متسجّل: ${setting.name || 'من غير اسم'} — ${setting.share}%` : 'مفيش شريك على المزرعة'}
+          line={setting.hasPartner ? 'مفيش فترة مقفولة لسه، أول ما تقفل دورة الحساب يطلع هنا.' : 'الربح كله ليك. لو دخل شريك، حدّد نسبته والحساب يطلع لوحده.'}
+          action={setting.hasPartner ? 'تعديل الشريك' : 'حدّد الشريك'}
+          onAction={openSetting}
+        />
         <div className="mt-3 px-5">
           <button type="button" onClick={openSetting}
             className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[0.8333rem] font-bold text-ink-2">

@@ -56,6 +56,10 @@ export default function People({ onTab }) {
           <div className="mt-3 grid grid-cols-1 gap-2.5 px-5">
             {people.map((p) => {
               const lab = netLabel(p.net)
+              // التفصيل بيتعرض بس لما يضيف حاجة على الرقم اللي على الشمال
+              const rowParts = [
+                ['عليه', p.owedToFarm], ['ليه', p.owedByFarm], ['عهدة', p.custody], ['مرتب', p.salary],
+              ].filter(([, v]) => Number(v) !== 0)
               return (
                 <Card key={p.name} className="p-3.5">
                   <button type="button" onClick={() => onTab(`person:${encodeURIComponent(p.name)}`)} className="flex w-full min-w-0 items-center gap-2 text-start">
@@ -65,20 +69,17 @@ export default function People({ onTab }) {
                         {p.name}
                         {p.role ? <span className="ms-1.5 rounded-md bg-line-2 px-1.5 py-0.5 text-[0.6944rem] font-bold text-ink-2">{p.role}</span> : null}
                       </span>
-                      <span className="block truncate text-[0.7778rem] font-semibold text-ink-3">
-                        {p.owedToFarm ? <>عليه <Num>{money(p.owedToFarm)}</Num></> : null}
-                        {p.owedToFarm && (p.owedByFarm || p.custody || p.salary) ? ' · ' : ''}
-                        {p.owedByFarm ? <>ليه <Num>{money(p.owedByFarm)}</Num></> : null}
-                        {p.owedByFarm && (p.custody || p.salary) ? ' · ' : ''}
-                        {p.custody ? <>عهدة <Num>{money(p.custody)}</Num></> : null}
-                        {p.custody && p.salary ? ' · ' : ''}
-                        {p.salary ? <>مرتب <Num>{money(p.salary)}</Num></> : null}
-                        {!p.owedToFarm && !p.owedByFarm && !p.custody && !p.salary ? 'مفيش رصيد' : ''}
-                      </span>
+                      {rowParts.length > 1 ? (
+                        <span className="block truncate text-[0.7778rem] font-semibold text-ink-3">
+                          {rowParts.map(([l, v], i) => (
+                            <span key={l}>{i ? ' · ' : ''}{l} <Num>{money(v)}</Num></span>
+                          ))}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="shrink-0 text-end">
                       <span className={`block text-[1rem] font-extrabold ${lab.tone === 'in' ? 'text-green' : lab.tone === 'out' ? 'text-clay' : 'text-ink-3'}`}>
-                        <Num>{money(Math.abs(p.net))}</Num>
+                        {Number(p.net) ? <Num>{money(Math.abs(p.net))}</Num> : 'مفيش رصيد'}
                       </span>
                       <span className="block text-[0.7222rem] font-bold text-ink-3">{lab.text}</span>
                     </span>
@@ -126,17 +127,19 @@ export function Person({ who, onTab }) {
             </p>
             <Pill tone={lab.tone === 'in' ? 'green' : lab.tone === 'out' ? 'clay' : undefined}>{lab.text}</Pill>
           </div>
-          <p className={`mt-1 text-[1.4444rem] font-extrabold ${lab.tone === 'in' ? 'text-green' : lab.tone === 'out' ? 'text-clay' : ''}`}>
-            <Money value={Math.abs(p.net)} />
+          <p className={`mt-1 text-[1.4444rem] font-extrabold ${lab.tone === 'in' ? 'text-green' : lab.tone === 'out' ? 'text-clay' : 'text-ink-3'}`}>
+            {Number(p.net) ? <Money value={Math.abs(p.net)} /> : 'مفيش رصيد'}
           </p>
-          <div className="mt-3 grid gap-1.5 border-t border-line-2 pt-3">
-            {parts.length === 0 ? <p className="text-[0.8333rem] font-semibold text-ink-3">مفيش رصيد</p> : parts.map(([l, v, dir]) => (
-              <div key={l} className="flex items-baseline justify-between gap-2">
-                <span className="text-[0.8333rem] font-semibold text-ink-2">{l}</span>
-                <span className={`text-[0.8889rem] font-extrabold ${dir === 'in' ? 'text-green' : 'text-clay'}`}><Money value={v} /></span>
-              </div>
-            ))}
-          </div>
+          {parts.length > 1 ? (
+            <div className="mt-3 grid gap-1.5 border-t border-line-2 pt-3">
+              {parts.map(([l, v, dir]) => (
+                <div key={l} className="flex items-baseline justify-between gap-2">
+                  <span className="text-[0.8333rem] font-semibold text-ink-2">{l}</span>
+                  <span className={`text-[0.8889rem] font-extrabold ${dir === 'in' ? 'text-green' : 'text-clay'}`}><Money value={v} /></span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </Card>
       </div>
 
