@@ -3,6 +3,14 @@ require_once __DIR__ . '/db.php';
 
 function ff_now(): string { return gmdate('c'); }
 
+// تاريخ اليوم بتوقيت المزرعة (مصر)، مش توقيت السيرفر: السيرفر UTC فبعد ١٠ مساءً
+// كان بيدّي تاريخ أمس، والدورة تقفل بتاريخ قبل حركاتها.
+function ff_today(): string {
+    $tz = getenv('FF_TZ') ?: 'Africa/Cairo';
+    try { $d = new DateTime('now', new DateTimeZone($tz)); } catch (Exception $e) { return date('Y-m-d'); }
+    return $d->format('Y-m-d');
+}
+
 function ff_json($data, int $code = 200): void {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');

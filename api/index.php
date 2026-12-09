@@ -233,7 +233,7 @@ if ($r === 'cycles' && $method === 'POST') {
     }
     $grade = isset($b['grade']) ? trim((string)$b['grade']) : '';
     $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, name, start_date, status, stocked_count, grade, created_at) VALUES (?,?,?,?,?,?,?,?)');
-    $st->execute([$farm['id'], $pondId, $b['name'] ?? 'دورة جديدة', $b['start_date'] ?? date('Y-m-d'), 'running', (int)($b['stocked_count'] ?? 0), $grade !== '' ? $grade : null, ff_now()]);
+    $st->execute([$farm['id'], $pondId, $b['name'] ?? 'دورة جديدة', $b['start_date'] ?? ff_today(), 'running', (int)($b['stocked_count'] ?? 0), $grade !== '' ? $grade : null, ff_now()]);
     $newId = (int)$pdo->lastInsertId();
     $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
     $st->execute([$newId]);
@@ -253,7 +253,7 @@ if ($r === 'cycles' && $id) {
     $b = ff_body();
     $status = $b['status'] ?? $cycle['status'];
     $end = $b['end_date'] ?? $cycle['end_date'];
-    if ($status === 'closed' && !$end) $end = date('Y-m-d');
+    if ($status === 'closed' && !$end) $end = ff_today();
     // نصيب الشريك وقت التقفيل بيتحفظ على الدورة: دورة قفلت من غير شريك
     // ما بتورّثش نصيب لو اتضاف شريك بعدها
     $partnerPct = $cycle['partner_pct'];
@@ -361,7 +361,7 @@ if ($r === 'entries' && $method === 'POST') {
             $unit, $qty, $sackKg,
             $party,
             $b['note'] ?? null,
-            (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
+            (string)($b['entry_date'] ?? ff_today()), ff_now(),
             $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG, ff_uid(), $commission, $commissionTo,
         ]);
     $newId = (int)$pdo->lastInsertId();
@@ -633,7 +633,7 @@ if ($r === 'power' && !$id) {
         $minutes = (int)($b['duration_min'] ?? 0);
         if ($minutes <= 0) ff_fail('اكتب مدة القطعة بالدقايق');
         $pdo->prepare('INSERT INTO power_cuts (farm_id, pond_id, cut_date, start_time, duration_min, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?)')
-            ->execute([$farmId, !empty($b['pond_id']) ? (int)$b['pond_id'] : null, (string)($b['cut_date'] ?? date('Y-m-d')),
+            ->execute([$farmId, !empty($b['pond_id']) ? (int)$b['pond_id'] : null, (string)($b['cut_date'] ?? ff_today()),
                 ($b['start_time'] ?? '') !== '' ? (string)$b['start_time'] : null, $minutes, $b['note'] ?? null, ff_now(), ff_uid()]);
         ff_json(['powerCuts' => ff_power_cuts($pdo, $farmId)], 201);
     }
@@ -848,7 +848,7 @@ if ($r === 'feed' && !$id) {
         $pdo->prepare('INSERT INTO feed_moves (farm_id, kind, feed_kind, loads, feed_name, sacks, sack_kg, kg, price, who, supplier_id, move_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
             ->execute([$farmId, $kind, $fk, $loads, $name, $sacks, $sackKg, $kg, $price,
                 $who !== '' ? $who : null, $sid,
-                (string)($b['date'] ?? date('Y-m-d')), $b['note'] ?? null, ff_uid(), ff_now()]);
+                (string)($b['date'] ?? ff_today()), $b['note'] ?? null, ff_uid(), ff_now()]);
         $moveId = (int)$pdo->lastInsertId();
         // نقلة علف على الحساب: الدين بيتسجل مرة واحدة، مربوط بالنقلة من الناحيتين
         if ($kind === 'in' && !empty($b['credit']) && $price > 0) {
@@ -1013,7 +1013,7 @@ if ($r === 'water' && !$id) {
             if (!$ts->fetchColumn()) $turnId = null;
         }
         $pdo->prepare('INSERT INTO water_readings (farm_id, pond_id, cycle_id, turn_id, reading_date, do_mg, temp_c, ph, ammonia, water_change_pct, aerator_hours, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-            ->execute([$farmId, $pondId, $cycleId, $turnId, (string)($b['reading_date'] ?? date('Y-m-d')), $do, $temp, $ph, $am,
+            ->execute([$farmId, $pondId, $cycleId, $turnId, (string)($b['reading_date'] ?? ff_today()), $do, $temp, $ph, $am,
                 $num($b['water_change_pct'] ?? null), $num($b['aerator_hours'] ?? null), $b['note'] ?? null, ff_now(), ff_uid()]);
         ff_json(['water' => ff_water($pdo, $farmId)], 201);
     }
@@ -1152,7 +1152,7 @@ if ($r === 'samples' && $method === 'POST') {
     if (!$cycle) ff_fail('الدورة مش موجودة', 404);
     $avg = round((float)($b['avg_g'] ?? 0), 1);
     if ($avg <= 0) ff_fail('وزن السمكة لازم يكون أكبر من صفر');
-    $date = (string)($b['sample_date'] ?? date('Y-m-d'));
+    $date = (string)($b['sample_date'] ?? ff_today());
     $pdo->prepare('INSERT INTO samples (cycle_id, pond_id, sample_date, avg_g, fish_count, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?)')
         ->execute([$cycleId, (int)$cycle['pond_id'], $date, $avg, (int)($b['fish_count'] ?? 0), $b['note'] ?? null, ff_now(), ff_uid()]);
     ff_samples_sync($pdo, $cycleId);
@@ -1192,7 +1192,7 @@ if ($r === 'treatments' && !$id && $method === 'POST') {
         $st->execute([$pondId]);
         $cycleId = (int)($st->fetchColumn() ?: 0);
     }
-    $date = (string)($b['treat_date'] ?? date('Y-m-d'));
+    $date = (string)($b['treat_date'] ?? ff_today());
     $cost = (float)($b['cost'] ?? 0);
     $entryId = null;
     // تكلفة الدوا مصروف حقيقي: بتتسجل حركة في السجل عشان الحسابات تفضل في مكان واحد.
@@ -1245,7 +1245,7 @@ if ($r === 'lots' && !$id && $method === 'POST') {
     $perThousand = isset($b['unit_price']) && (float)$b['unit_price'] > 0 ? (float)$b['unit_price'] : null;
     $cost = isset($b['cost']) && (float)$b['cost'] > 0 ? round((float)$b['cost'], 2)
         : ($perThousand !== null ? round(($count / 1000) * $perThousand, 2) : 0.0);
-    $date = (string)($b['lot_date'] ?? date('Y-m-d'));
+    $date = (string)($b['lot_date'] ?? ff_today());
     $supplier = isset($b['supplier']) && trim((string)$b['supplier']) !== '' ? trim((string)$b['supplier']) : null;
     // التسكينة ممكن تتعلّم على القفلة اللي قبلها، فبداية الدورة الحقيقية تبان
     $dryingId = (int)($b['drying_id'] ?? 0);
@@ -1366,7 +1366,7 @@ if ($r === 'workers' && !$id) {
         $role = in_array((string)($b['role'] ?? ''), ['عامل', 'غفير', 'فني'], true) ? (string)$b['role'] : 'عامل';
         $payKind = in_array((string)($b['pay_kind'] ?? ''), ['month', 'day', 'sale_pct'], true) ? (string)$b['pay_kind'] : 'month';
         $pdo->prepare('INSERT INTO workers (farm_id, name, salary, hired_on, active, role, phone, pay_kind, created_at) VALUES (?,?,?,?,1,?,?,?,?)')
-            ->execute([$farmId, $name, round((float)($b['salary'] ?? 0), 2), (string)($b['hired_on'] ?? '') !== '' ? (string)$b['hired_on'] : date('Y-m-d'),
+            ->execute([$farmId, $name, round((float)($b['salary'] ?? 0), 2), (string)($b['hired_on'] ?? '') !== '' ? (string)$b['hired_on'] : ff_today(),
                 $role, trim((string)($b['phone'] ?? '')), $payKind, ff_now()]);
         ff_json(['workers' => ff_workers($pdo, $farmId), 'id' => (int)$pdo->lastInsertId()], 201);
     }
@@ -1396,7 +1396,7 @@ if ($r === 'workers' && $id) {
         $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, worker_id, party, note, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
             ->execute([
                 $cycleId, 'expense', 'عمالة', 'مرتب ' . $w['name'], $amount, $id, $w['name'],
-                $b['note'] ?? null, (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(),
+                $b['note'] ?? null, (string)($b['entry_date'] ?? ff_today()), ff_now(),
             ]);
         $st2 = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
         $st2->execute([$cycleId]);
@@ -1504,7 +1504,7 @@ if ($r === 'fuel' && $method === 'POST') {
     $amount = isset($b['amount']) ? (float)$b['amount'] : round($liters * $price, 2);
     if ($liters <= 0) ff_fail('عدد اللترات لازم يكون أكبر من صفر');
     $pdo->prepare('INSERT INTO fuel_logs (machine_id, liters, price_per_liter, amount, hours, entry_date, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
-        ->execute([$machineId, $liters, $price, $amount, (float)($b['hours'] ?? 0), (string)($b['entry_date'] ?? date('Y-m-d')), $b['note'] ?? null, ff_now()]);
+        ->execute([$machineId, $liters, $price, $amount, (float)($b['hours'] ?? 0), (string)($b['entry_date'] ?? ff_today()), $b['note'] ?? null, ff_now()]);
     ff_json(['machines' => ff_machines($pdo, ff_farm_id($pdo))], 201);
 }
 
@@ -1518,7 +1518,7 @@ if ($r === 'services' && $method === 'POST') {
     if (!$st->fetch()) ff_fail('الموتور مش موجود', 404);
     $pdo->prepare('INSERT INTO services (machine_id, kind, amount, entry_date, next_due, note, created_at) VALUES (?,?,?,?,?,?,?)')
         ->execute([$machineId, (string)($b['kind'] ?? 'service'), (float)($b['amount'] ?? 0),
-            (string)($b['entry_date'] ?? date('Y-m-d')), $b['next_due'] ?? null, $b['note'] ?? null, ff_now()]);
+            (string)($b['entry_date'] ?? ff_today()), $b['next_due'] ?? null, $b['note'] ?? null, ff_now()]);
     ff_json(['machines' => ff_machines($pdo, ff_farm_id($pdo))], 201);
 }
 
@@ -1541,12 +1541,12 @@ if ($r === 'incidents' && !$id) {
         $cycleId = !empty($b['cycle_id']) ? (int)$b['cycle_id'] : null;
         $pdo->prepare('INSERT INTO incidents (farm_id, cycle_id, kind, title, value, detail, entry_date, created_at, worker_id) VALUES (?,?,?,?,?,?,?,?,?)')
             ->execute([$farmId, $cycleId, (string)($b['kind'] ?? ''), $b['title'], $value, $b['detail'] ?? null,
-                (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(), $workerId]);
+                (string)($b['entry_date'] ?? ff_today()), ff_now(), $workerId]);
         $incId = (int)$pdo->lastInsertId();
         if ($cycleId && $value > 0) {
             $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, note, entry_date, created_at, worker_id, party) VALUES (?,?,?,?,?,?,?,?,?,?)')
                 ->execute([$cycleId, 'loss', 'كارثة', $b['title'], $value, $b['detail'] ?? null,
-                    (string)($b['entry_date'] ?? date('Y-m-d')), ff_now(), $workerId, (string)$wk['name']]);
+                    (string)($b['entry_date'] ?? ff_today()), ff_now(), $workerId, (string)$wk['name']]);
             $pdo->prepare('UPDATE incidents SET entry_id = ? WHERE id = ?')->execute([(int)$pdo->lastInsertId(), $incId]);
         }
     }
@@ -1860,7 +1860,7 @@ if ($r === 'partner-ledger' && $method === 'POST') {
     if ($amount <= 0) ff_fail('المبلغ لازم يكون أكبر من صفر');
     $item = trim((string)($b['item'] ?? ''));
     if ($kind === 'inkind' && $item === '') ff_fail('اكتب الشريك حطّ إيه');
-    $date = (string)($b['entry_date'] ?? date('Y-m-d'));
+    $date = (string)($b['entry_date'] ?? ff_today());
     $pdo->prepare('INSERT INTO partner_ledger (farm_id, partner_id, cycle_id, kind, amount, item, entry_date, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
         ->execute([$farmId, (int)$p['id'], !empty($b['cycle_id']) ? (int)$b['cycle_id'] : null, $kind, $amount, $item !== '' ? $item : null, $date, $b['note'] ?? null, ff_uid(), ff_now()]);
     ff_json(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
