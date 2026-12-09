@@ -98,7 +98,7 @@ export function CostSources({ extras, className = '' }) {
   )
 }
 
-export function EmptyState({ icon = 'pond', title, line, action, onAction }) {
+export function EmptyState({ icon = 'pond', title, line, action, onAction, actionIcon = 'plus' }) {
   return (
     <div className="mx-5 rounded-3xl border border-line bg-surface px-6 pb-8 pt-7 text-center shadow-[0_10px_30px_-18px_rgba(10,54,38,0.35)]">
       <div className="relative mx-auto grid h-[68px] w-[68px] place-items-center">
@@ -111,7 +111,7 @@ export function EmptyState({ icon = 'pond', title, line, action, onAction }) {
       {action ? (
         <button type="button" onClick={onAction}
           className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-deep px-4 text-[0.8333rem] font-bold text-white">
-          <Icon name="plus" size={16} /> {action}
+          <Icon name={actionIcon} size={16} /> {action}
         </button>
       ) : null}
     </div>

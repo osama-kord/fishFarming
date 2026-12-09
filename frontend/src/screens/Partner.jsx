@@ -40,6 +40,7 @@ export default function Partner() {
           title={setting.hasPartner ? `الشريك متسجّل: ${setting.name || 'من غير اسم'} — ${setting.share}%` : 'مفيش شريك على المزرعة'}
           line={setting.hasPartner ? 'مفيش فترة مقفولة لسه، أول ما تقفل دورة الحساب يطلع هنا.' : 'الربح كله ليك. لو دخل شريك، حدّد نسبته والحساب يطلع لوحده.'}
           action={setting.hasPartner ? 'تعديل الشريك' : 'حدّد الشريك'}
+          actionIcon="gear"
           onAction={openSetting}
         />
       </div>
