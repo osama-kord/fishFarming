@@ -58,11 +58,22 @@ export default function Feed() {
         const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
         if (!w) return null
         const kg = Math.round(Number(v.sacks) * w * 100) / 100
-        const total = v.price ? ` · ${money(Number(v.price) * Number(v.sacks))} جنيه` : ''
-        return `${v.sacks} شوال × ${w} كجم = ${kg} كجم${total}`
+        const total = v.price ? Number(v.price) * Number(v.sacks) : 0
+        const totalTxt = total ? ` · الإجمالي ${money(total)} جنيه` : ''
+        // سعر الكيلو بيتكتب جنب الإجمالي عشان الغلطة تبان قبل الحفظ مش بعده
+        const perKg = total > 0 && kg > 0 ? ` · ${one(total / kg)} جنيه للكيلو` : ''
+        return `${v.sacks} شوال × ${w} كجم = ${kg} كجم${totalTxt}${perKg}`
       },
       onSubmit: async (v) => {
         const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
+        // حماية: لو الرقم اللي في خانة سعر الشوال هو إجمالي النقلة، سعر الكيلو يطلع خرافي — بنوقف قبل ما يتسجل
+        const kgAll = Number(v.sacks) * w
+        const totalAll = v.price ? Number(v.price) * Number(v.sacks) : 0
+        if (kgAll > 0 && totalAll > 0 && totalAll / kgAll > 150) {
+          throw Object.assign(new Error('السعر مش منطقي'), {
+            fieldErrors: { price: `الإجمالي ${money(totalAll)} جنيه على ${kgAll} كجم يعني ${one(totalAll / kgAll)} جنيه للكيلو. الخانة دي سعر الشوال الواحد، مش إجمالي النقلة.` },
+          })
+        }
         const payload = {
           kind: v.kind === 'out' ? 'out' : 'in',
           feed_kind: 'feed',
