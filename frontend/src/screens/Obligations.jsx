@@ -3,6 +3,7 @@ import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState, E
 import { Num, Money, money, arDateFull, daysUntil, Counted, NOUN, DateText, today } from '../lib/format'
 import { bootstrap, addDue, saveObligation, deleteObligation, listOptions, payObligation, undoObligationPay } from '../lib/api'
 import { useData } from '../lib/useData'
+import AddButton from '../components/AddButton'
 
 // أنواع الالتزامات جاية من قوايم المزرعة. النوع ليه كود محفوظ في الداتا
 // (land/license/…) فالاسم في الليستة بيتطابق بالكود، وأي بند جديد بياخد other.
@@ -198,10 +199,7 @@ export default function Obligations() {
           )}
 
           <div className="mt-3 px-5">
-            <button type="button" onClick={addObligation}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
-              <Icon name="plus" size={16} /> ضيف استحقاق
-            </button>
+            <AddButton onClick={addObligation}>ضيف استحقاق</AddButton>
           </div>
         </>
       )}

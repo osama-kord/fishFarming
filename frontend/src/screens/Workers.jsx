@@ -3,6 +3,7 @@ import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState } 
 import { Num, Money, money, arDateFull, Counted, NOUN, countedText, DateText, today } from '../lib/format'
 import { bootstrap, addWorker, updateWorker, deleteWorker, payWorker, listNames, listOptions } from '../lib/api'
 import { useData } from '../lib/useData'
+import AddButton from '../components/AddButton'
 
 // وظايف العمال وطريقة الأجر جايين من قوايم المزرعة. طريقة الأجر ليها أكواد
 // محفوظة على العامل (month/day/sale_pct) فالاسم في الليستة بيتطابق بالكود.
@@ -196,10 +197,7 @@ export default function Workers() {
       </div>
 
       <div className="mt-3 px-5 pb-4">
-        <button type="button" onClick={addOne}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
-          <Icon name="plus" size={16} /> ضيف عامل
-        </button>
+        <AddButton onClick={addOne}>ضيف عامل</AddButton>
       </div>
     </div>
   )

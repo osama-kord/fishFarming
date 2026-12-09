@@ -3,6 +3,7 @@ import { Card, SectionHead, EmptyState, LoadState, showToast, askConfirm, openSh
 import { addSupplier, updateSupplier, deleteSupplier } from '../lib/api'
 import { Money as MoneyText, money, arDate, Counted, NOUN, countedText } from '../lib/format'
 import { useData } from '../lib/useData'
+import AddButton from '../components/AddButton'
 
 // الموردين: لكل مورد رصيد واحد بدل صفوف ديون متفرقة.
 // الرصيد هو اللي عليه من ديون مفتوحة، وتحت كل مورد الديون اللي كوّنته والنقلات اللي جت منه.
@@ -159,10 +160,7 @@ export default function Suppliers({ onTab }) {
         </div>
       )}
       <div className="mt-3 px-5">
-        <button type="button" onClick={newSupplier}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line text-[0.8333rem] font-extrabold text-ink-2">
-          ضيف مورد
-        </button>
+        <AddButton onClick={newSupplier}>ضيف مورد</AddButton>
       </div>
       <div className="h-4" />
     </div>

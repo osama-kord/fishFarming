@@ -33,6 +33,14 @@ export function one(value) {
   return (Math.round(n * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 })
 }
 
+// متوسط: لو المقام صفر مفيش متوسط — بنرجع null عشان يتكتب «—» مش NaN
+export const avg = (num, den, digits = 1) => {
+  const n = Number(num), d = Number(den)
+  if (!Number.isFinite(n) || !Number.isFinite(d) || d <= 0) return null
+  const f = 10 ** digits
+  return Math.round((n / d) * f) / f
+}
+
 // two decimals, for invoice-style documents
 export function money2(value) {
   if (value === null || value === undefined || value === '') return '—'

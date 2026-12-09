@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Num, Money, money, one, arDate, Counted, NOUN, today, DateText } from '../lib/format'
+import { Num, Money, money, one, avg, arDate, Counted, NOUN, today, DateText } from '../lib/format'
 import { bootstrap, addFuel, addPower, deletePower, addMachine, updateMachine, deleteMachine } from '../lib/api'
 import { useData } from '../lib/useData'
+import AddButton from '../components/AddButton'
 
 export default function Machines() {
   const { d, error, reload, setD } = useData()
@@ -11,7 +12,7 @@ export default function Machines() {
   const ms = d.machines
   const liters = ms.reduce((s, m) => s + m.liters, 0)
   const cost = ms.reduce((s, m) => s + m.cost, 0)
-  const price = Math.round((cost / liters) * 10) / 10
+  const price = avg(cost, liters, 1)
 
   const cuts = d.powerCuts || []
   const cutMin = cuts.reduce((s, c) => s + c.minutes, 0)
@@ -98,6 +99,23 @@ export default function Machines() {
         if (!(l > 0) || !(p > 0)) return ''
         return `${l.toLocaleString('en-US')} لتر × ${p.toLocaleString('en-US')} جنيه = ${Math.round(l * p).toLocaleString('en-US')} جنيه`
       },
+      liveWarn: (v) => {
+        // التحذير بيتطلع بس لو السولار فعلًا مش هيدخل تكلفة أي دورة:
+        // الموتور الحر بيتحسب لو فيه دورة على المزرعة كلها في التاريخ ده،
+        // والموتور المربوط بيتحسب لو فيه دورة على حوضه في التاريخ ده (شغالة أو مقفولة).
+        const m = ms.find((x) => String(x.id) === String(v.machine_id))
+        if (!m) return ''
+        const day = v.entry_date || today()
+        const covers = (c, dt) => !!c && String(c.start_date || '') <= dt && (!c.end_date || String(c.end_date) >= dt)
+        const cyc = (d.cycles || []).filter(Boolean)
+        const pond = ponds.find((p2) => p2.id === m.pondId)
+        if (!pond) {
+          if (cyc.some((c) => !c.pond_id && covers(c, day))) return ''
+          return 'السولار ده مش هيحسب على أي دورة — الموتور مش مربوط بحوض، ومفيش دورة على المزرعة كلها في التاريخ ده. اربطه بحوض من تعديل الموتور.'
+        }
+        if (cyc.some((c) => c.pond_id === pond.id && covers(c, day))) return ''
+        return `السولار ده مش هيحسب على أي دورة — ${pond.name} مفيهوش دورة في التاريخ ده.`
+      },
       onSubmit: async (v) => {
         // حماية: سعر اللتر مش سعر التعبئة كلها
         if (+v.price_per_liter > 50) {
@@ -124,7 +142,7 @@ export default function Machines() {
         <Card className="p-3.5">
           <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة السولار</div>
           <div className="mt-0.5 text-[1.2222rem] font-extrabold"><Money value={cost} /></div>
-          <div className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">متوسط اللتر <Num>{price}</Num> جنيه</div>
+          <div className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">{price === null ? 'متوسط اللتر —' : <>متوسط اللتر <Num>{one(price)}</Num> جنيه</>}</div>
         </Card>
       </div>
 
@@ -221,10 +239,7 @@ export default function Machines() {
         </div>
       ) : null}
       <div className="mt-2 px-5">
-        <button type="button" onClick={() => motorSheet(null)}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line text-[0.8333rem] font-extrabold text-ink-2">
-          <Icon name="plus" size={16} /> ضيف موتور
-        </button>
+        <AddButton onClick={() => motorSheet(null)}>ضيف موتور</AddButton>
       </div>
 
       <div className="mt-3 px-5">

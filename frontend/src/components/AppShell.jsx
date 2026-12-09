@@ -9,6 +9,7 @@ import { logout, switchFarm, createFarm, updateFarm, deleteFarm, farmPurgePrevie
 import { buildNeeds, useFeedRunout } from '../lib/needs'
 import { NeedsSheet } from './NeedsList'
 import FarmPhoto from './FarmPhoto'
+import AddButton from './AddButton'
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -408,11 +409,7 @@ export default function AppShell({ tab, onTab, children }) {
               className="mb-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line text-[0.8333rem] font-extrabold text-ink-2">
               بيانات المزرعة (الاسم وصاحبها وتليفونه)
             </button>
-            <button type="button" onClick={() => { setFarmSheet(false); addFarm() }} disabled={busyFarm}
-              className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl border border-dashed border-line px-3 text-start">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep-ink"><Icon name="plus" size={15} /></span>
-              <span className="text-[0.8333rem] font-extrabold">ضيف مزرعة</span>
-            </button>
+            <AddButton onClick={() => { setFarmSheet(false); addFarm() }} disabled={busyFarm}>ضيف مزرعة</AddButton>
             {manyFarms ? (
               <button type="button" onClick={removeFarm} disabled={busyFarm}
                 className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start text-clay">

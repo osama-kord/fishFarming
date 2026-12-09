@@ -3,6 +3,7 @@ import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, usePaged, MoreButton } from '../components/ui'
 import { Num, money, one, count, Counted, NOUN, countedText, arDate, DateText, today } from '../lib/format'
 import { getFeed, addFeedMove, updateFeedMove, deleteFeedMove } from '../lib/api'
+import AddButton from '../components/AddButton'
 
 // مخزن العلف: علف مصنّع بالشوال، وسبلة بالعربية (نقلة). كل نوع ليه رصيده وسعره،
 // لأن السبلة أرخص بكتير ومتوسط واحد للاتنين بيخلي الرصيد يكذب على المزارع.
@@ -265,10 +266,7 @@ function KindCard({ label, unit, k, onAdd, emptyLine }) {
           <span className="text-[0.7778rem] font-semibold text-ink-3">مفيش مسجل</span>
         </div>
         <p className="mt-1 text-[0.7778rem] font-semibold leading-relaxed text-ink-3">{emptyLine}</p>
-        <button type="button" onClick={onAdd}
-          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-2 text-[0.7778rem] font-bold text-ink-2 active:bg-paper-2">
-          <Icon name="plus" size={14} /> ضيف
-        </button>
+        <AddButton onClick={onAdd}>ضيف</AddButton>
       </Card>
     )
   }

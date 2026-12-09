@@ -1563,6 +1563,7 @@ if ($r === 'fuel' && $method === 'POST') {
     $price = (float)($b['price_per_liter'] ?? 0);
     $amount = isset($b['amount']) ? (float)$b['amount'] : round($liters * $price, 2);
     if ($liters <= 0) ff_fail('عدد اللترات لازم يكون أكبر من صفر');
+    if ($price <= 0) ff_fail('سعر اللتر لازم يكون أكبر من صفر — من غيره التعبئة بتتحسب صفر ومش بتظهر في تكلفة الدورة.');
     if ($price > 50) ff_fail('السعر مش منطقي: ' . number_format($price) . ' جنيه للتر. الخانة دي سعر اللتر الواحد، مش إجمالي التعبئة.');
     $pdo->prepare('INSERT INTO fuel_logs (machine_id, liters, price_per_liter, amount, hours, entry_date, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
         ->execute([$machineId, $liters, $price, $amount, (float)($b['hours'] ?? 0), (string)($b['entry_date'] ?? ff_today()), $b['note'] ?? null, ff_now()]);

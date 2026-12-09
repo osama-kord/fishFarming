@@ -464,6 +464,12 @@ export function SheetHost() {
             {spec.liveTotal(values)}
           </div>
         ) : null}
+        {spec.liveWarn && spec.liveWarn(values) ? (
+          <div className="mt-3 flex items-start gap-2 rounded-xl bg-clay-soft px-3.5 py-2.5 text-[0.8333rem] font-bold leading-5 text-clay">
+            <Icon name="alert" size={15} />
+            <span>{spec.liveWarn(values)}</span>
+          </div>
+        ) : null}
         {spec.onDelete ? (
           <button type="button" disabled={busy}
             onClick={async () => {

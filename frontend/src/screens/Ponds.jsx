@@ -5,6 +5,7 @@ import { Num, Money, money, one, Counted, NOUN } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { openPondSheet, removePond } from '../lib/pondSheets'
 import { useData } from '../lib/useData'
+import AddButton from '../components/AddButton'
 
 export default function Ponds({ onTab }) {
   const { d, error, reload, setD } = useData()
@@ -59,9 +60,7 @@ export default function Ponds({ onTab }) {
         ))}
       </div>
       <div className="mt-3 px-5">
-        <button type="button" onClick={addNewPond} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
-          <Icon name="plus" size={16} /> ضيف حوض
-        </button>
+        <AddButton onClick={addNewPond}>ضيف حوض</AddButton>
       </div>
     </div>
   )
