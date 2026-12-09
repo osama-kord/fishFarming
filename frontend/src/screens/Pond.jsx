@@ -122,7 +122,7 @@ export default function Pond({ pondId, onTab }) {
       ? `الدورة فيها ${count(lots.length, NOUN.lot)}، وكلهم هيتجمعوا في تكلفة كيلو واحدة. `
       : ''
     const ok = await askConfirm(
-      `${lotsLine}هتقفل ${live.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${one(t.costPerKg)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
+      `${lotsLine}هتقفل ${live.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${Number(t.costPerKg).toFixed(2)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
       { title: 'اقفل الدورة', danger: true, confirmLabel: 'اقفل' },
     )
     if (!ok) return
