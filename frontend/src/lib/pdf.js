@@ -150,6 +150,11 @@ function colWidths(x, doc, avail) {
   const total = weights.reduce((a, b) => a + b, 0) || 1
   // الجدول بياخد عرض محتواه، وبيتقلّص بس لو المحتوى أوسع من الصفحة.
   // التمديد على عرض الصفحة كان بيسيب فراغ كبير بين العمودين.
+  // الجدول بياخد عرض محتواه، وبنتقلّص بس لو المحتوى أوسع من الصفحة.
+  // ولو المحتوى ضيق جداً، بنمدّه لحد 60% من عرض الصفحة عشان الورقة ما تبانش فاضية،
+  // وبنسيب الباقي فراغ على الشمال (اتجاه عربي) فالأعمدة تفضل قريبة من بعض.
+  const minW = avail * 0.6
+  if (total < minW) return weights.map((w) => (w / total) * minW)
   if (total <= avail) return weights
   return weights.map((w) => (w / total) * avail)
 }
