@@ -24,33 +24,33 @@
   --font-sans: "Cairo", ui-sans-serif, system-ui, sans-serif;
 
   /* paper & ink */
-  --color-paper: #F6F3EC;
-  --color-paper-2: #EFEBE1;
+  --color-paper: #FBF8F1;
+  --color-paper-2: #F2EDE2;
   --color-surface: #FFFFFF;
-  --color-ink: #0E1B17;
-  --color-ink-2: #4C5B54;
-  --color-ink-3: #7E8C85;
-  --color-line: #E4DED0;
-  --color-line-2: #F0EBDF;
+  --color-ink: #1A1A17;
+  --color-ink-2: #6B6A62;
+  --color-ink-3: #8A8880;
+  --color-line: #E7E1D3;
+  --color-line-2: #F1ECDF;
 
   /* brand */
-  --color-deep: #0D3F31;
-  --color-deep-2: #082B22;
-  --color-green: #0E7C59;
-  --color-green-soft: #E6F1EB;
-  --color-clay: #B2542E;
-  --color-clay-soft: #FAEDE5;
-  --color-gold: #C9A65A;
-  --color-gold-soft: #F5EBD7;
-  --color-sky: #2E6E8E;
-  --color-sky-soft: #E7F0F5;
+  --color-deep: #0A3626;
+  --color-deep-2: #072A1D;
+  --color-green: #14543C;
+  --color-green-soft: #DCEBE2;
+  --color-clay: #B4763A;
+  --color-clay-soft: #F4E7D7;
+  --color-gold: #B4763A;
+  --color-gold-soft: #F4E7D7;
+  --color-sky: #2E7D5B;
+  --color-sky-soft: #DCEBE2;
 
   /* «المختار» في أي مجموعة أزرار: خلفية ونص بيتبدلوا مع بعض، عشان النص ما يختفيش في الوضع الغامق */
-  --color-pick: #0D3F31;
+  --color-pick: #14543C;
   --color-pick-ink: #FFFFFF;
   /* نص بلون العلامة على خلفية فاتحة (أرقام، أيقونات) */
-  --color-deep-ink: #0D3F31;
-  --color-gold-ink: #8A6A22;
+  --color-deep-ink: #14543C;
+  --color-gold-ink: #8A5A24;
   --color-clay-ink: #FFFFFF;
 }
 
@@ -85,28 +85,28 @@
 /* الورقة اللي بتتطبع أو بتتصوّر (فاتورة، إيصال، إذن) بتفضل فاتحة في الوضع الغامق:
    نفس التوكنز الفاتحة بترجع جوّه العنصر، فالورقة تطلع زي ما هي على الشاشة وفي الطباعة. */
 .light-island {
-  --color-paper: #F6F3EC;
-  --color-paper-2: #EFEBE1;
+  --color-paper: #FBF8F1;
+  --color-paper-2: #F2EDE2;
   --color-surface: #FFFFFF;
-  --color-ink: #0E1B17;
-  --color-ink-2: #4C5B54;
-  --color-ink-3: #7E8C85;
-  --color-line: #E4DED0;
-  --color-line-2: #F0EBDF;
-  --color-deep: #0D3F31;
-  --color-deep-2: #082B22;
-  --color-green: #0E7C59;
-  --color-green-soft: #E6F1EB;
-  --color-clay: #B2542E;
-  --color-clay-soft: #FAEDE5;
-  --color-gold: #C9A65A;
-  --color-gold-soft: #F5EBD7;
-  --color-sky: #2E6E8E;
-  --color-sky-soft: #E7F0F5;
-  --color-pick: #0D3F31;
+  --color-ink: #1A1A17;
+  --color-ink-2: #6B6A62;
+  --color-ink-3: #8A8880;
+  --color-line: #E7E1D3;
+  --color-line-2: #F1ECDF;
+  --color-deep: #0A3626;
+  --color-deep-2: #072A1D;
+  --color-green: #14543C;
+  --color-green-soft: #DCEBE2;
+  --color-clay: #B4763A;
+  --color-clay-soft: #F4E7D7;
+  --color-gold: #B4763A;
+  --color-gold-soft: #F4E7D7;
+  --color-sky: #2E7D5B;
+  --color-sky-soft: #DCEBE2;
+  --color-pick: #14543C;
   --color-pick-ink: #FFFFFF;
-  --color-deep-ink: #0D3F31;
-  --color-gold-ink: #8A6A22;
+  --color-deep-ink: #14543C;
+  --color-gold-ink: #8A5A24;
   --color-clay-ink: #FFFFFF;
   color: var(--color-ink);
   background-color: #FFFFFF;

@@ -7,7 +7,7 @@ import { shrink } from '../lib/photo'
 /* ── surfaces ─────────────────────────────────────────────── */
 export function Card({ children, className = '', as: Tag = 'div', ...rest }) {
   return (
-    <Tag className={`rounded-2xl border border-line bg-surface ${className}`} {...rest}>
+    <Tag className={`rounded-3xl border border-line bg-surface shadow-[0_10px_30px_-18px_rgba(10,54,38,0.35)] ${className}`} {...rest}>
       {children}
     </Tag>
   )
