@@ -70,7 +70,7 @@ export default function Prices() {
                     </div>
                   </div>
                   {ch ? (
-                    <p className={`mt-1.5 text-[0.7778rem] font-extrabold ${ch.tone === 'green' ? 'text-green' : ch.tone === 'clay' ? 'text-clay' : 'text-ink-3'}`}>{ch.text}</p>
+                    <p className={`mt-1.5 text-[0.7778rem] font-extrabold ${ch.tone === 'green' ? 'text-ink' : ch.tone === 'clay' ? 'text-clay' : 'text-ink-3'}`}>{ch.text}</p>
                   ) : null}
                   {p.events.length > 1 ? (
                     <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
@@ -104,7 +104,7 @@ export default function Prices() {
               </div>
               <div className="ms-auto text-end">
                 <div className="text-[0.7778rem] font-semibold text-ink-3">عمولته</div>
-                <div className="text-[1rem] font-extrabold text-clay"><Money value={b.commission} /></div>
+                <div className="text-[1rem] font-extrabold text-ink"><Money value={b.commission} /></div>
               </div>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line-2 pt-2">

@@ -158,7 +158,7 @@ export default function Home({ onOpen, onTab }) {
               ? { text: 'مخلوط — مفيش سعر واحد للمقارنة', tone: 'text-ink-3' }
               : { text: 'لسه ما فيش سعر', tone: 'text-ink-3' })
             : diff >= 0
-              ? { text: `رابح ${one(Math.abs(diff))} جنيه في الكيلو`, tone: 'text-green' }
+              ? { text: `رابح ${one(Math.abs(diff))} جنيه في الكيلو`, tone: 'text-ink' }
               : { text: `خسران ${one(Math.abs(diff))} في الكيلو`, tone: 'text-clay' }
           // العمود التالت ما بيتكتبش «مفيش» والتحت كمان «لسه ما فيش سعر»: الحقيقة تقال مرة واحدة
           const stats = [

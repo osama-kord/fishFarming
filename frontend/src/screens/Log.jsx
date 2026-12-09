@@ -222,7 +222,7 @@ export default function Log() {
                     </div>
                   ) : null}
                 </div>
-                <div className={`shrink-0 text-[1rem] font-extrabold ${e.kind === 'sale' ? 'text-green' : ''}`}>
+                <div className={`shrink-0 text-[1rem] font-extrabold ${e.kind === 'sale' ? 'text-ink' : ''}`}>
                   {e.kind === 'feed' && !e.amount
                     ? (e.feedCost
                       ? <Money value={e.feedCost} currency="" />

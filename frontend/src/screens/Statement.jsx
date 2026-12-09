@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, LoadState, showToast } from '../components/ui'
-import { Money as MoneyText, money, arDate, Counted, NOUN } from '../lib/format'
+import { Money as MoneyText, money, arDate, Counted, NOUN, numTone } from '../lib/format'
 import { getStatement } from '../lib/api'
 import { buildReportPdf } from '../lib/pdf'
 
@@ -91,7 +91,7 @@ export default function Statement({ who, onTab }) {
       <div className="mt-3 px-5">
         <Card className="p-4">
           <p className="text-[0.7778rem] font-bold text-ink-3">{sideIn ? 'فاضل عليه' : 'فاضل له'}</p>
-          <p className="mt-1 text-[1.6667rem] font-extrabold leading-none">
+          <p className={`mt-1 text-[1.6667rem] font-extrabold leading-none ${numTone(true, d.balance)}`}>
             <MoneyText value={Math.abs(d.balance)} currency="" /> <span className="text-[0.7778rem] font-bold text-ink-3">جنيه</span>
           </p>
           <p className="mt-2 text-[0.7778rem] font-semibold text-ink-3">
@@ -115,7 +115,7 @@ export default function Statement({ who, onTab }) {
                   </p>
                 </div>
                 <div className="shrink-0 text-end">
-                  <p className={`text-[1rem] font-extrabold leading-none ${r.debit > r.credit ? 'text-clay' : 'text-green'}`}>
+                  <p className={`text-[1rem] font-extrabold leading-none text-ink`}>
                     <MoneyText value={r.debit > r.credit ? r.debit : r.credit} currency="" />
                   </p>
                   <p className="mt-1 text-[0.7778rem] font-bold text-ink-3">

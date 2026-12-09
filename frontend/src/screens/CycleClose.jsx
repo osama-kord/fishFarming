@@ -188,7 +188,7 @@ export default function CycleClose({ onTab } = {}) {
             <>
               <div className={`flex items-baseline justify-between gap-3 ${(closed.commissionOther || 0) > 0 ? 'mt-2 border-t border-line-2 pt-2' : ''}`}>
                 <span className="text-[0.8333rem] font-bold">عمولات ليك إنت</span>
-                <span className="text-[1rem] font-extrabold text-green"><Money value={closed.commissionSelf || 0} /></span>
+                <span className="text-[1rem] font-extrabold text-ink"><Money value={closed.commissionSelf || 0} /></span>
               </div>
               <p className="mt-0.5 text-[0.7778rem] font-semibold leading-4 text-ink-3">
                 دخل تاني في الدورة: بيدخل الربح وإيدك، ومش جزء من إيراد البيعة عشان ما يتعدش مرتين.

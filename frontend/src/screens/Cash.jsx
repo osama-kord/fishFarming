@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Money as MoneyText, money, arDate, Counted, countedText, NOUN, today } from '../lib/format'
+import { Money as MoneyText, money, arDate, Counted, countedText, NOUN, today, numTone } from '../lib/format'
 import { addPayment, deletePayment, addHandover, deleteHandover, renameCashHand, bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 import ReceiptOverlay, { METHOD_LABEL } from '../components/Receipt'
@@ -136,7 +136,7 @@ export default function Cash() {
             <Card key={h.name} className="p-3.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[0.8333rem] font-extrabold">{h.name}</span>
-                <span className={`text-[1.2222rem] font-extrabold ${h.inHand < 0 ? 'text-clay' : ''}`}>
+                <span className={`text-[1.2222rem] font-extrabold ${h.inHand < 0 ? 'text-clay' : numTone(true, h.inHand)}`}>
                   <MoneyText value={h.inHand} />
                 </span>
               </div>

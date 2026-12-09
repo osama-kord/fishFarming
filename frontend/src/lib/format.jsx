@@ -4,6 +4,10 @@ export function Num({ children, className = '' }) {
   return <bdi dir="ltr" className={`money ${className}`}>{children}</bdi>
 }
 
+// لون الأرقام في النظام كله: رقم واحد بس أخضر في الشاشة (الرقم اللي الشاشة معمولة
+// عشانه)، وكل الأرقام التانية حبر أسود، والأصفار رمادي، والبنّي للتحذير بس.
+export const numTone = (hero, value) => (Number(value) === 0 ? 'text-ink-3' : hero ? 'text-green' : 'text-ink')
+
 export function Money({ value, currency = 'جنيه', className = '', unitClass = '' }) {
   return (
     <span className={`inline-flex items-baseline gap-1 ${className}`}>

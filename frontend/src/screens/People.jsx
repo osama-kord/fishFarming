@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, LoadState } from '../components/ui'
-import { Money, Num, money, arDate, Counted, NOUN } from '../lib/format'
+import { Money, Num, money, arDate, Counted, NOUN, numTone } from '../lib/format'
 import { getFeed } from '../lib/api'
 import { buildPeople, netLabel } from '../lib/people'
 import { useData } from '../lib/useData'
@@ -46,10 +46,10 @@ export default function People({ onTab }) {
       ) : (
         <>
           <div className="mx-5 mt-3 grid gap-1.5 rounded-xl border border-line bg-surface px-4 py-3">
-            {totals.map(([l, v, dir]) => (
+            {totals.map(([l, v], i) => (
               <div key={l} className="flex items-baseline justify-between gap-2">
                 <span className="text-[0.7778rem] font-semibold text-ink-3">{l}</span>
-                <span className={`text-[0.8889rem] font-extrabold ${dir === 'in' ? 'text-green' : 'text-clay'}`}><Money value={v} /></span>
+                <span className={`text-[0.8889rem] font-extrabold ${numTone(i === 0, v)}`}><Money value={v} /></span>
               </div>
             ))}
           </div>
@@ -78,7 +78,7 @@ export default function People({ onTab }) {
                       ) : null}
                     </span>
                     <span className="shrink-0 text-end">
-                      <span className={`block text-[1rem] font-extrabold ${lab.tone === 'in' ? 'text-green' : lab.tone === 'out' ? 'text-clay' : 'text-ink-3'}`}>
+                      <span className={`block text-[1rem] font-extrabold ${Number(p.net) ? 'text-ink' : 'text-ink-3'}`}>
                         {Number(p.net) ? <Num>{money(Math.abs(p.net))}</Num> : 'مفيش رصيد'}
                       </span>
                       <span className="block text-[0.7222rem] font-bold text-ink-3">{lab.text}</span>
@@ -127,7 +127,7 @@ export function Person({ who, onTab }) {
             </p>
             <Pill tone={lab.tone === 'in' ? 'green' : lab.tone === 'out' ? 'clay' : undefined}>{lab.text}</Pill>
           </div>
-          <p className={`mt-1 text-[1.4444rem] font-extrabold ${lab.tone === 'in' ? 'text-green' : lab.tone === 'out' ? 'text-clay' : 'text-ink-3'}`}>
+          <p className={`mt-1 text-[1.4444rem] font-extrabold ${numTone(true, p.net)}`}>
             {Number(p.net) ? <Money value={Math.abs(p.net)} /> : 'مفيش رصيد'}
           </p>
           {parts.length > 1 ? (
@@ -135,7 +135,7 @@ export function Person({ who, onTab }) {
               {parts.map(([l, v, dir]) => (
                 <div key={l} className="flex items-baseline justify-between gap-2">
                   <span className="text-[0.8333rem] font-semibold text-ink-2">{l}</span>
-                  <span className={`text-[0.8889rem] font-extrabold ${dir === 'in' ? 'text-green' : 'text-clay'}`}><Money value={v} /></span>
+                  <span className="text-[0.8889rem] font-extrabold text-ink"><Money value={v} /></span>
                 </div>
               ))}
             </div>

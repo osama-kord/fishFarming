@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Num, Money, money, one, arDate, today, DateText, Counted, NOUN } from '../lib/format'
+import { Num, Money, money, one, arDate, today, DateText, Counted, NOUN, numTone } from '../lib/format'
 import { bootstrap, addSettlement, reportUrl, setPartnerSetting, addPartnerMove, deletePartnerMove, closePartnerPeriod, reversePartnerPeriod } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -135,27 +135,27 @@ export default function Partner() {
           <div className="flex items-start justify-between">
             <div>
               <div className="text-[0.7778rem] font-semibold text-ink-3">نصيب {p.name} من الدورة اللي قفلت</div>
-              <div className="mt-1 text-[1.6667rem] font-black"><Money value={p.his} /></div>
+              <div className={`mt-1 text-[1.6667rem] font-black ${numTone(true, p.his)}`}><Money value={p.his} /></div>
             </div>
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-paper-2 text-deep-ink"><Icon name="user" size={18} /></div>
           </div>
           <div className="ff-stats mt-3 border-t border-line-2 pt-3">
             <div>
               <div className="text-[0.7778rem] font-semibold text-ink-3">ربح الدورة</div>
-              <div className="text-[1rem] font-extrabold"><Money value={p.profit} currency="" /></div>
+              <div className={`text-[1rem] font-extrabold ${numTone(false, p.profit)}`}><Money value={p.profit} currency="" /></div>
             </div>
             <div className="border-s border-line-2 ps-2">
               <div className="text-[0.7778rem] font-semibold text-ink-3">المسحوبات</div>
-              <div className="text-[1rem] font-extrabold"><Money value={p.advances} currency="" /></div>
+              <div className={`text-[1rem] font-extrabold ${numTone(false, p.advances)}`}><Money value={p.advances} currency="" /></div>
             </div>
             <div className="border-s border-line-2 ps-2">
               <div className="text-[0.7778rem] font-semibold text-ink-3">نصيبك</div>
-              <div className="text-[1rem] font-extrabold"><Money value={p.mine} currency="" /></div>
+              <div className={`text-[1rem] font-extrabold ${numTone(false, p.mine)}`}><Money value={p.mine} currency="" /></div>
             </div>
           </div>
           <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-line-2 pt-3">
             <span className="text-[0.8333rem] font-semibold text-ink-2">الرصيد اللي في الدفتر</span>
-            <span className={`text-[1.1111rem] font-extrabold ${p.balance >= 0 ? 'text-deep-ink' : 'text-clay'}`}>
+            <span className={`text-[1.1111rem] font-extrabold ${Number(p.balance) === 0 ? 'text-ink-3' : p.balance < 0 ? 'text-clay' : 'text-ink'}`}>
               <Money value={Math.abs(p.balance || 0)} />
             </span>
           </div>
@@ -175,7 +175,7 @@ export default function Partner() {
           <div className="flex items-start justify-between">
             <div>
               <div className="text-[0.7778rem] font-semibold text-ink-3">الرصيد اللي في الدفتر</div>
-              <div className={`mt-1 text-[1.6667rem] font-black ${p.balance >= 0 ? 'text-deep-ink' : 'text-clay'}`}>
+              <div className={`mt-1 text-[1.6667rem] font-black ${Number(p.balance) === 0 ? 'text-ink-3' : p.balance < 0 ? 'text-clay' : 'text-ink'}`}>
                 <Money value={Math.abs(p.balance || 0)} />
               </div>
               <div className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
@@ -229,7 +229,7 @@ export default function Partner() {
                     <DateText>{arDate(row.date)}</DateText>{row.periodId ? ' · مقفولة' : ''}{row.note ? ` · ${row.note}` : ''}
                   </p>
                 </div>
-                <p className={`text-[0.8333rem] font-extrabold ${row.kind === 'withdraw' ? 'text-clay' : ''}`}>
+                <p className={`text-[0.8333rem] font-extrabold ${Number(row.amount) === 0 ? 'text-ink-3' : 'text-ink'}`}>
                   <Num>{money(row.amount)}</Num>
                 </p>
                 {row.locked ? null : (
@@ -285,7 +285,7 @@ export default function Partner() {
           <div className="flex items-center justify-between">
             <div>
               <div className="text-[0.7778rem] font-semibold text-ink-3">{p.settle >= 0 ? `المتبقي لـ${p.name}` : 'الشريك خد أكتر من نصيبه'}</div>
-              <div className={`mt-0.5 text-[1.5556rem] font-extrabold ${p.settle >= 0 ? 'text-deep-ink' : 'text-clay'}`}>
+              <div className={`mt-0.5 text-[1.5556rem] font-extrabold ${Number(p.settle) === 0 ? 'text-ink-3' : p.settle < 0 ? 'text-clay' : 'text-ink'}`}>
                 <Money value={Math.abs(p.settle)} />
               </div>
             </div>

@@ -417,7 +417,7 @@ export default function Harvest() {
                               <span className="shrink-0">
                                 <Num>{plain(l.boxes)}</Num> بوكسة · <Num>{plain(l.kg)}</Num> كجم
                                 {l.boxKg && h.boxKg && Number(l.boxKg) !== Number(h.boxKg) ? (
-                                  <span className="ms-1 font-extrabold text-clay">(بوكسة {plain(l.boxKg)} كجم)</span>
+                                  <span className="ms-1 font-extrabold text-ink">(بوكسة {plain(l.boxKg)} كجم)</span>
                                 ) : null}
                                 <button type="button" onClick={() => lineSheet(t, h, l)} className="ms-2 font-bold text-green">تعديل</button>
                                 <button type="button" onClick={() => removeLine(l)} className="ms-2 text-clay" aria-label="امسح السطر">×</button>

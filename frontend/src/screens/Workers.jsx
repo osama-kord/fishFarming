@@ -160,7 +160,7 @@ export default function Workers() {
                 </p>
               </button>
               <div className="text-end">
-                <div className={`text-[1rem] font-extrabold ${w.due === null ? 'text-ink-3' : w.due > 0 ? 'text-clay' : 'text-green'}`}>
+                <div className={`text-[1rem] font-extrabold ${w.due === null || w.due === 0 ? 'text-ink-3' : w.due < 0 ? 'text-clay' : 'text-ink'}`}>
                   {w.due === null ? 'مش معروف' : w.due > 0 ? <Money value={w.due} currency="" /> : w.due < 0 ? `+${money(-w.due)}` : '—'}
                 </div>
                 <div className="text-[0.7778rem] font-bold text-ink-3">{w.due === null ? 'أيامه مش مسجلة' : w.due > 0 ? 'فاضل له' : w.due < 0 ? 'زيادة' : 'متساوي'}</div>

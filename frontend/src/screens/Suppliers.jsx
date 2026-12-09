@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Card, SectionHead, EmptyState, LoadState, showToast, askConfirm, openSheet } from '../components/ui'
 import { addSupplier, updateSupplier, deleteSupplier } from '../lib/api'
-import { Money as MoneyText, money, arDate, Counted, NOUN, countedText } from '../lib/format'
+import { Money as MoneyText, money, arDate, Counted, NOUN, countedText, numTone } from '../lib/format'
 import { useData } from '../lib/useData'
 import AddButton from '../components/AddButton'
 
@@ -53,7 +53,7 @@ export default function Suppliers({ onTab }) {
         <Card className="p-3.5">
           <div className="flex items-baseline justify-between">
             <span className="text-[0.7778rem] font-bold text-ink-2">إجمالي اللي عليك للموردين</span>
-            <span className="text-[1.2222rem] font-extrabold text-clay"><MoneyText value={total} /></span>
+            <span className={`text-[1.2222rem] font-extrabold ${numTone(true, total)}`}><MoneyText value={total} /></span>
           </div>
         </Card>
       </div>

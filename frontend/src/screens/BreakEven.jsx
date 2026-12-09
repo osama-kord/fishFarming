@@ -111,7 +111,7 @@ export default function BreakEven() {
                   </div>
                   <div className="border-s border-line-2 ps-2">
                     <div className="text-[0.7778rem] font-semibold text-ink-3">ربح الكيلو</div>
-                    <div className={`text-[0.8333rem] font-extrabold ${c.profitPerKg === null || !hasSales ? '' : c.profitPerKg >= 0 ? 'text-green' : 'text-clay'}`}>
+                    <div className={`text-[0.8333rem] font-extrabold ${c.profitPerKg === null || !hasSales ? '' : c.profitPerKg < 0 ? 'text-clay' : 'text-ink'}`}>
                       {hasSales && c.profitPerKg !== null && c.profitPerKg !== undefined ? <Num>{one(c.profitPerKg)}</Num> : '—'}
                     </div>
                   </div>

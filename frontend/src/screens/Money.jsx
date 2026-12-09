@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
-import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText, Counted, NOUN, today } from '../lib/format'
+import { Num, Money as MoneyText, money, arDate, DUE_LABEL, DateText, Counted, NOUN, today, numTone } from '../lib/format'
 import { bootstrap, recordCollection, recordSupplierPayment } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -46,11 +46,11 @@ export default function Money({ onTab }) {
       <div className="ff-stats2 grid grid-cols-2 gap-2 px-5">
         <Card className="p-3.5">
           <div className="text-[0.7778rem] font-semibold text-ink-3">ليه عند الناس</div>
-          <div className="mt-0.5 text-[1.2222rem] font-extrabold text-green"><MoneyText value={totalIn} /></div>
+          <div className={`mt-0.5 text-[1.2222rem] font-extrabold ${numTone(true, totalIn)}`}><MoneyText value={totalIn} /></div>
         </Card>
         <Card className="p-3.5">
           <div className="text-[0.7778rem] font-semibold text-ink-3">عليه للناس</div>
-          <div className="mt-0.5 text-[1.2222rem] font-extrabold text-clay"><MoneyText value={totalOut} /></div>
+          <div className={`mt-0.5 text-[1.2222rem] font-extrabold ${numTone(false, totalOut)}`}><MoneyText value={totalOut} /></div>
         </Card>
       </div>
       <div className="px-5 pt-2">

@@ -210,7 +210,7 @@ export function BuyerStatement({ buyer, farm, onOpen, onBack }) {
             <p className="font-semibold text-ink-3">اتقبض</p>
             <p className="font-extrabold"><Money value={buyer.amount - buyer.credit} /></p>
             <p className="font-semibold text-ink-3">الباقي عليه</p>
-            <p className="text-[1rem] font-extrabold text-clay"><Money value={buyer.credit} /></p>
+            <p className="text-[1rem] font-extrabold text-ink"><Money value={buyer.credit} /></p>
           </div>
 
           <p className="no-print mt-4 text-[0.7778rem] font-semibold text-ink-3">
@@ -260,7 +260,7 @@ export default function Papers() {
               </div>
               <div>
                 <p className="text-[0.7778rem] font-semibold text-ink-3">آجل</p>
-                <p className={`text-[1rem] font-extrabold ${totalCredit ? 'text-clay' : ''}`}><Num>{money(totalCredit)}</Num></p>
+                <p className={`text-[1rem] font-extrabold ${totalCredit ? 'text-ink' : 'text-ink-3'}`}><Num>{money(totalCredit)}</Num></p>
               </div>
             </div>
           </Card>
