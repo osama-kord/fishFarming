@@ -512,6 +512,10 @@ function ff_water_turns(PDO $pdo, int $farmId): array {
     $st = $pdo->prepare('SELECT * FROM water_turns WHERE farm_id = ? ORDER BY turn_date DESC, from_time DESC, id DESC LIMIT 120');
     $st->execute([$farmId]);
     $names = ff_user_names($pdo);
+    $wnames = [];
+    $ws = $pdo->prepare('SELECT id, name FROM workers WHERE farm_id = ?');
+    $ws->execute([$farmId]);
+    foreach ($ws->fetchAll(PDO::FETCH_ASSOC) as $w) $wnames[(int)$w['id']] = $w['name'];
     $counts = [];
     $cs = $pdo->prepare('SELECT turn_id, COUNT(*) AS n FROM water_readings WHERE farm_id = ? AND turn_id IS NOT NULL GROUP BY turn_id');
     $cs->execute([$farmId]);
@@ -531,6 +535,8 @@ function ff_water_turns(PDO $pdo, int $farmId): array {
             'answeredAt' => $answer ? $r['answered_at'] : null,
             'answeredBy' => ($answer && !empty($r['answered_by'])) ? ($names[(int)$r['answered_by']] ?? null) : null,
             'readings' => $counts[(int)$r['id']] ?? 0,
+            'workerId' => !empty($r['worker_id']) ? (int)$r['worker_id'] : null,
+            'worker' => !empty($r['worker_id']) ? ($wnames[(int)$r['worker_id']] ?? null) : null,
         ];
     }
     return $out;

@@ -20,6 +20,7 @@ export default function Water() {
   const { d, error, reload, setD } = useData()
   const now = new Date()
   const turns = sortTurns(d?.waterTurns || []).reverse()
+  const workers = d?.workers || []
   const pg = usePaged(turns.length, 30)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
@@ -41,6 +42,7 @@ export default function Water() {
       description: 'اكتب الميعاد اللي المية بتوصلك فيه. التطبيق يفضل يوريهالك على الرئيسية قبل الميعاد وفي وقته.',
       submitLabel: 'احفظ',
       fields: [
+        { name: 'worker_id', label: 'مين نازل؟', type: 'select', options: [{ value: '', label: 'اختار العامل' }, ...workers.map((w) => ({ value: String(w.id), label: w.role ? `${w.name} · ${w.role}` : w.name }))], hint: 'اللي هيفتح المية ويراقبها' },
         { name: 'date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
         { name: 'from', label: 'من', type: 'select', options: timeOptions, required: true },
         { name: 'to', label: 'لحد', type: 'select', options: timeOptions, required: true },
@@ -50,7 +52,7 @@ export default function Water() {
       onSubmit: async (v) => {
         if (!v.from || !v.to) throw Object.assign(new Error('اختار وقت المناوبة'), { fieldErrors: { from: !v.from ? 'اختار من امتى' : undefined, to: !v.to ? 'اختار لحد امتى' : undefined } })
         if (String(v.to) <= String(v.from)) throw Object.assign(new Error('وقت النهاية لازم يكون بعد البداية'), { fieldErrors: { to: 'لازم يكون بعد البداية' } })
-        await addWaterTurn({ date: v.date || today(), from: v.from, to: v.to, source: v.source || '', note: v.note || null })
+        await addWaterTurn({ date: v.date || today(), from: v.from, to: v.to, source: v.source || '', note: v.note || null, worker_id: v.worker_id || null })
         return v
       },
     })
@@ -88,6 +90,7 @@ export default function Water() {
                   <span className="font-semibold text-ink-3"> · <DateText>{turnWindow(t)}</DateText></span>
                 </p>
                 <p className="text-[0.7778rem] font-semibold text-ink-3">
+                  {t.worker ? <>{t.worker} · </> : null}
                   {t.source || 'مش محدد'}
                   {t.note ? ` · ${t.note}` : null}
                 </p>

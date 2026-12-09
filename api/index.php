@@ -1097,8 +1097,14 @@ if ($r === 'water-turns' && !$id) {
         if (!$okTime($from) || !$okTime($to)) ff_fail('اختار وقت المناوبة من وإلى');
         if (strcmp($to, $from) <= 0) ff_fail('وقت النهاية لازم يكون بعد البداية');
         $kind = (($b['kind'] ?? 'turn') === 'none') ? 'none' : 'turn';
-        $pdo->prepare('INSERT INTO water_turns (farm_id, kind, turn_date, from_time, to_time, source, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?)')
-            ->execute([$farmId, $kind, $date, $from, $to, trim((string)($b['source'] ?? '')), ($b['note'] ?? null), ff_now(), ff_uid()]);
+        $wkr = isset($b['worker_id']) && $b['worker_id'] !== '' ? (int)$b['worker_id'] : null;
+        if ($wkr !== null) {
+            $chk = $pdo->prepare('SELECT id FROM workers WHERE id = ? AND farm_id = ?');
+            $chk->execute([$wkr, $farmId]);
+            if (!$chk->fetchColumn()) $wkr = null;
+        }
+        $pdo->prepare('INSERT INTO water_turns (farm_id, kind, turn_date, from_time, to_time, source, note, created_at, user_id, worker_id) VALUES (?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $kind, $date, $from, $to, trim((string)($b['source'] ?? '')), ($b['note'] ?? null), ff_now(), ff_uid(), $wkr]);
         ff_json(['waterTurns' => ff_water_turns($pdo, $farmId)], 201);
     }
     ff_json(['waterTurns' => ff_water_turns($pdo, $farmId)]);

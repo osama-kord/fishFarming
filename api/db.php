@@ -482,6 +482,7 @@ function ff_migrate(PDO $pdo, string $driver): void {
     try { $pdo->exec('ALTER TABLE stocking_lots ADD COLUMN drying_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // القراية ممكن تتعلّق بمناوبة، فالقراية الوحشة يبقى ليها سبب مكتوب جنبها
     try { $pdo->exec('ALTER TABLE water_readings ADD COLUMN turn_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    try { $pdo->exec('ALTER TABLE water_turns ADD COLUMN worker_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // وزن البوكسة في الطلعة: خانة واحدة بتتنسخ على كل سطر، والسطر يقدر يغيّرها
     // (البوكس اللي في آخر العربية بيبقى 10 أو 12 كيلو، والفلوس بتمشي على وزنه هو)
     try { $pdo->exec('ALTER TABLE harvests ADD COLUMN box_kg DECIMAL(6,2) NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }

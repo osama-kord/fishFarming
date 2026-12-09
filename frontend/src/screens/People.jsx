@@ -140,27 +140,6 @@ export function Person({ who, onTab }) {
         </Card>
       </div>
 
-      <SectionHead title="الحركات" note={<Counted n={p.moves.length} forms={NOUN.entry} />} />
-      <div className="grid grid-cols-1 gap-2 px-5">
-        {p.moves.map((m, i) => (
-          <Card key={`${m.source}-${i}`} className="p-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <p className="truncate text-[0.8889rem] font-extrabold">{m.label}</p>
-                <p className="mt-0.5 truncate text-[0.75rem] font-semibold text-ink-3">
-                  {m.date ? `${arDate(m.date)} · ` : ''}{m.source}{m.note ? ` · ${m.note}` : ''}
-                </p>
-              </div>
-              <p className={`shrink-0 text-[0.9444rem] font-extrabold ${m.dir === 'in' ? 'text-green' : 'text-clay'}`}>
-                <Money value={m.amount} />
-              </p>
-            </div>
-          </Card>
-        ))}
-      </div>
-      <p className="mt-3 px-5 text-[0.7222rem] font-semibold text-ink-3">
-        الرصيد فوق جاي من المستحق والعهدة والدين والمرتب. الحركات اللي تحت بتوريك منين الرقم ده جه، ومش بتتحسب تاني.
-      </p>
     </div>
   )
 }

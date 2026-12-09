@@ -7,6 +7,7 @@ import { useData } from '../lib/useData'
 
 export default function Partner() {
   const { d, error, reload, setD } = useData()
+  const [more, setMore] = useState(false)
   if (error || !d) return <LoadState error={error} onRetry={reload} />
   const p = d.partner
   const setting = d.partnerSetting || { hasPartner: true, share: 50, name: null }
@@ -151,9 +152,22 @@ export default function Partner() {
               <div className="text-[1rem] font-extrabold"><Money value={p.mine} currency="" /></div>
             </div>
           </div>
+          <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-line-2 pt-3">
+            <span className="text-[0.8333rem] font-semibold text-ink-2">الرصيد اللي في الدفتر</span>
+            <span className={`text-[1.1111rem] font-extrabold ${p.balance >= 0 ? 'text-deep-ink' : 'text-clay'}`}>
+              <Money value={Math.abs(p.balance || 0)} />
+            </span>
+          </div>
         </Card>
       </div>
 
+      <div className="mt-3 px-5">
+        <button type="button" onClick={() => setMore(!more)}
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[0.8333rem] font-bold text-ink-2">
+          <Icon name="log" size={16} /> {more ? 'اقفل التفاصيل' : 'تفاصيل'}
+        </button>
+      </div>
+      {more ? (<>
       <SectionHead title="دفتر الشريك" note={p.balance >= 0 ? 'ليه عندك' : 'عليه لك'} />
       <div className="px-5">
         <Card className="p-4">
@@ -296,6 +310,7 @@ export default function Partner() {
           <Icon name="download" size={16} /> كشف الشريك Excel
         </a>
       </div>
+      </>) : null}
     </div>
   )
 }
