@@ -101,7 +101,7 @@ function ff_cycle_extras(array $cycle): array {
     $pondId = (int)($cycle['pond_id'] ?? 0);
     $start = (string)($cycle['start_date'] ?? '');
     $closed = ($cycle['status'] ?? '') === 'closed';
-    $end = $closed && !empty($cycle['end_date']) ? (string)$cycle['end_date'] : date('Y-m-d');
+    $end = $closed && !empty($cycle['end_date']) ? (string)$cycle['end_date'] : ff_today();
     if ($start === '' || $end < $start) return [];
     $q = $pdo->prepare('SELECT COUNT(*) FROM cycles WHERE farm_id = ? AND start_date <= ? AND (end_date IS NULL OR end_date = \'\' OR end_date >= ?)');
     $q->execute([$farmId, $end, $start]);
@@ -310,7 +310,7 @@ function ff_cycle_payload(array $cycle): array {
     // العلف اليومي بيتسجل كمية بس (الفلوس على النقلة في المخزن)، فالسجل كان بيوري صفر جنيه
     // جنب تكلفة بتحسب نفس الكيلو. بنقول اللي الكيلو ده كلفه بنفس سعر المخزن اللي في بنود التكلفة.
     $closedNow = ($cycle['status'] ?? '') === 'closed';
-    $until = $closedNow && !empty($cycle['end_date']) ? (string)$cycle['end_date'] : date('Y-m-d');
+    $until = $closedNow && !empty($cycle['end_date']) ? (string)$cycle['end_date'] : ff_today();
     $feedRates = ff_feed_rates($pdo, (int)$cycle['farm_id'], $until);
     // كل بيعة عليها عامل: نصيبه ونصيب صاحب المزرعة بيتحسبوا مع بعض عشان الشاشة تعرضهم
     foreach ($entries as &$e) {
