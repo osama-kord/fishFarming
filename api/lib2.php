@@ -179,7 +179,7 @@ function ff_machines(PDO $pdo, int $farmId): array {
 }
 
 // Break-even on a finished cycle: fixed cost divided by the margin per kilo.
-function ff_break_even(array $totals): array {
+function ff_break_even(array $totals, ?float $profitTarget = null): array {
     $cost = (float)$totals['cost'];
     $kg = (float)$totals['kgSold'];
     $revenue = (float)$totals['revenue'];
@@ -204,7 +204,8 @@ function ff_break_even(array $totals): array {
             $scenarios[] = ['price' => round($p, 1), 'profit' => round(($p - $costPerKg) * $kg, 0)];
         }
     }
-    $target = 20000;
+    // هدف الربح مالوش رقم مخترع: بيجي من إعداد المزرعة، ولو مش محدد مفيش سطر هدف
+    $target = ($profitTarget !== null && $profitTarget > 0) ? (float)$profitTarget : null;
     // سيناريو سعر الطن: التعادل لو الطن بقى أغلى أو أرخص من اللي اتدفع فعلاً.
     // نفس كمية العلف اللي الدورة أكلتها، والفرق بيتزود على التكلفة.
     $feedKg = (float)($totals['feedTotalKg'] ?? 0);
@@ -236,7 +237,8 @@ function ff_break_even(array $totals): array {
         'remainingKg' => $beKg !== null ? max(0, (int)round($beKg - $kg)) : null,
         'marginPerKg' => $margin !== null ? round($margin, 2) : null,
         'scenarios' => $scenarios,
-        'forTarget' => ['target' => $target, 'price' => $costPerKg !== null ? round($costPerKg + $target / $kg, 1) : null],
+        'forTarget' => ($target !== null && $target > 0 && $costPerKg !== null && $kg > 0)
+            ? ['target' => $target, 'price' => round($costPerKg + $target / $kg, 1)] : null,
         // هامش الأمان: آخر سعر باع بيه فعلاً ناقص التعادل. موجب يعني بيكسب على الكيلو
         'lastSalePrice' => $totals['lastSalePrice'] ?? null,
         'lastSaleDate' => $totals['lastSaleDate'] ?? null,
@@ -255,6 +257,37 @@ function ff_break_even(array $totals): array {
         'feedPerTon' => $totals['feedPerTon'] ?? null,
         'feedTotalKg' => $totals['feedTotalKg'] ?? null,
         'feedScenarios' => $feedScenarios,
+    ];
+}
+
+// هدف الربح بيجي من إعداد المزرعة. مفيش رقم افتراضي: لو مش محدد يبقى null
+// والشاشة ما تعرضش سطر هدف مخترع.
+function ff_profit_target(PDO $pdo, int $farmId): ?float {
+    try {
+        $st = $pdo->prepare('SELECT profit_target FROM farms WHERE id = ?');
+        $st->execute([$farmId]);
+        $v = $st->fetchColumn();
+        return ($v === false || $v === null || $v === '') ? null : (float)$v;
+    } catch (Throwable $e) { return null; }
+}
+
+// التعادل على الدورة الشغالة: اللي اتصرف لحد دلوقتي ÷ الكيلو اللي في الحوض.
+// ده مش نفس تعادل الدورة المقفولة: مفيش مبيعات لسه، فالمقام هو السمك اللي عايش.
+function ff_break_even_running(array $totals): ?array {
+    $cost = (float)($totals['cost'] ?? 0);
+    $pondKg = $totals['inPondKg'] ?? null;
+    $known = !empty($totals['inPondKgKnown']);
+    if ($cost <= 0 || $pondKg === null || !$known || (float)$pondKg <= 0) return null;
+    $perKg = round($cost / (float)$pondKg, 2);
+    return [
+        'cost' => round($cost, 2),
+        'inPondKg' => round((float)$pondKg, 0),
+        'costPerKg' => $perKg,
+        'basis' => 'pond',
+        'note' => 'اللي اتصرف لحد دلوقتي ÷ الكيلو اللي في الحوض',
+        // سعر البيع اللي يغطي المصروف على الكيلو ده، لو حصّله النهاردة
+        'complete' => (bool)($totals['complete'] ?? false),
+        'missing' => $totals['missing'] ?? [],
     ];
 }
 
@@ -843,7 +876,7 @@ function ff_empty_ponds(array $dryings): array {
 }
 
 // Everything the app needs on top of farm/ponds/cycles/obligations.
-function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
+function ff_extra(PDO $pdo, int $farmId, ?array $closed, ?array $running = null): array {
     $machines = ff_machines($pdo, $farmId);
     $dryings = ff_dryings($pdo, $farmId);
     return [
@@ -851,7 +884,9 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed): array {
         'incidents' => ff_incidents($pdo, $farmId),
         'receivables' => ff_dues($pdo, $farmId, 'receivables'),
         'payables' => ff_dues($pdo, $farmId, 'payables'),
-        'breakEven' => $closed ? ff_break_even($closed['totals']) : null,
+        'breakEven' => $closed ? ff_break_even($closed['totals'], ff_profit_target($pdo, $farmId)) : null,
+        // التعادل على الدورة الشغالة كمان، قبل ما تبيع
+        'breakEvenRunning' => $running ? ff_break_even_running($running['totals']) : null,
         'partner' => ff_partner($pdo, $farmId, $closed),
         'partnerSetting' => ff_partner_setting($pdo, $farmId),
         'workers' => ff_workers($pdo, $farmId),

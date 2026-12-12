@@ -162,6 +162,7 @@ function adapt(raw) {
     receivables: raw.receivables || [],
     payables: raw.payables || [],
     breakEven: raw.breakEven,
+    breakEvenRunning: raw.breakEvenRunning || null,
     partner: raw.partner,
     partnerSetting: raw.partnerSetting || { hasPartner: true, share: 50, name: null },
     workers: (raw.workers || []).map((w) => ({ ...w, payments: w.payments || [] })),

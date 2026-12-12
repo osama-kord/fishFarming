@@ -105,10 +105,12 @@ if ($r === 'bootstrap') {
     $obs->execute([$farm['id']]);
     $cyclesOut = [];
     $closed = null;
+    $running = null;
     foreach ($cycles->fetchAll(PDO::FETCH_ASSOC) as $cy) {
         $payload = ff_cycle_payload($cy);
         $cyclesOut[] = $payload;
         if ($cy['status'] === 'closed') $closed = $payload;
+        else $running = $payload;
     }
     $obligations = $obs->fetchAll(PDO::FETCH_ASSOC);
     // المستحق: اتدفع منه كام فعلاً = مجموع الدفعات المربوطة بيه، والباقي = المبلغ ناقصهم
@@ -132,7 +134,7 @@ if ($r === 'bootstrap') {
         'species' => ff_fish_types($pdo, (int)$farm['id']),
         'fishTypes' => ff_fish_types($pdo, (int)$farm['id']),
         'lists' => ff_lists($pdo, (int)$farm['id']),
-    ], ff_extra($pdo, (int)$farm['id'], $closed)));
+    ], ff_extra($pdo, (int)$farm['id'], $closed, $running)));
 }
 
 // المزارع: تبديل المزرعة الشغالة، وإضافة مزرعة جديدة

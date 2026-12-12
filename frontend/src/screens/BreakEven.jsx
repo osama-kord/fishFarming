@@ -32,6 +32,30 @@ export default function BreakEven() {
   return (
     <div>
       <SectionHead title="نقطة التعادل" note="على الدورة اللي قفلت" />
+      {d.breakEvenRunning ? (
+        <>
+          <SectionHead title="على الدورة الشغالة" note="قبل ما تبيع" />
+          <div className="px-5">
+            <Card className="p-4">
+              <div className="text-[0.7778rem] font-semibold text-ink-3">اللي اتصرف لحد دلوقتي على كيلو الحوض</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <b className="money text-[1.4444rem] font-black">{one(d.breakEvenRunning.costPerKg)}</b>
+                <span className="text-[0.8333rem] font-semibold text-ink-3">جنيه للكيلو</span>
+              </div>
+              <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+                <Num>{money(d.breakEvenRunning.cost)}</Num> جنيه اتصرفوا، والكيلو اللي في الحوض <Num>{money(d.breakEvenRunning.inPondKg)}</Num> كجم.
+                {' '}لو بعت الكيلو بأقل من كده، الدورة مش هتغطي اللي اتصرف عليها.
+              </p>
+              {d.breakEvenRunning.complete === false ? (
+                <p className="mt-1 text-[0.7222rem] font-semibold leading-6 text-clay">
+                  والتكلفة دي ناقصة: {((d.breakEvenRunning.missing || []).map((g) => g.label).join('، ') || 'بيانات ناقصة')} — الرقم هيقل لما تكمل.
+                </p>
+              ) : null}
+            </Card>
+          </div>
+        </>
+      ) : null}
+
       {guard ? (
         <div className="px-5">
           <Card className="p-4">
@@ -284,14 +308,16 @@ export default function BreakEven() {
         </Card>
       </div>
 
-      <div className="mt-3 px-5 pb-2">
-        <Card className="flex items-start gap-2.5 bg-green-soft/50 p-3.5">
-          <Icon name="chart" size={17} className="mt-0.5 text-green" />
-          <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">
-            لو عايز تكسب <Num>20,000</Num> جنيه على الدورة دي، لازم تبيع الكيلو بـ <Num>{money(b.forTarget.price)}</Num> جنيه على الأقل.
-          </p>
-        </Card>
-      </div>
+      {b.forTarget ? (
+        <div className="mt-3 px-5 pb-2">
+          <Card className="flex items-start gap-2.5 bg-green-soft/50 p-3.5">
+            <Icon name="chart" size={17} className="mt-0.5 text-green" />
+            <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">
+              لو عايز تكسب <Num>{money(b.forTarget.target)}</Num> جنيه على الدورة دي، لازم تبيع الكيلو بـ <Num>{money(b.forTarget.price)}</Num> جنيه على الأقل.
+            </p>
+          </Card>
+        </div>
+      ) : null}
       </>) : null}
     </div>
   )
