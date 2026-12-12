@@ -181,8 +181,16 @@ if ($r === 'farms' && $id && $method === 'PUT') {
     $place = array_key_exists('place', $b) ? trim((string)$b['place']) : (string)$farm['place'];
     $owner = array_key_exists('owner', $b) ? trim((string)$b['owner']) : (string)($farm['owner'] ?? '');
     $phone = array_key_exists('phone', $b) ? trim((string)$b['phone']) : (string)($farm['phone'] ?? '');
-    $pdo->prepare('UPDATE farms SET name = ?, place = ?, owner = ?, phone = ? WHERE id = ?')
-        ->execute([$name, $place, $owner, $phone, $id]);
+    // هدف الربح: بيتبعت زي ما هو، وفاضي معناه مفيش هدف (مش صفر)
+    $target = array_key_exists('profit_target', $b) ? $b['profit_target'] : ($farm['profit_target'] ?? null);
+    if ($target === '' || $target === null) $target = null;
+    else {
+        $target = (float)$target;
+        if ($target < 0) ff_fail('هدف الربح ما يكونش بالسالب');
+        if ($target == 0.0) $target = null;
+    }
+    $pdo->prepare('UPDATE farms SET name = ?, place = ?, owner = ?, phone = ?, profit_target = ? WHERE id = ?')
+        ->execute([$name, $place, $owner, $phone, $target, $id]);
     $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
     $st->execute([$id]);
     ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC)]);

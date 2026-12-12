@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, Choice, SectionHead, openSheet, showToast } from '../components/ui'
-import { bootstrap, setPartnerSetting } from '../lib/api'
+import { bootstrap, setPartnerSetting, updateFarm } from '../lib/api'
 import { useData } from '../lib/useData'
 import { FONT_LEVELS, applyFontLevel, savedFontLevel } from '../lib/fontScale'
-import { Num } from '../lib/format'
+import { Num, money } from '../lib/format'
 import { THEME_LEVELS, applyTheme, savedTheme } from '../lib/theme'
 import { FONT_FAMILIES, applyFontFamily, savedFontFamily } from '../lib/fontFamily'
 
@@ -12,6 +12,19 @@ import { FONT_FAMILIES, applyFontFamily, savedFontFamily } from '../lib/fontFami
 export default function Settings({ onTab }) {
   const { d, setD } = useData()
   const setting = (d && d.partnerSetting) || { hasPartner: true, share: 50, name: null }
+  // هدف الربح: خانة واحدة، وفاضية معناها مفيش هدف (مش صفر)
+  const askTarget = () => openSheet({
+    title: 'هدف الربح في الدورة',
+    fields: [{ name: 'target', label: 'الهدف بالجنيه', type: 'number', defaultValue: d.farm?.profitTarget ? String(d.farm.profitTarget) : '', placeholder: 'مثال: 20000', hint: 'سيبه فاضي لو مش عايز هدف' }],
+    submitLabel: 'حفظ',
+    onSubmit: async (v) => {
+      const raw = String(v.target ?? '').trim()
+      await updateFarm(d.farm.id, { profit_target: raw === '' ? '' : Number(raw) })
+      const fresh = await bootstrap({ force: true }); setD(fresh)
+      showToast(raw === '' ? 'اتشال الهدف' : 'اتحفظ الهدف')
+      return v
+    },
+  })
   const [busyPartner, setBusyPartner] = useState(false)
   const [fontLevel, setFontLevel] = useState(savedFontLevel())
   const [theme, setTheme] = useState(savedTheme())
@@ -129,6 +142,21 @@ export default function Settings({ onTab }) {
             )}
           </div>
         </Card>
+      </div>
+
+      <SectionHead title="هدف الربح" note="الرقم اللي بيتحسب عليه سعر الكيلو" />
+      <div className="px-5">
+        <button type="button" onClick={askTarget}
+          className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 text-start">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep-ink"><Icon name="chart" size={16} /></span>
+          <span className="min-w-0 flex-1 text-[0.8333rem] font-bold">
+            {d.farm?.profitTarget ? <>الهدف: <Num>{money(d.farm.profitTarget)}</Num> جنيه في الدورة</> : 'مفيش هدف محدد'}
+          </span>
+          <Icon name="back" size={15} className="text-ink-3" />
+        </button>
+        <p className="mt-1.5 text-[0.7222rem] font-semibold leading-6 text-ink-3">
+          بيتستخدم في سطر واحد بس: «لو عايز تكسب كذا، لازم تبيع الكيلو بكام». سايبه فاضي يعني مفيش سطر هدف، ومفيش رقم بنخترعه.
+        </p>
       </div>
 
       <SectionHead title="الحساب" note="مين بيسجّل ومين بيشوف" />
