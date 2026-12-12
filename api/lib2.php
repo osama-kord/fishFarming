@@ -205,6 +205,25 @@ function ff_break_even(array $totals): array {
         }
     }
     $target = 20000;
+    // سيناريو سعر الطن: التعادل لو الطن بقى أغلى أو أرخص من اللي اتدفع فعلاً.
+    // نفس كمية العلف اللي الدورة أكلتها، والفرق بيتزود على التكلفة.
+    $feedKg = (float)($totals['feedTotalKg'] ?? 0);
+    $perTon = $totals['feedPerTon'] ?? null;
+    $feedScenarios = [];
+    if ($feedKg > 0 && $perTon !== null && (float)$perTon > 0 && $kg > 0) {
+        foreach ([-20, -10, 10, 20] as $pct) {
+            $newTon = (float)$perTon * (1 + $pct / 100);
+            $delta = $feedKg * ($newTon - (float)$perTon) / 1000;
+            $feedScenarios[] = [
+                'pct' => $pct,
+                'perTon' => (int)round($newTon),
+                'breakEvenPerKg' => round(($cost + $delta) / $kg, 2),
+                // الفرق في التعادل حقيقي حتى لو التكلفة نفسها ناقصة: مش بيتغير مع الناقص
+                'deltaPerKg' => round($delta / $kg, 2),
+                'deltaCost' => (int)round($delta),
+            ];
+        }
+    }
     return [
         'costPerKg' => $costPerKg !== null ? round($costPerKg, 2) : null,
         'price' => $price !== null ? round($price, 2) : null,
@@ -232,6 +251,10 @@ function ff_break_even(array $totals): array {
         'feedCost' => $totals['feedCost'] ?? null,
         'otherCost' => $totals['otherCost'] ?? null,
         'feedSharePct' => $totals['feedSharePct'] ?? null,
+        // سيناريو سعر الطن على نفس كمية العلف اللي الدورة أكلتها
+        'feedPerTon' => $totals['feedPerTon'] ?? null,
+        'feedTotalKg' => $totals['feedTotalKg'] ?? null,
+        'feedScenarios' => $feedScenarios,
     ];
 }
 

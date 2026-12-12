@@ -137,6 +137,51 @@ export default function BreakEven() {
         </Card>
       </div>
 
+      <SectionHead title="لو سعر الطن اتحرك" note={b.feedPerTon ? `الطن ${money(b.feedPerTon)}` : undefined} />
+      <div className="px-5">
+        <Card className="px-4">
+          {!b.feedPerTon || !b.feedTotalKg ? (
+            <p className="py-3 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+              محتاج علف مسجّل بفلوس عشان أعرف سعر الطن اللي دفعته.
+            </p>
+          ) : (
+            <>
+              <p className="py-2.5 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+                الدورة أكلت <Num>{money(b.feedTotalKg)}</Num> كجم علف، والطن اللي دفعته <Num>{money(b.feedPerTon)}</Num> جنيه.
+              </p>
+              <div className="divide-y divide-line-2 border-t border-line-2">
+                {(b.feedScenarios || []).map((sc) => (
+                  <div key={sc.pct} className="flex items-start justify-between gap-2 py-2.5">
+                    <span className="text-[0.8333rem] font-bold">
+                      لو الطن بقى <Num>{money(sc.perTon)}</Num>
+                      <span className="ms-1 text-[0.7222rem] font-semibold text-ink-3">
+                        ({sc.pct > 0 ? '+' : ''}<Num>{sc.pct}</Num>%)
+                      </span>
+                    </span>
+                    <span className="text-end">
+                      <span className="block text-[0.8333rem] font-extrabold">
+                        {guard
+                          ? <>التعادل {sc.deltaPerKg < 0 ? 'يقل' : 'يزيد'} <Num>{one(Math.abs(sc.deltaPerKg))}</Num> جنيه</>
+                          : <>التعادل يبقى <Num>{one(sc.breakEvenPerKg)}</Num> جنيه</>}
+                      </span>
+                      <span className="block text-[0.7222rem] font-semibold text-ink-3">
+                        {sc.deltaCost >= 0 ? 'التكلفة تزيد ' : 'التكلفة تقل '}
+                        <Num>{money(Math.abs(sc.deltaCost))}</Num> جنيه
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {guard ? (
+                <p className="py-2.5 text-[0.7222rem] font-semibold leading-6 text-clay">
+                  الأرقام دي بتوريك الفرق اللي سعر الطن بيعمله في التعادل. التعادل نفسه ما ينفعش يتحسب قبل ما تكلفة الدورة تكمل.
+                </p>
+              ) : null}
+            </>
+          )}
+        </Card>
+      </div>
+
       <SectionHead title="التكلفة ثابتة ومتغيرة" note={`من ${money(b.cost)}`} />
       <div className="px-5">
         <Card className="p-4">
