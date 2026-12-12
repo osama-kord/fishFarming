@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, LoadState } from '../components/ui'
-import { Num, Money, money, one, Counted, NOUN, countedText } from '../lib/format'
+import { Num, Money, money, one, Counted, NOUN, countedText, arDate, DateText } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 
@@ -56,6 +56,28 @@ export default function BreakEven() {
         </Card>
       </div>
 
+      {b.lastSalePrice !== null && b.lastSalePrice !== undefined ? (
+        <>
+          <SectionHead title="هامش الأمان" note={b.lastSaleDate ? arDate(b.lastSaleDate) : undefined} />
+          <div className="px-5">
+            <Card className="p-4">
+              <div className="flex items-baseline gap-2">
+                <b className={`money text-[1.5556rem] font-black ${b.safetyPerKg < 0 ? 'text-clay' : ''}`}>{one(b.safetyPerKg)}</b>
+                <span className="text-[0.8333rem] font-semibold text-ink-3">جنيه في الكيلو فوق التعادل</span>
+              </div>
+              <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+                آخر بيعة سجّلتها كانت بـ <Num>{one(b.lastSalePrice)}</Num> جنيه للكيلو
+                {b.lastSaleDate ? <> بتاريخ <DateText>{arDate(b.lastSaleDate)}</DateText></> : null}
+                ، والتعادل <Num>{one(b.costPerKg)}</Num> جنيه للكيلو.
+                {' '}كل كيلو سايبه لك <Num>{one(b.safetyPerKg)}</Num> جنيه
+                {b.safetyPct !== null && b.safetyPct !== undefined ? <> (حوالي <Num>{b.safetyPct}</Num>%)</> : null}
+                {b.safetyPerKg < 0 ? ' — يعني آخر بيعة كانت تحت التعادل.' : '.'}
+              </p>
+            </Card>
+          </div>
+        </>
+      ) : null}
+
       <SectionHead title="التكلفة ثابتة ومتغيرة" note={`من ${money(b.cost)}`} />
       <div className="px-5">
         <Card className="p-4">
@@ -94,6 +116,12 @@ export default function BreakEven() {
                     <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                       {c.pondName || 'حوض'} · <Counted n={c.entryCount} forms={NOUN.entry} /> · {c.status === 'closed' ? 'مقفولة' : 'شغالة'}
                     </p>
+                    {c.lastSalePrice !== null && c.lastSalePrice !== undefined ? (
+                      <p className="mt-0.5 text-[0.7222rem] font-semibold text-ink-3">
+                        آخر بيعة <Num>{one(c.lastSalePrice)}</Num> جنيه{c.lastSaleDate ? <> · <DateText>{arDate(c.lastSaleDate)}</DateText></> : null}
+                        {c.safetyPerKg !== null && c.safetyPerKg !== undefined ? <> · هامش <Num>{one(c.safetyPerKg)}</Num></> : null}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="text-end">
                     <div className="money text-[1.1111rem] font-extrabold">

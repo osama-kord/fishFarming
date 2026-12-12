@@ -196,6 +196,20 @@ function adapt(raw) {
       revenue: c.totals.revenue,
       entryCount: (c.entries || []).length,
       extras: { feedKg: c.totals.feedStoreKg || 0, feedCost: c.totals.feedStoreCost || 0, diesel: c.totals.dieselCost || 0, rent: c.totals.rentCost || 0 },
+      // آخر بيعة على الدورة وهامش الأمان: السعر اللي باع بيه فعلاً ناقص التعادل
+      lastSalePrice: c.totals.lastSalePrice ?? null,
+      lastSaleDate: c.totals.lastSaleDate ?? null,
+      lastSaleKg: c.totals.lastSaleKg ?? null,
+      mortality: c.totals.mortality ?? null,
+      stockedCount: c.totals.stockedCount || 0,
+      breakEvenPerKg: c.totals.costPerKg ?? null,
+      safetyPerKg: (c.totals.lastSalePrice !== null && c.totals.lastSalePrice !== undefined
+        && c.totals.costPerKg !== null && c.totals.costPerKg !== undefined)
+        ? Math.round((c.totals.lastSalePrice - c.totals.costPerKg) * 100) / 100 : null,
+      // خريطة المخاطر جاية من السيرفر ومحسوبة على نفس أرقام الدورة
+      riskMap: c.totals.riskMap || null,
+      feedPerTon: c.totals.feedPerTon ?? null,
+      feedTotalKg: c.totals.feedTotalKg ?? null,
     })),
   }
 }

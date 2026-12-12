@@ -160,6 +160,11 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     $commSelf = 0.0;
     $commOther = 0.0;
     $byCat = [];
+    // آخر بيعة مسجّلة على الدورة: سعر الكيلو وتاريخها، وبيتستخدم في هامش الأمان
+    $lastSale = null;
+    // العلف اللي اتشرى على الدورة نفسها (بكيلو وفلوس) عشان سيناريو سعر الطن
+    $feedBuyKg = 0.0;
+    $feedBuyCost = 0.0;
     foreach ($entries as $e) {
         $amount = (float)$e['amount'];
         $kind = $e['kind'];
@@ -183,6 +188,13 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
                     $commOther += $comm;
                 }
             }
+            $kgSale = (float)($e['kg'] ?? 0);
+            if ($kgSale > 0 && $amount > 0) {
+                $dSale = (string)($e['entry_date'] ?? '');
+                if ($lastSale === null || $dSale >= $lastSale['date']) {
+                    $lastSale = ['date' => $dSale, 'price' => round($amount / $kgSale, 2), 'kg' => round($kgSale, 2)];
+                }
+            }
             $pct = (float)($e['worker_pct'] ?? 0);
             if ($pct > 0) {
                 $share = round($amount * $pct / 100, 2);
@@ -196,7 +208,12 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         } else {
             $transport = (float)($e['transport'] ?? 0);
             $cost += $amount + $transport;
-            if ($kind === 'feed') $kgFeed += (float)($e['kg'] ?? 0);
+            if ($kind === 'feed') {
+                $kgF = (float)($e['kg'] ?? 0);
+                $kgFeed += $kgF;
+                // النقلة جزء من اللي ادفع في العلف، فبتتحسب في سعر الكيلو الحقيقي
+                if ($kgF > 0 && $amount > 0) { $feedBuyKg += $kgF; $feedBuyCost += $amount + $transport; }
+            }
             if ($kind === 'loss') {
                 $died += (int)($e['fish_count'] ?? 0);
                 $disaster += $amount;
@@ -297,6 +314,54 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         'feedStoreByKind' => $extras['feedByKind'] ?? null,
         'dieselCost' => round($dieselCost, 2),
         'rentCost' => round($rentCost, 2),
+        // آخر بيعة مسجّلة على الدورة: سعرها وتاريخها، وهامش الأمان بيتقاس عليها
+        'lastSalePrice' => $lastSale['price'] ?? null,
+        'lastSaleDate' => $lastSale['date'] ?? null,
+        'lastSaleKg' => $lastSale['kg'] ?? null,
+        // نسبة النافق الحقيقية: اللي مات ÷ اللي اتسكن. من غير تسكين تبقى مش معروفة
+        'stockedCount' => (int)($cycle['stocked_count'] ?? 0),
+        'mortality' => ((int)($cycle['stocked_count'] ?? 0) > 0) ? round($died / (int)$cycle['stocked_count'], 4) : null,
+        // العلف اللي اتصرف على الدورة. الكيلو اليومي في السجل هو نفسه اللي طلع من المخزن،
+        // فالكيلو بيتحسب مرة واحدة (المخزن لو موجود، وإلا سجل اليومي)، والفلوس الاتنين.
+        'feedTotalKg' => round($feedStoreKg > 0 ? $feedStoreKg : $kgFeed, 1),
+        'feedTotalCost' => round($feedBuyCost + $feedStoreCost, 2),
+        'feedPerTon' => ((($feedStoreKg > 0 ? $feedStoreKg : $kgFeed) > 0) && ($feedBuyCost + $feedStoreCost) > 0)
+            ? round(($feedBuyCost + $feedStoreCost) / ($feedStoreKg > 0 ? $feedStoreKg : $kgFeed) * 1000, 0) : null,
+    ];
+}
+
+// خريطة المخاطر: لكل سعر كيلو ولكل نسبة نافق، صافي الربح على نفس مصروف الدورة.
+// الكيلو في كل خانة بيتحسب من الكيلو اللي اتباع فعلاً ومن نسبة النافق الحقيقية:
+// الأسماك اللي عاشت هي اللي بتاكل وتطلع، فنفس متوسط الوزن على عدد أكبر أو أقل.
+function ff_risk_map(array $t): ?array {
+    $kg = (float)$t['kgSold'];
+    $cost = (float)$t['cost'];
+    $price = $t['avgPrice'] ?? null;
+    $mReal = $t['mortality'] ?? null;
+    if ($kg <= 0 || $cost <= 0 || $price === null || $mReal === null) return null;
+    $survReal = 1 - (float)$mReal;
+    if ($survReal <= 0.05) return null;
+    $p0 = (float)$price;
+    $prices = [];
+    foreach ([-10, -5, 0, 5, 10] as $d) { $prices[] = (int)max(1, round($p0 + $d, 0)); }
+    $mRealPct = (float)$mReal * 100;
+    $start = max(0, $mRealPct - 10);
+    $mPts = [];
+    for ($i = 0; $i < 5; $i++) { $mPts[] = round(min(85, $start + $i * 5), 1); }
+    $rows = [];
+    foreach ($mPts as $mp) {
+        $kgAt = $kg * (1 - $mp / 100) / $survReal;
+        $cells = [];
+        foreach ($prices as $p) { $cells[] = (int)round($kgAt * $p - $cost); }
+        $rows[] = ['mortality' => $mp, 'kg' => (int)round($kgAt), 'cells' => $cells];
+    }
+    return [
+        'prices' => $prices,
+        'rows' => $rows,
+        'realPrice' => (int)round($p0),
+        'realMortality' => round($mRealPct, 1),
+        'kgSold' => (int)round($kg),
+        'cost' => (int)round($cost),
     ];
 }
 
@@ -406,5 +471,8 @@ function ff_cycle_payload(array $cycle): array {
             'note' => $smp['note'],
         ];
     }
-    return ['cycle' => $cycle, 'entries' => $entries, 'samples' => $samples, 'totals' => ff_totals($cycle, $entries, ff_cycle_extras($cycle))];
+    $totals = ff_totals($cycle, $entries, ff_cycle_extras($cycle));
+    // خريطة المخاطر بتحتاج نفس أرقام الدورة، فبتتحسب مرة واحدة مع الإجماليات
+    $totals['riskMap'] = ff_risk_map($totals);
+    return ['cycle' => $cycle, 'entries' => $entries, 'samples' => $samples, 'totals' => $totals];
 }

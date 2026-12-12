@@ -218,6 +218,13 @@ function ff_break_even(array $totals): array {
         'marginPerKg' => $margin !== null ? round($margin, 2) : null,
         'scenarios' => $scenarios,
         'forTarget' => ['target' => $target, 'price' => $costPerKg !== null ? round($costPerKg + $target / $kg, 1) : null],
+        // هامش الأمان: آخر سعر باع بيه فعلاً ناقص التعادل. موجب يعني بيكسب على الكيلو
+        'lastSalePrice' => $totals['lastSalePrice'] ?? null,
+        'lastSaleDate' => $totals['lastSaleDate'] ?? null,
+        'safetyPerKg' => (($totals['lastSalePrice'] ?? null) !== null && $costPerKg !== null)
+            ? round((float)$totals['lastSalePrice'] - $costPerKg, 2) : null,
+        'safetyPct' => (($totals['lastSalePrice'] ?? null) !== null && $costPerKg !== null && $costPerKg > 0)
+            ? round(((float)$totals['lastSalePrice'] - $costPerKg) / $costPerKg * 100, 0) : null,
     ];
 }
 

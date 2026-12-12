@@ -56,6 +56,7 @@ const GROUPS = [
       { key: 'people', label: 'الناس', icon: 'user' },
       { key: 'partner', label: 'حساب الشريك', icon: 'handshake' },
       { key: 'breakeven', label: 'نقطة التعادل', icon: 'chart' },
+      { key: 'riskmap', label: 'خريطة المخاطر', icon: 'chart' },
     ],
   },
   {

@@ -12,6 +12,7 @@ import Obligations from './screens/Obligations'
 import FarmExpenses from './screens/FarmExpenses'
 import { applyFontLevel, savedFontLevel } from './lib/fontScale'
 import BreakEven from './screens/BreakEven'
+import RiskMap from './screens/RiskMap'
 import Reports from './screens/Reports'
 import Partner from './screens/Partner'
 import Users from './screens/Users'
@@ -53,7 +54,7 @@ const SCREENS = {
   lists: Lists,
   home: Home, log: Log, close: CycleClose, ponds: Ponds,
   machines: Machines, workers: Workers, incidents: Incidents, money: Money,
-  dues: Obligations, farmexp: FarmExpenses, breakeven: BreakEven, reports: Reports, partner: Partner, users: Users, settings: Settings, feed: Feed, papers: Papers,
+  dues: Obligations, farmexp: FarmExpenses, breakeven: BreakEven, riskmap: RiskMap, reports: Reports, partner: Partner, users: Users, settings: Settings, feed: Feed, papers: Papers,
   harvest: Harvest, cash: Cash, people: People, suppliers: Suppliers, water: Water, prices: Prices, dryings: Drying,
   summary: Summary,
 }
