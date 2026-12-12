@@ -46,6 +46,58 @@ export default function RiskMap() {
         </Card>
       </div>
 
+      {c.complete === false ? (
+        <div className="mt-2 px-5">
+          <Card className="p-4">
+            <p className="text-[0.8333rem] font-extrabold text-clay">الخريطة دي على تكلفة ناقصة</p>
+            <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+              مصروف الدورة المسجّل ناقص، فالربح في كل خانة أعلى من الحقيقة. اللي ناقص:
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {(c.missing || []).map((g) => (
+                <li key={g.key} className="flex items-start gap-2 text-[0.8333rem] font-bold">
+                  <i className="mt-2 h-1.5 w-1.5 shrink-0 rounded-sm bg-clay" />
+                  <span>{g.label}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      ) : null}
+
+      <div className="mt-2 px-5">
+        <Card className="divide-y divide-line-2 px-4">
+          {[
+            { k: 'fry', label: 'الزريعة', v: c.fryCost },
+            { k: 'feed', label: 'العلف', v: c.feedCost },
+            { k: 'other', label: 'باقي المصروف', v: c.otherCost },
+          ].map((r) => {
+            const empty = r.v === null || r.v === undefined || Number(r.v) === 0
+            return (
+              <div key={r.k} className="flex items-center justify-between py-2.5">
+                <span className="text-[0.8333rem] font-bold">{r.label}</span>
+                <span className="text-end">
+                  {empty ? (
+                    <span className="text-[0.8333rem] font-extrabold text-clay">
+                      {r.k === 'other' ? 'مفيش' : 'مش مسجّلة'}
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-[0.8333rem] font-extrabold"><Num>{money(r.v)}</Num> جنيه</span>
+                      {Number(c.cost) > 0 ? (
+                        <span className="ms-1.5 text-[0.7222rem] font-semibold text-ink-3">
+                          <Num>{Math.round((Number(r.v) / Number(c.cost)) * 100)}</Num>%
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </span>
+              </div>
+            )
+          })}
+        </Card>
+      </div>
+
       {maps.length > 1 ? (
         <div className="mt-2 flex gap-2 overflow-x-auto px-5 pb-1">
           {maps.map((x) => (

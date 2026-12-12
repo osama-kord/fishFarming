@@ -25,10 +25,34 @@ export default function BreakEven() {
     )
   }
   const fixedPct = b.cost > 0 ? Math.round((b.fixed / b.cost) * 100) : 0
+  // التكلفة الناقصة بتقفل التعادل والهامش: الرقم على تكلفة ناقصة بيكدب
+  const guard = b.complete === false
+  const gaps = b.missing || []
 
   return (
     <div>
       <SectionHead title="نقطة التعادل" note="على الدورة اللي قفلت" />
+      {guard ? (
+        <div className="px-5">
+          <Card className="p-4">
+            <p className="text-[0.8333rem] font-extrabold">التعادل لسه مش رقم حقيقي</p>
+            <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+              تكلفة الدورة دي ناقصة، والتعادل عليها بيطلع أقل من الحقيقة. اللي ناقص:
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {gaps.map((g) => (
+                <li key={g.key} className="flex items-start gap-2 text-[0.8333rem] font-bold">
+                  <i className="mt-2 h-1.5 w-1.5 shrink-0 rounded-sm bg-clay" />
+                  <span>{g.label}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2.5 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+              كمّل اللي ناقص في السجل، وبعدها التعادل وهامش الأمان يظهروا هنا.
+            </p>
+          </Card>
+        </div>
+      ) : (
       <div className="px-5">
         <Card className="p-4">
           <div className="text-[0.7778rem] font-semibold text-ink-3">أقل سعر تبيع بيه وتطلع بلا خسارة</div>
@@ -55,8 +79,9 @@ export default function BreakEven() {
           </div>
         </Card>
       </div>
+      )}
 
-      {b.lastSalePrice !== null && b.lastSalePrice !== undefined ? (
+      {!guard && b.lastSalePrice !== null && b.lastSalePrice !== undefined ? (
         <>
           <SectionHead title="هامش الأمان" note={b.lastSaleDate ? arDate(b.lastSaleDate) : undefined} />
           <div className="px-5">
@@ -77,6 +102,40 @@ export default function BreakEven() {
           </div>
         </>
       ) : null}
+
+      <SectionHead title="التكلفة اللي اتسجلت" note={`من ${money(b.cost)}`} />
+      <div className="px-5">
+        <Card className="divide-y divide-line-2 px-4">
+          {[
+            { k: 'fry', label: 'الزريعة', v: b.fryCost },
+            { k: 'feed', label: 'العلف', v: b.feedCost },
+            { k: 'other', label: 'باقي المصروف', v: b.otherCost },
+          ].map((r) => {
+            const empty = r.v === null || r.v === undefined || Number(r.v) === 0
+            return (
+              <div key={r.k} className="flex items-center justify-between py-2.5">
+                <span className="text-[0.8333rem] font-bold">{r.label}</span>
+                <span className="text-end">
+                  {empty ? (
+                    <span className="text-[0.8333rem] font-extrabold text-clay">
+                      {r.k === 'other' ? 'مفيش' : 'مش مسجّلة'}
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-[0.8333rem] font-extrabold"><Num>{money(r.v)}</Num> جنيه</span>
+                      {b.cost > 0 ? (
+                        <span className="ms-1.5 text-[0.7222rem] font-semibold text-ink-3">
+                          <Num>{Math.round((Number(r.v) / b.cost) * 100)}</Num>%
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </span>
+              </div>
+            )
+          })}
+        </Card>
+      </div>
 
       <SectionHead title="التكلفة ثابتة ومتغيرة" note={`من ${money(b.cost)}`} />
       <div className="px-5">
@@ -116,7 +175,10 @@ export default function BreakEven() {
                     <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                       {c.pondName || 'حوض'} · <Counted n={c.entryCount} forms={NOUN.entry} /> · {c.status === 'closed' ? 'مقفولة' : 'شغالة'}
                     </p>
-                    {c.lastSalePrice !== null && c.lastSalePrice !== undefined ? (
+                    {c.complete === false ? (
+                      <p className="mt-0.5 text-[0.7222rem] font-semibold text-clay">تكلفة ناقصة، الرقم مش حقيقي</p>
+                    ) : null}
+                    {c.complete !== false && c.lastSalePrice !== null && c.lastSalePrice !== undefined ? (
                       <p className="mt-0.5 text-[0.7222rem] font-semibold text-ink-3">
                         آخر بيعة <Num>{one(c.lastSalePrice)}</Num> جنيه{c.lastSaleDate ? <> · <DateText>{arDate(c.lastSaleDate)}</DateText></> : null}
                         {c.safetyPerKg !== null && c.safetyPerKg !== undefined ? <> · هامش <Num>{one(c.safetyPerKg)}</Num></> : null}
@@ -125,7 +187,7 @@ export default function BreakEven() {
                   </div>
                   <div className="text-end">
                     <div className="money text-[1.1111rem] font-extrabold">
-                      {c.costPerKg === null || c.costPerKg === undefined ? '—' : one(c.costPerKg)}
+                      {c.complete === false || c.costPerKg === null || c.costPerKg === undefined ? '—' : one(c.costPerKg)}
                     </div>
                     <div className="text-[0.7778rem] font-semibold text-ink-3">{pondBasis ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو'}</div>
                   </div>
@@ -140,7 +202,7 @@ export default function BreakEven() {
                   <div className="border-s border-line-2 ps-2">
                     <div className="text-[0.7778rem] font-semibold text-ink-3">ربح الكيلو</div>
                     <div className={`text-[0.8333rem] font-extrabold ${c.profitPerKg === null || !hasSales ? '' : c.profitPerKg < 0 ? 'text-clay' : 'text-ink'}`}>
-                      {hasSales && c.profitPerKg !== null && c.profitPerKg !== undefined ? <Num>{one(c.profitPerKg)}</Num> : '—'}
+                      {c.complete !== false && hasSales && c.profitPerKg !== null && c.profitPerKg !== undefined ? <Num>{one(c.profitPerKg)}</Num> : '—'}
                     </div>
                   </div>
                   <div className="border-s border-line-2 ps-2">
@@ -156,6 +218,7 @@ export default function BreakEven() {
         </Card>
       </div>
 
+      {!guard ? (<>
       <SectionHead title="لو السعر اتحرك" note={`نفس ${money(b.kgSold)} كجم`} />
       <div className="px-5">
         <Card className="divide-y divide-line-2 px-4">
@@ -184,6 +247,7 @@ export default function BreakEven() {
           </p>
         </Card>
       </div>
+      </>) : null}
     </div>
   )
 }

@@ -225,6 +225,13 @@ function ff_break_even(array $totals): array {
             ? round((float)$totals['lastSalePrice'] - $costPerKg, 2) : null,
         'safetyPct' => (($totals['lastSalePrice'] ?? null) !== null && $costPerKg !== null && $costPerKg > 0)
             ? round(((float)$totals['lastSalePrice'] - $costPerKg) / $costPerKg * 100, 0) : null,
+        // اكتمال التكلفة: الشاشة مش بتطبع تعادل ولا هامش قبل ما دي تبقى true
+        'complete' => (bool)($totals['complete'] ?? false),
+        'missing' => $totals['missing'] ?? [],
+        'fryCost' => $totals['fryCost'] ?? null,
+        'feedCost' => $totals['feedCost'] ?? null,
+        'otherCost' => $totals['otherCost'] ?? null,
+        'feedSharePct' => $totals['feedSharePct'] ?? null,
     ];
 }
 

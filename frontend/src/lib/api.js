@@ -208,6 +208,14 @@ function adapt(raw) {
         ? Math.round((c.totals.lastSalePrice - c.totals.costPerKg) * 100) / 100 : null,
       // خريطة المخاطر جاية من السيرفر ومحسوبة على نفس أرقام الدورة
       riskMap: c.totals.riskMap || null,
+      // اكتمال التكلفة: الزريعة والعلف والبيعة. الشاشات بتقفل الأرقام لو ناقصة
+      complete: c.totals.complete !== false,
+      missing: c.totals.missing || [],
+      fryCost: c.totals.fryCost ?? null,
+      feedCost: c.totals.feedCost ?? null,
+      otherCost: c.totals.otherCost ?? null,
+      feedSharePct: c.totals.feedSharePct ?? null,
+      saleCount: c.totals.saleCount ?? 0,
       feedPerTon: c.totals.feedPerTon ?? null,
       feedTotalKg: c.totals.feedTotalKg ?? null,
     })),

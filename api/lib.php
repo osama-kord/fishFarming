@@ -162,6 +162,9 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     $byCat = [];
     // آخر بيعة مسجّلة على الدورة: سعر الكيلو وتاريخها، وبيتستخدم في هامش الأمان
     $lastSale = null;
+    // تكلفة الزريعة وعدد البيعات: الاتنين دول بيدخلوا في فحص اكتمال تكلفة الدورة
+    $stockCost = 0.0;
+    $saleCount = 0;
     // العلف اللي اتشرى على الدورة نفسها (بكيلو وفلوس) عشان سيناريو سعر الطن
     $feedBuyKg = 0.0;
     $feedBuyCost = 0.0;
@@ -188,6 +191,7 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
                     $commOther += $comm;
                 }
             }
+            $saleCount++;
             $kgSale = (float)($e['kg'] ?? 0);
             if ($kgSale > 0 && $amount > 0) {
                 $dSale = (string)($e['entry_date'] ?? '');
@@ -214,6 +218,7 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
                 // النقلة جزء من اللي ادفع في العلف، فبتتحسب في سعر الكيلو الحقيقي
                 if ($kgF > 0 && $amount > 0) { $feedBuyKg += $kgF; $feedBuyCost += $amount + $transport; }
             }
+            if ($kind === 'stock') $stockCost += $amount + $transport;
             if ($kind === 'loss') {
                 $died += (int)($e['fish_count'] ?? 0);
                 $disaster += $amount;
@@ -278,6 +283,18 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         $cats[] = $row;
     }
 
+    // اكتمال التكلفة: زريعة بفلوس + علف مغطّي الدورة + بيعة واحدة على الأقل.
+    // من غير كده التعادل والهامش بيطلعوا متفائلين، فبيتقفلوا على الشاشة.
+    // معيار العلف مش رقم مخترع: معامل تحويل أقل من ١ معناه إن العلف المسجّل
+    // أقل من النمو نفسه، يعني في علف الدورة أكلته ومحدش سجّله.
+    $feedCostAll = $feedBuyCost + $feedStoreCost;
+    $fcrVal = $gainKg > 0 ? round($kgFeed / $gainKg, 2) : null;
+    $missing = [];
+    if ($stockCost <= 0) $missing[] = ['key' => 'fry', 'label' => 'تكلفة الزريعة'];
+    if ($feedCostAll <= 0) $missing[] = ['key' => 'feed', 'label' => 'تكلفة العلف'];
+    elseif ($fcrVal !== null && $fcrVal < 1) $missing[] = ['key' => 'feed_short', 'label' => 'العلف المسجّل أقل من اللي الدورة أكلته'];
+    if ($saleCount === 0) $missing[] = ['key' => 'sale', 'label' => 'بيعة واحدة على الأقل'];
+
     return [
         'cost' => round($cost, 2),
         'revenue' => round($revenue, 2),
@@ -327,6 +344,14 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         'feedTotalCost' => round($feedBuyCost + $feedStoreCost, 2),
         'feedPerTon' => ((($feedStoreKg > 0 ? $feedStoreKg : $kgFeed) > 0) && ($feedBuyCost + $feedStoreCost) > 0)
             ? round(($feedBuyCost + $feedStoreCost) / ($feedStoreKg > 0 ? $feedStoreKg : $kgFeed) * 1000, 0) : null,
+        // تفصيل التكلفة: الزريعة والعلف سطرين لوحدهم عشان الناقص يبان من نظرة
+        'fryCost' => round($stockCost, 2),
+        'feedCost' => round($feedCostAll, 2),
+        'otherCost' => round(max(0, $cost - $stockCost - $feedCostAll), 2),
+        'feedSharePct' => $cost > 0 ? (int)round($feedCostAll / $cost * 100) : null,
+        'saleCount' => $saleCount,
+        'complete' => count($missing) === 0,
+        'missing' => $missing,
     ];
 }
 
