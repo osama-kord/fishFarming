@@ -90,6 +90,10 @@ export default function Reports() {
         ['كيلو مباع', cy.kgSold ? one(cy.kgSold) : '—', 'كجم'],
         ['تكلفة الكيلو', cy.costPerKg === null || cy.costPerKg === undefined ? '—' : one(cy.costPerKg), 'جنيه'],
         ['سعر البيع للكيلو', cy.avgPrice === null || cy.avgPrice === undefined ? '—' : one(cy.avgPrice), 'جنيه'],
+        // التقرير ما يطلعش رقم ربح على تكلفة ناقصة من غير ما يقول إنها ناقصة
+        ...(cy.complete === false
+          ? [['حالة التكلفة', 'ناقصة: ' + ((cy.missing || []).map((g) => g.label).join('، ') || 'بيانات ناقصة'), '']]
+          : []),
       ]
     : []
 

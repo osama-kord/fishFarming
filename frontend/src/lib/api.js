@@ -70,6 +70,12 @@ function adapt(raw) {
     entryCount: (closed.entries || []).length,
     samples: closed.samples || [],
     extras: { feedKg: closed.totals.feedStoreKg || 0, feedCost: closed.totals.feedStoreCost || 0, diesel: closed.totals.dieselCost || 0, rent: closed.totals.rentCost || 0 },
+    // اكتمال التكلفة على الدورة المقفولة: التقفيل والتقرير لازم يقولوا إنها ناقصة
+    complete: closed.totals.complete !== false,
+    missing: closed.totals.missing || [],
+    fryCost: closed.totals.fryCost ?? null,
+    feedCost: closed.totals.feedCost ?? null,
+    otherCost: closed.totals.otherCost ?? null,
   } : null
 
   const runningTotals = running ? {

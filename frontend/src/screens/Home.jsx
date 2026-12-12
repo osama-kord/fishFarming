@@ -239,7 +239,8 @@ export default function Home({ onOpen, onTab }) {
         {closed ? (
           <Card className="flex items-center gap-2 p-3">
             <p className="min-w-0 flex-1 text-[0.8333rem] font-semibold leading-5 text-ink-2">
-              آخر دورة: ربح <b className="text-ink"><Money value={closed.profit} /></b>
+              آخر دورة: {Number(closed.profit) < 0 ? 'خسارة' : 'ربح'} <b className="text-ink"><Money value={Math.abs(Number(closed.profit) || 0)} /></b>
+              {closed.complete === false ? <span className="text-clay"> · تكلفة ناقصة</span> : null}
               {closed.costPerKg !== null && closed.costPerKg !== undefined ? <> · تكلفة الكيلو <b className="text-ink"><Num>{one(closed.costPerKg)}</Num></b></> : null}
               {closed.avgPrice !== null && closed.avgPrice !== undefined ? <> · اتبيع بـ <b className="text-ink"><Num>{one(closed.avgPrice)}</Num></b></> : null}
             </p>

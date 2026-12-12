@@ -121,9 +121,14 @@ export default function Pond({ pondId, onTab }) {
     const lotsLine = lots.length > 1
       ? `الدورة فيها ${count(lots.length, NOUN.lot)}، وكلهم هيتجمعوا في تكلفة كيلو واحدة. `
       : ''
+    // تكلفة ناقصة معناها ربح أعلى من الحقيقة، فالتقفيل بيقول اللي ناقص قبل ما يثبت رقم
+    const gaps = live.complete === false ? (live.missing || []).map((g) => g.label) : []
+    const gapLine = gaps.length
+      ? `الدورة دي تكلفتها ناقصة: ${gaps.join('، ')}. الربح هيتحسب على اللي اتسجل بس وهيبقى أعلى من الحقيقة، والفرق مش هيتصلح بعد التقفيل. `
+      : ''
     const ok = await askConfirm(
-      `${lotsLine}هتقفل ${live.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${Number(t.costPerKg).toFixed(2)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
-      { title: 'اقفل الدورة', danger: true, confirmLabel: 'اقفل' },
+      `${gapLine}${lotsLine}هتقفل ${live.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${Number(t.costPerKg).toFixed(2)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
+      { title: gaps.length ? 'تكلفة ناقصة' : 'اقفل الدورة', danger: true, confirmLabel: gaps.length ? 'اقفل برضه' : 'اقفل' },
     )
     if (!ok) return
     await closeCycle(live.id)

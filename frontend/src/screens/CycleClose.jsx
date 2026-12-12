@@ -81,20 +81,43 @@ export default function CycleClose({ onTab } = {}) {
           <div className="pointer-events-none absolute -start-12 -top-20 h-56 w-56 rounded-full"
             style={{ background: 'radial-gradient(circle, rgba(201,166,90,.2), rgba(201,166,90,0) 70%)' }} />
           <div className="flex items-center justify-between">
-            <span className="text-[0.7778rem] font-bold text-gold">الدورة كسبت</span>
+            <span className="text-[0.7778rem] font-bold text-gold">
+              {Number(closed.profit) >= 0 ? 'الدورة كسبت' : 'الدورة خسرت'}
+            </span>
             <span className="rounded-full bg-white/10 px-2.5 py-1 text-[0.7778rem] font-bold text-white/80">
               <Num>{money(closed.kgSold)}</Num> كجم خرجت
             </span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <b className="money text-[1.8889rem] font-black leading-[48px]">{money(closed.profit)}</b>
-            <span className="text-[1rem] font-semibold text-white/70">جنيه</span>
+            <b className="money text-[1.8889rem] font-black leading-[48px]">{money(Math.abs(Number(closed.profit) || 0))}</b>
+            <span className="text-[1rem] font-semibold text-white/70">
+              جنيه{Number(closed.profit) < 0 ? ' خسارة' : ''}
+            </span>
           </div>
           <p className="text-[0.8333rem] font-semibold text-white/75">
             كل كيلو طلع بـ <Num>{one(closed.costPerKg)}</Num> جنيه واتبيع بـ <Num>{one(closed.avgPrice)}</Num> جنيه
           </p>
         </div>
       </div>
+
+      {closed.complete === false ? (
+        <div className="mt-2.5 px-5">
+          <Card className="p-4">
+            <p className="text-[0.8333rem] font-extrabold text-clay">الدورة دي قفلت بتكلفة ناقصة</p>
+            <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+              الأرقام فوق محسوبة على اللي اتسجل بس، والربح فيها أعلى من الحقيقة. اللي ناقص:
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {(closed.missing || []).map((g) => (
+                <li key={g.key} className="flex items-start gap-2 text-[0.8333rem] font-bold">
+                  <i className="mt-2 h-1.5 w-1.5 shrink-0 rounded-sm bg-clay" />
+                  <span>{g.label}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      ) : null}
 
       {/* cost vs price */}
       <div className="mt-2.5 px-5">
@@ -116,8 +139,10 @@ export default function CycleClose({ onTab } = {}) {
               </div>
               <div className="mt-2 flex items-center justify-between text-[0.7778rem] font-bold text-ink-3">
                 <span>التكلفة <Num>{costShare}%</Num> من سعر البيع</span>
-                <span className="rounded-full bg-green-soft px-2 py-0.5 text-[0.7778rem] font-bold text-green">
-                  ربح <Num>{one(closed.avgPrice - closed.costPerKg)}</Num> جنيه في الكيلو
+                <span className={`rounded-full px-2 py-0.5 text-[0.7778rem] font-bold ${
+                  closed.avgPrice - closed.costPerKg < 0 ? 'bg-clay/10 text-clay' : 'bg-green-soft text-green'
+                }`}>
+                  {closed.avgPrice - closed.costPerKg < 0 ? 'خسارة' : 'ربح'} <Num>{one(Math.abs(closed.avgPrice - closed.costPerKg))}</Num> جنيه في الكيلو
                 </span>
               </div>
             </>
