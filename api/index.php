@@ -185,7 +185,7 @@ if ($r === 'farm' && $method === 'POST') {
     ff_json(['farm' => $farm]);
 }
 
-if ($r === 'farms' && $method === 'POST') {
+if ($r === 'farms' && !$id && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
     $name = trim((string)($b['name'] ?? ''));
