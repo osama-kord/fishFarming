@@ -183,7 +183,7 @@ export default function Home({ onOpen, onTab }) {
         ) : null}
         {runningCycles.length === 0 ? (
           <EmptyState icon="pond" title="مفيش دورة شغالة" line={d.farm.pondMode === 'open' ? 'المزرعة مفتوحة على بعضها: ابدأ دورة المزرعة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا.' : 'ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا.'} />
-        ) : runningCycles.map(({ c, pond, grade, price }) => {
+        ) : runningCycles.map(({ c, pond, grade, price, unitLabel, isGroupUnit }) => {
           // الشغالة رقمها على وزن الحوض، والمقفولة رقمها الفعلي على كيلو الإنتاج
           const costRaw = c.status === 'running' ? c.costPerKgPond : c.costPerKg
           const cost = costRaw === null || costRaw === undefined ? null : Number(costRaw)
