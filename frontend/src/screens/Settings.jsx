@@ -12,6 +12,23 @@ import { FONT_FAMILIES, applyFontFamily, savedFontFamily } from '../lib/fontFami
 export default function Settings({ onTab }) {
   const { d, setD } = useData()
   const setting = (d && d.partnerSetting) || { hasPartner: true, share: 50, name: null }
+  // بيانات المزرعة اللي بتطبع على كل ورقة: الاسم وصاحبه ورقمه
+  const askFarm = () => openSheet({
+    title: 'بيانات المزرعة',
+    fields: [
+      { name: 'name', label: 'اسم المزرعة', required: true, defaultValue: d?.farm?.name || '' },
+      { name: 'owner', label: 'اسم صاحب المزرعة', defaultValue: d?.farm?.owner || '' },
+      { name: 'phone', label: 'رقم التليفون', ltr: true, defaultValue: d?.farm?.phone || '', placeholder: '01xxxxxxxxx', hint: 'الرقم ده بيطبع على التقفيل وأوراق البيع' },
+    ],
+    submitLabel: 'حفظ',
+    onSubmit: async (v) => {
+      await updateFarm(d.farm.id, { name: v.name, owner: v.owner || '', phone: v.phone || '' })
+      const fresh = await bootstrap({ force: true }); setD(fresh)
+      showToast('اتحفظت بيانات المزرعة')
+      return v
+    },
+  })
+
   const askTarget = () => openSheet({
     title: 'هدف الربح في الدورة',
     fields: [{ name: 'target', label: 'الهدف بالجنيه', type: 'number', defaultValue: d?.farm?.profitTarget ? String(d.farm.profitTarget) : '', placeholder: 'مثال: 20000', hint: 'سيبه فاضي لو مش عايز هدف' }],
@@ -141,6 +158,21 @@ export default function Settings({ onTab }) {
             )}
           </div>
         </Card>
+      </div>
+
+      <SectionHead title="بيانات المزرعة" note="اللي بتطبع على الأوراق" />
+      <div className="px-5">
+        <button type="button" onClick={askFarm}
+          className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 text-start">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep-ink"><Icon name="pond" size={16} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.8333rem] font-bold">{d?.farm?.name || 'المزرعة'}</span>
+            <span className="block text-[0.7222rem] font-semibold text-ink-3">
+              {[d?.farm?.owner, d?.farm?.phone].filter(Boolean).join(' · ') || 'مفيش اسم ولا رقم مسجلين'}
+            </span>
+          </span>
+          <Icon name="back" size={15} className="text-ink-3" />
+        </button>
       </div>
 
       <SectionHead title="هدف الربح" note="الرقم اللي بيتحسب عليه سعر الكيلو" />

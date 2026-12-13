@@ -1098,19 +1098,30 @@ function ff_feed(PDO $pdo, int $farmId): array {
     // الأرقام كلها من اللي هو مسجله، والحساب بيتكتب على الشاشة عشان يتشاف مش يتصدق.
     $win = 30;
     $from = date('Y-m-d', strtotime(ff_today() . ' -' . $win . ' days'));
-    $st3 = $pdo->prepare("SELECT COALESCE(SUM(e.kg),0) AS kg, MIN(e.entry_date) AS first_day
-        FROM entries e JOIN cycles c ON c.id = e.cycle_id
-        WHERE c.farm_id = ? AND e.kind = 'feed' AND e.kg IS NOT NULL AND e.kg > 0 AND e.entry_date >= ?");
-    $st3->execute([$farmId, $from]);
-    $w = $st3->fetch(PDO::FETCH_ASSOC);
-    $winKg = (float)($w['kg'] ?? 0);
-    $days = 0;
-    if (!empty($w['first_day'])) {
-        $d1 = new DateTime((string)$w['first_day']);
-        $d2 = new DateTime(ff_today());
-        $days = max(1, (int)$d1->diff($d2)->days + 1);
+    // التنبيه بيشتغل على الدورة الشغالة بس: من غير دورة شغالة مفيش سمك بياكل،
+    // ومعدل يومي من حركة واحدة مش معدل، فمحتاج 3 أيام علف مسجّلة على الأقل.
+    $rc = $pdo->prepare("SELECT id FROM cycles WHERE farm_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+    $rc->execute([$farmId]);
+    $runId = (int)($rc->fetchColumn() ?: 0);
+    $winKg = 0.0; $days = 0; $daily = null; $feedDays = 0; $why = '';
+    if ($runId <= 0) {
+        $why = 'مفيش دورة شغالة';
+    } else {
+        $st3 = $pdo->prepare("SELECT COALESCE(SUM(e.kg),0) AS kg, MIN(e.entry_date) AS first_day, COUNT(DISTINCT e.entry_date) AS day_count
+            FROM entries e WHERE e.cycle_id = ? AND e.kind = 'feed' AND e.kg IS NOT NULL AND e.kg > 0 AND e.entry_date >= ?");
+        $st3->execute([$runId, $from]);
+        $w = $st3->fetch(PDO::FETCH_ASSOC);
+        $winKg = (float)($w['kg'] ?? 0);
+        $feedDays = (int)($w['day_count'] ?? 0);
+        if (!empty($w['first_day'])) {
+            $d1 = new DateTime((string)$w['first_day']);
+            $d2 = new DateTime(ff_today());
+            $days = max(1, (int)$d1->diff($d2)->days + 1);
+        }
+        if ($feedDays < 3) $why = 'محتاج ٣ أيام علف مسجّلة على الأقل عشان أعرف المعدل اليومي';
+        elseif ($winKg > 0 && $days > 0) $daily = round($winKg / $days, 1);
+        else $why = 'مفيش علف مسجّل على الدورة الشغالة';
     }
-    $daily = ($winKg > 0 && $days > 0) ? round($winKg / $days, 1) : null;
     $reserveDays = 3;
     $pointKg = $daily !== null ? round($daily * $reserveDays, 0) : null;
     $tot['reorder'] = [
@@ -1126,6 +1137,8 @@ function ff_feed(PDO $pdo, int $farmId): array {
         'leftSacks' => $tot['leftSacks'],
         'daysLeft' => ($daily !== null && $leftKg !== null && $daily > 0) ? round($leftKg / $daily, 1) : null,
         'sackKg' => $sackRef,
+        'feedDays' => $feedDays,
+        'why' => $why,
         'need' => ($daily !== null && $leftKg !== null && $leftKg <= $pointKg),
     ];
     return ['moves' => $moves, 'types' => $rows, 'totals' => $tot, 'kinds' => array_values($kinds)];
