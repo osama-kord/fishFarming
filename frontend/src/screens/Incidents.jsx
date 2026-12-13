@@ -2,6 +2,7 @@ import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
 import { Num, Money, money, arDate, DateText } from '../lib/format'
 import { bootstrap, activeCycleId, setIncidentWorker } from '../lib/api'
+import { pickRunningCycle } from '../lib/entries'
 import { useData } from '../lib/useData'
 import { openEntrySheet } from '../lib/entries'
 
@@ -18,7 +19,9 @@ export default function Incidents() {
 
   const addLoss = async () => {
     if (!workers.length) { showToast('ضيف العمال الأول، الحادثة لازم تكون على اسم واحد منهم', 'error'); return }
-    const r = await openEntrySheet({ kind: 'loss', cycleId: activeCycleId(d), workers })
+    const cycleId = await pickRunningCycle(d)
+    if (!cycleId) return
+    const r = await openEntrySheet({ kind: 'loss', cycleId, workers })
     if (r) await refresh()
   }
 

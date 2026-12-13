@@ -332,6 +332,23 @@ export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers,
 }
 
 
+// أكتر من جسم مية شغال؟ الحركة لازم تتحط على واحد بعينه، مش على أول دورة في القايمة.
+// واحد بس شغال: هو. مفيش: بنقول. أكتر: بنسأل على أنهي واحد.
+export async function pickRunningCycle(d) {
+  const running = (d?.cycles || []).filter((c) => c?.status === 'running')
+  if (!running.length) { showToast('مفيش دورة شغالة تسجل عليها', 'error'); return null }
+  if (running.length === 1) return running[0].id
+  const opts = running.map((c) => ({ value: String(c.id), label: c.unitLabel || c.name }))
+  const r = await openSheet({
+    title: 'على أنهي دورة؟',
+    description: 'فيه أكتر من جسم مية شغال. اختار الحركة بتتسجل على أنهي واحد.',
+    fields: [{ name: 'cycle_id', label: 'الدورة', type: 'select', options: opts, defaultValue: opts[0].value }],
+    submitLabel: 'كمّل',
+    onSubmit: async (v) => v,
+  })
+  return r ? Number(r.cycle_id) : null
+}
+
 // لوط التسكين: نوع + عدد + وزن وقت التسكين + سعر الألف + المفرخ.
 // اللوط بيكتب حركة إصبعية في السجل، فالفلوس تفضل في مكان واحد والحسابات ما تفرقش.
 export async function openLotSheet({ pondId, cycleId, fishTypes, dryings, onSaved }) {

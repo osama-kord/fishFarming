@@ -4,7 +4,7 @@ import { Card, SectionHead, EmptyState, showToast, openSheet, LoadState, Pill } 
 import { Num, Money, money, one, costPerKgText, arDate, Counted, NOUN, DateText, today } from '../lib/format'
 import { activeCycleId, bootstrap, addSample } from '../lib/api'
 import { useData } from '../lib/useData'
-import { openEntrySheet, openLotSheet } from '../lib/entries'
+import { openEntrySheet, openLotSheet, pickRunningCycle } from '../lib/entries'
 import { buildNeeds, useFeedRunout, lastSaleForPondGrade, lastFarmSale, pondGrade } from '../lib/needs'
 import { NeedRow, NeedsSheet } from '../components/NeedsList'
 
@@ -71,7 +71,8 @@ export default function Home({ onOpen, onTab }) {
   const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false
 
   const quick = async (q) => {
-    const cycleId = activeCycleId(d)
+    const cycleId = await pickRunningCycle(d)
+    if (!cycleId) return null
     const runC = (d.cycles || []).find((c) => c?.status === 'running') || null
     if (q.key === 'stock') {
       if (!runC) { showToast('مفيش دورة شغالة تتسجل عليها التسكينة', 'error'); return null }

@@ -7,6 +7,7 @@ import {
   addEntry, deleteEntry, addFeedMove, deleteFeedMove, addFuel, deleteFuel,
   payWorker, addLot, deleteLot, activeCycleId, listNames, bootstrap, addDue, deleteDue,
 } from '../lib/api'
+import { pickRunningCycle } from '../lib/entries'
 
 const INPUT = 'w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[1rem] font-semibold text-ink outline-none focus:border-gold'
 const SACK_KG = 25
@@ -129,7 +130,8 @@ export default function Quick() {
     const q = num(qty)
     const nm = name.trim()
     const it = item.trim()
-    const cycleId = cycle?.id ?? activeCycleId(d)
+    const cycleId = cycle?.id ?? (await pickRunningCycle(d))
+    if (!cycleId) return
     let line = null
     setBusy(true)
     try {
