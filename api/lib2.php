@@ -163,6 +163,7 @@ function ff_farm_purge(PDO $pdo, int $farmId): int {
         ['DELETE FROM pond_dryings WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM pond_fills WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM water_turns WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM pond_chain_log WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM ponds WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM cycles WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM farms WHERE id = ?', [$farmId]],
