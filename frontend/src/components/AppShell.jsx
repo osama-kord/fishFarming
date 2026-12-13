@@ -1,6 +1,7 @@
 import { askConfirm, openSheet, showToast } from './ui'
 import { useState } from 'react'
 import Icon from './Icon'
+import StartFarm from '../screens/StartFarm'
 import { SheetHost, ToastHost } from './ui'
 import { Counted, NOUN, count, countedText, money, one, daysUntil, Num } from '../lib/format'
 import { nextTurn, turnDay, turnWindow } from '../lib/water'
@@ -167,6 +168,7 @@ export default function AppShell({ tab, onTab, children }) {
   const [menu, setMenu] = useState(new URLSearchParams(location.search).get('menu') === '1')
   const [farmSheet, setFarmSheet] = useState(false)
   const [busyFarm, setBusyFarm] = useState(false)
+  const [startOpen, setStartOpen] = useState(false)
   const { d, setD } = useData()
   const [needsOpen, setNeedsOpen] = useState(false)
   const feedRo = useFeedRunout()
@@ -236,7 +238,9 @@ export default function AppShell({ tab, onTab, children }) {
     if (r) { showToast('اتحفظت بيانات المزرعة'); setTimeout(() => location.reload(), 500) }
   }
 
+  // مفيش مزرعة؟ الشاشة الواحدة اللي بتفتح المزرعة بأحواضها مرة واحدة
   const addFarm = async () => {
+    if (noFarms) { setStartOpen(true); return }
     const r = await openSheet({
       title: 'ضيف مزرعة',
       description: 'المزرعة الجديدة تبدأ فاضية: أحواض وموتيرات وحسابات لوحدها.',
@@ -293,6 +297,9 @@ export default function AppShell({ tab, onTab, children }) {
         </button>
       </header>
 
+      {startOpen ? (
+        <StartFarm onCancel={() => setStartOpen(false)} onDone={() => { setStartOpen(false); setTimeout(() => location.reload(), 300) }} />
+      ) : null}
       <main className="flex-1 pb-[92px]">{noFarms ? <FirstFarm onAdd={addFarm} /> : children}</main>
 
       <nav aria-label="أقسام التطبيق"

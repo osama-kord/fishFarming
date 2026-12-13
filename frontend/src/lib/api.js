@@ -441,6 +441,9 @@ export async function updateEntry(id, payload) {
 }
 
 // قفل الطلعة: بيكتب بيعة لكل عربية محمّلة على اسم مشتريها في دورة الحوض
+// بداية مزرعة: المزرعة وأحواضها في حفظة واحدة
+export const startFarm = (payload) => call('farms', { method: 'POST', body: payload })
+
 export const closeHarvest = (id) => call(`harvests/${id}`, { method: 'POST' })
 export async function deleteEntry(id) {
   if (MOCK) { await wait(); return null }

@@ -163,9 +163,27 @@ if ($r === 'farms' && $method === 'POST') {
     // المزرعة الجديدة تبقى شغالة على طول، عشان يبدأ يضيف فيها
     $t = ff_token_from_request();
     if ($t) $pdo->prepare('UPDATE sessions SET farm_id = ? WHERE token = ?')->execute([$newId, $t]);
+    // الأحواض بتيجي مع المزرعة في نفس الحفظ: اسم ومساحة ونوع لكل حوض.
+    // لو حوض فيه غلطة، المزرعة كلها ما بتتعملش — نص مزرعة أسوأ من مفيش.
+    $ponds = $b['ponds'] ?? [];
+    $madePonds = [];
+    if (is_array($ponds) && $ponds) {
+        $ins = $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, created_at) VALUES (?,?,?,?,?,?)');
+        foreach ($ponds as $i => $p) {
+            $pname = trim((string)($p['name'] ?? ''));
+            $pfed = $p['feddan'] ?? null;
+            if ($pname === '') { $pdo->prepare('DELETE FROM farms WHERE id = ?')->execute([$newId]); ff_fail('اكتب اسم الحوض رقم ' . ($i + 1)); }
+            if ($pfed === null || $pfed === '' || !is_numeric($pfed) || (float)$pfed <= 0) {
+                $pdo->prepare('DELETE FROM farms WHERE id = ?')->execute([$newId]);
+                ff_fail('مساحة «' . $pname . '» لازم تكون أكبر من صفر فدان');
+            }
+            $ins->execute([$newId, $pname, (float)$pfed, trim((string)($p['species'] ?? '')), null, ff_now()]);
+            $madePonds[] = ['id' => (int)$pdo->lastInsertId(), 'name' => $pname, 'feddan' => (float)$pfed, 'species' => trim((string)($p['species'] ?? ''))];
+        }
+    }
     $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
     $st->execute([$newId]);
-    ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC)], 201);
+    ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC), 'ponds' => $madePonds], 201);
 }
 
 // بيانات المزرعة: الاسم والمكان وصاحبها وتليفونه — دول اللي بيطلعوا في الهيدر والفاتورة
