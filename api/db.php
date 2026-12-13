@@ -524,6 +524,9 @@ function ff_migrate(PDO $pdo, string $driver): void {
     try { $pdo->exec('ALTER TABLE farms ADD COLUMN phone VARCHAR(40)'); } catch (Throwable $e) { /* موجود بالفعل */ }
     // هدف الربح اللي بيتحسب عليه سعر الكيلو المطلوب. فاضي لحد ما صاحب المزرعة يكتبه بنفسه
     try { $pdo->exec('ALTER TABLE farms ADD COLUMN profit_target REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // طريقة الحساب: كل حوض لوحده، أو المزرعة كلها في بعضها. الفلاح بيدير الاتنين،
+    // والاختيار ده بيغيّر الأرقام اللي بتتعرض، فبيتخزن على المزرعة نفسها.
+    try { $pdo->exec("ALTER TABLE farms ADD COLUMN accounting_mode VARCHAR(16) NOT NULL DEFAULT 'per_pond'"); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE payments ADD COLUMN payable_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN direction VARCHAR(4) NOT NULL DEFAULT 'in'"); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }

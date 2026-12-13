@@ -98,7 +98,10 @@ function adapt(raw) {
     ...raw,
     farm: { id: raw.farm?.id, name: raw.farm?.name || '', place: raw.farm?.place || '', owner: raw.farm?.owner || '', phone: raw.farm?.phone || '', feddan, ponds: ponds.length, photo: raw.farm?.photo ? `/uploads/${raw.farm.photo}` : null,
       // هدف الربح اللي بيدخل في حساب سعر الكيلو المطلوب. فاضي معناه مفيش هدف
-      profitTarget: (raw.farm?.profit_target === null || raw.farm?.profit_target === undefined || raw.farm?.profit_target === '') ? null : Number(raw.farm.profit_target) },
+      profitTarget: (raw.farm?.profit_target === null || raw.farm?.profit_target === undefined || raw.farm?.profit_target === '') ? null : Number(raw.farm.profit_target),
+      // طريقة حساب المزرعة: كل حوض لوحده، أو المزرعة كلها في بعضها
+      accountingMode: raw.farm?.accounting_mode === 'pooled' ? 'pooled' : 'per_pond' },
+    farmPool: raw.farmPool || null,
     ponds: ponds.map((p) => {
       const mine = cycles.filter((c) => Number(c.cycle.pond_id) === Number(p.id))
       const cy = mine.filter((c) => c.cycle.status === 'running').pop()

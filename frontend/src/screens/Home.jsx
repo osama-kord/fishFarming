@@ -146,6 +146,29 @@ export default function Home({ onOpen, onTab }) {
         onAction={() => go('ponds')}
       />
       <div className="grid grid-cols-1 gap-2 px-5">
+        {d.farm.accountingMode === 'pooled' && d.farmPool && runningCycles.length ? (
+          <Card className="w-full p-3">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <b className="text-[1rem] font-extrabold">المزرعة كلها في بعضها</b>
+              <span className="ms-auto shrink-0 text-[0.7778rem] font-semibold text-ink-3">
+                <Counted n={d.farmPool.ponds} forms={NOUN.pond} /> · <Counted n={d.farm.feddan || 0} forms={NOUN.feddan} />
+              </span>
+            </div>
+            <div className="mt-2 grid grid-cols-3 ff-grid3 gap-2 border-t border-line-2 pt-2">
+              {[['صرفت', <Money key="c" value={d.farmPool.cost} />],
+                ['تكلفة الكيلو', d.farmPool.costPerKg === null ? 'مش معروف' : <Num key="k">{one(d.farmPool.costPerKg)}</Num>],
+                ['الربح', <Money key="p" value={d.farmPool.profit} />]].map(([l, v], i) => (
+                <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-[1rem] font-extrabold">{v}</div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[0.7778rem] font-semibold text-ink-3">
+              الأرقام دي مجموع كل الأحواض الشغالة. الحوض لوحده تحت زي ما هو.
+            </p>
+          </Card>
+        ) : null}
         {runningCycles.length === 0 ? (
           <EmptyState icon="pond" title="مفيش دورة شغالة" line="ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا." />
         ) : runningCycles.map(({ c, pond, grade, price }) => {

@@ -41,6 +41,23 @@ export default function Settings({ onTab }) {
       return v
     },
   })
+  // طريقة حساب المزرعة: كل حوض لوحده، أو المزرعة كلها في بعضها
+  const askAccounting = () => openSheet({
+    title: 'حساب المزرعة',
+    description: 'كل حوض لوحده: كل دورة بتتحسب لوحدها وربحها لوحدها. المزرعة كلها في بعضها: التكلفة والمبيعات بتتجمع في رقم واحد للمزرعة، وسعر الكيلو يبقى للمزرعة كلها.',
+    fields: [{
+      name: 'mode', label: 'تحسب إزاي؟', type: 'select', defaultValue: d?.farm?.accountingMode === 'pooled' ? 'pooled' : 'per_pond',
+      options: [{ value: 'per_pond', label: 'كل حوض لوحده' }, { value: 'pooled', label: 'المزرعة كلها في بعضها' }],
+    }],
+    submitLabel: 'حفظ',
+    onSubmit: async (v) => {
+      await updateFarm(d.farm.id, { accounting_mode: v.mode === 'pooled' ? 'pooled' : 'per_pond' })
+      const fresh = await bootstrap({ force: true }); setD(fresh)
+      showToast(v.mode === 'pooled' ? 'المزرعة بقت بتتحسب كلها مع بعض' : 'كل حوض بقى بيتحسب لوحده')
+      return v
+    },
+  })
+
   const [busyPartner, setBusyPartner] = useState(false)
   const [fontLevel, setFontLevel] = useState(savedFontLevel())
   const [theme, setTheme] = useState(savedTheme())
@@ -173,6 +190,23 @@ export default function Settings({ onTab }) {
           </span>
           <Icon name="back" size={15} className="text-ink-3" />
         </button>
+      </div>
+
+      <SectionHead title="حساب المزرعة" note="كل حوض لوحده، أو المزرعة كلها في بعضها" />
+      <div className="px-5">
+        <button type="button" onClick={askAccounting}
+          className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 text-start">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep-ink"><Icon name="pond" size={16} /></span>
+          <span className="min-w-0 flex-1 text-[0.8333rem] font-bold">
+            {d?.farm?.accountingMode === 'pooled' ? 'المزرعة كلها في بعضها' : 'كل حوض لوحده'}
+          </span>
+          <Icon name="back" size={15} className="text-ink-3" />
+        </button>
+        <p className="mt-1.5 px-1 text-[0.7778rem] font-semibold leading-5 text-ink-3">
+          {d?.farm?.accountingMode === 'pooled'
+            ? 'التكلفة والمبيعات بتتجمع في رقم واحد للمزرعة، وسعر الكيلو يبقى للمزرعة كلها.'
+            : 'كل دورة بتتحسب لوحدها، وربح كل حوض بيبان لوحده.'}
+        </p>
       </div>
 
       <SectionHead title="هدف الربح" note="الرقم اللي بيتحسب عليه سعر الكيلو" />

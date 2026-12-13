@@ -875,6 +875,36 @@ function ff_empty_ponds(array $dryings): array {
     return $out;
 }
 
+// المزرعة كلها في بعضها: أرقام كل الدورات الشغالة بتتجمع في رقم واحد،
+// وسعر الكيلو يبقى تكلفة المزرعة ÷ اللي اتباع منها. الاختيار ده بيتحكم في اللي بيتعرض،
+// مش في اللي بيتحسب: كل دورة بتفضل مسجلة على حوضها، والحساب هو اللي بيتجمع.
+function ff_farm_pool(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare("SELECT * FROM cycles WHERE farm_id = ? AND status = 'running' ORDER BY id");
+    $st->execute([$farmId]);
+    $acc = ['ponds' => 0, 'cost' => 0.0, 'revenue' => 0.0, 'profit' => 0.0, 'kgSold' => 0.0,
+        'feedKg' => 0.0, 'fryCost' => 0.0, 'feedCost' => 0.0, 'stocked' => 0, 'died' => 0, 'inPondKg' => 0.0, 'inPondKnown' => true];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $c) {
+        $t = ff_cycle_payload($c)['totals'];
+        $acc['ponds']++;
+        foreach (['cost', 'revenue', 'profit', 'kgSold'] as $k) $acc[$k] += (float)($t[$k] ?? 0);
+        $acc['feedKg'] += (float)($t['kgFeed'] ?? 0);
+        $acc['fryCost'] += (float)($t['fryCost'] ?? 0);
+        $acc['feedCost'] += (float)($t['feedTotalCost'] ?? 0);
+        $acc['stocked'] += (int)($t['stockedCount'] ?? 0);
+        $acc['died'] += (int)($t['diedCount'] ?? 0);
+        if ($t['inPondKg'] === null) $acc['inPondKnown'] = false; else $acc['inPondKg'] += (float)$t['inPondKg'];
+    }
+    $acc['cost'] = round($acc['cost'], 2);
+    $acc['revenue'] = round($acc['revenue'], 2);
+    $acc['profit'] = round($acc['profit'], 2);
+    // سعر الكيلو للمزرعة: التكلفة على المبيع. من غير مبيع يبقى مش معروف، مش صفر
+    $acc['costPerKg'] = $acc['kgSold'] > 0 ? round($acc['cost'] / $acc['kgSold'], 2) : null;
+    $acc['inPondKg'] = $acc['inPondKnown'] ? round($acc['inPondKg'], 1) : null;
+    $acc['fryCost'] = round($acc['fryCost'], 2);
+    $acc['feedCost'] = round($acc['feedCost'], 2);
+    return $acc;
+}
+
 // Everything the app needs on top of farm/ponds/cycles/obligations.
 function ff_extra(PDO $pdo, int $farmId, ?array $closed, ?array $running = null): array {
     $machines = ff_machines($pdo, $farmId);
@@ -884,6 +914,8 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed, ?array $running = null)
         'incidents' => ff_incidents($pdo, $farmId),
         'receivables' => ff_dues($pdo, $farmId, 'receivables'),
         'payables' => ff_dues($pdo, $farmId, 'payables'),
+        // تجميع المزرعة: بيتحسب دايمًا، والعرض هو اللي بيتحكم فيه إعداد المزرعة
+        'farmPool' => ff_farm_pool($pdo, $farmId),
         'breakEven' => $closed ? ff_break_even($closed['totals'], ff_profit_target($pdo, $farmId)) : null,
         // التعادل على الدورة الشغالة كمان، قبل ما تبيع
         'breakEvenRunning' => $running ? ff_break_even_running($running['totals']) : null,

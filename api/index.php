@@ -189,8 +189,11 @@ if ($r === 'farms' && $id && $method === 'PUT') {
         if ($target < 0) ff_fail('هدف الربح ما يكونش بالسالب');
         if ($target == 0.0) $target = null;
     }
-    $pdo->prepare('UPDATE farms SET name = ?, place = ?, owner = ?, phone = ?, profit_target = ? WHERE id = ?')
-        ->execute([$name, $place, $owner, $phone, $target, $id]);
+    // طريقة الحساب: قيمتين بس، وأي حاجة تانية بترجع للافتراضي (كل حوض لوحده)
+    $mode = array_key_exists('accounting_mode', $b) ? (string)$b['accounting_mode'] : (string)($farm['accounting_mode'] ?? 'per_pond');
+    if (!in_array($mode, ['per_pond', 'pooled'], true)) $mode = 'per_pond';
+    $pdo->prepare('UPDATE farms SET name = ?, place = ?, owner = ?, phone = ?, profit_target = ?, accounting_mode = ? WHERE id = ?')
+        ->execute([$name, $place, $owner, $phone, $target, $mode, $id]);
     $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
     $st->execute([$id]);
     ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC)]);
