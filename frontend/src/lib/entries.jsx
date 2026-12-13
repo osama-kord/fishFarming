@@ -3,7 +3,7 @@
 import { openSheet, showToast } from '../components/ui'
 import { addEntry, updateEntry, deleteEntry, addFishType, addLot, uploadPhoto, addIncident, listField } from './api'
 import { makeThumb } from './photo'
-import { today, arDate, NOUN, countedText } from './format'
+import { today, arDate, money, NOUN, countedText } from './format'
 
 
 // أوزان البوكسات: اللي بيتكتب في الخانة هو وزن كل بوكسة مليانة، بينهم مسافة أو فاصلة.
