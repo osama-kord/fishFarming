@@ -209,6 +209,10 @@ function adapt(raw) {
       profit: c.totals.profit,
       revenue: c.totals.revenue,
       entryCount: (c.entries || []).length,
+      // عينات الوزن: شاشة الحوض بتقراها من الدورة نفسها. من غير السطرين دول الشاشة
+      // كانت بتقول «مفيش عينات لسه» ولو فيه عينة مسجلة، ومتوسط الوزن يبان محدّث
+      samples: c.samples || [],
+      lastSample: (c.samples || []).slice(-1)[0] || null,
       extras: { feedKg: c.totals.feedStoreKg || 0, feedCost: c.totals.feedStoreCost || 0, diesel: c.totals.dieselCost || 0, rent: c.totals.rentCost || 0 },
       // آخر بيعة على الدورة وهامش الأمان: السعر اللي باع بيه فعلاً ناقص التعادل
       lastSalePrice: c.totals.lastSalePrice ?? null,
