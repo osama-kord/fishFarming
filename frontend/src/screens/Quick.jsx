@@ -143,11 +143,17 @@ export default function Quick() {
           line = { text: `${it || 'علف'} ${one(kg)} كجم${nm ? ` · ${nm}` : ''}`, amount: amt, undo: () => deleteFeedMove(r.move_id) }
         }
       } else if (kind === 'daily') {
-        if (!(q > 0)) { setBusy(false); return fail('اكتب الكمية', 'qty') }
-        const kg = unit === 'شكارة' ? q * SACK_KG : q
-        const title = `${it || 'علف'} ${one(kg)} كجم`
-        const r = await addEntry({ kind: 'feed', feed_kind: 'feed', category: it || 'علف', title, amount: 0, kg, qty: q, unit, sack_kg: unit === 'شكارة' ? SACK_KG : null, entry_date: date, cycle_id: cycleId })
-        line = { text: title, amount: 0, undo: () => deleteEntry(r.entry_id) }
+        // يوم من غير علف خالص (صيام) بيتسجل بصفر كيلو: اليوم موجود، والكيلو صفر
+        if (!(q > 0)) {
+          const title = 'يوم صيام — مفيش علف'
+          const r = await addEntry({ kind: 'feed', feed_kind: 'feed', category: it || 'علف', title, amount: 0, kg: 0, fasting: 1, note: it || null, entry_date: date, cycle_id: cycleId })
+          line = { text: title, amount: 0, undo: () => deleteEntry(r.entry_id) }
+        } else {
+          const kg = unit === 'شكارة' ? q * SACK_KG : q
+          const title = `${it || 'علف'} ${one(kg)} كجم`
+          const r = await addEntry({ kind: 'feed', feed_kind: 'feed', category: it || 'علف', title, amount: 0, kg, qty: q, unit, sack_kg: unit === 'شكارة' ? SACK_KG : null, entry_date: date, cycle_id: cycleId })
+          line = { text: title, amount: 0, undo: () => deleteEntry(r.entry_id) }
+        }
       } else if (kind === 'fuel') {
         if (!(amt > 0)) { setBusy(false); return fail('اكتب المبلغ', 'amount') }
         const machine = q > 0 ? (d.machines || []).find((m) => m.name === nm) : null

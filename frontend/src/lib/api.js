@@ -134,6 +134,7 @@ function adapt(raw) {
       id: e.id, kind: e.kind, category: e.category, title: e.title,
       // نوع العلف في الحركة اليومية (علف مصنّع / سبلة) — من غيره الملخص مش بيعرف يفصل السحبات
       feedKind: e.feed_kind || 'feed',
+      fasting: Number(e.fasting) === 1,
       amount: Number(e.amount) || 0, feedCost: e.feedCost === undefined || e.feedCost === null ? null : Number(e.feedCost), kg: e.kg === null ? null : Number(e.kg),
       unit_price: e.unit_price === null ? null : Number(e.unit_price),
       fish_count: e.fish_count === null ? null : Number(e.fish_count),

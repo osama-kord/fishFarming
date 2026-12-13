@@ -528,6 +528,13 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // والاختيار ده بيغيّر الأرقام اللي بتتعرض، فبيتخزن على المزرعة نفسها.
     try { $pdo->exec("ALTER TABLE farms ADD COLUMN accounting_mode VARCHAR(16) NOT NULL DEFAULT 'per_pond'"); } catch (Throwable $e) { /* موجود بالفعل */ }
 
+    // يوم صيام: يوم ما فيهوش علف خالص. لازم يتسجل، وإلا اليوم يختفي والمعدل اليومي يغلط
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN fasting INTEGER NOT NULL DEFAULT 0'); } catch (Throwable $e) { /* موجود بالفعل */ }
+
+    // نوع التسكين: هبوش (زريعة متحضنة جاهزة) أو زريعة أو زريعة محضنة.
+    // الفلاح بيفرّق بينهم، والكلمة نفسها مش في النظام، فبتتخزن على التسكينة.
+    try { $pdo->exec("ALTER TABLE stocking_lots ADD COLUMN stock_kind VARCHAR(24) NOT NULL DEFAULT 'زريعة'"); } catch (Throwable $e) { /* موجود بالفعل */ }
+
     // تعبئة الحوض: مية وموتور ومصاريفها. بتتحصل قبل الدورة، فبتتحمل الدورة اللي بعدها.
     $pdo->exec("CREATE TABLE IF NOT EXISTS pond_fills (
         id $id,

@@ -306,7 +306,10 @@ if ($r === 'entries' && $method === 'POST') {
     $amount = round((float)($b['amount'] ?? 0), 2);
     // يوم العلف بيتسجل كمية بس: فلوس العلف بتتسجل على النقلة، عشان ما تتعدّش مرتين
     // السجل الحر ممكن يتسجل من غير مبلغ لو هو حكاية مش فلوس
+    // يوم الصيام: علف بصفر كيلو وصفر فلوس. يوم من غير علف هو يوم مسجّل، مش يوم ناقص
+    $fasting = !empty($b['fasting']) && $kind === 'feed';
     if ($amount <= 0 && !($kind === 'feed' && isset($b['kg']) && (float)$b['kg'] > 0)
+        && !$fasting
         && !($kind === 'custom' && trim((string)($b['title'] ?? '')) !== '')
         && !($kind === 'death' && (int)($b['fish_count'] ?? 0) > 0)) {
         ff_fail('المبلغ لازم يكون أكبر من صفر');
@@ -408,6 +411,7 @@ if ($r === 'entries' && $method === 'POST') {
             $b['note'] ?? null,
             (string)($b['entry_date'] ?? ff_today()), ff_now(),
             $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG, ff_uid(), $commission, $commissionTo,
+            $fasting ? 1 : 0,
         ]);
     $newId = (int)$pdo->lastInsertId();
     foreach ($boxes as $bx) {
@@ -1351,6 +1355,9 @@ if ($r === 'lots' && !$id && $method === 'POST') {
     if (!$cycleId) ff_fail('مفيش دورة شغالة على الحوض', 404);
     $avgG = isset($b['avg_g']) && (float)$b['avg_g'] > 0 ? (float)$b['avg_g'] : null;
     $perThousand = isset($b['unit_price']) && (float)$b['unit_price'] > 0 ? (float)$b['unit_price'] : null;
+    // نوع التسكين: هبوش أو زريعة أو زريعة محضنة. أي حاجة تانية بترجع لزريعة
+    $stockKind = (string)($b['stock_kind'] ?? 'زريعة');
+    if (!in_array($stockKind, ['هبوش', 'زريعة', 'زريعة محضنة'], true)) $stockKind = 'زريعة';
     // حماية: الخانة دي سعر الألف، مش سعر السمكة ولا إجمالي التسكينة
     if ($perThousand !== null && $perThousand > 10000) {
         ff_fail('السعر مش منطقي: ' . number_format($perThousand) . ' جنيه للألف يعني ' . round($perThousand / 1000, 2) . ' جنيه للسمكة. الخانة دي سعر الألف إصبعية.');
@@ -1368,10 +1375,10 @@ if ($r === 'lots' && !$id && $method === 'POST') {
     }
     // الفلوس في مكان واحد: اللوط بيكتب حركة إصبعية في السجل، والاتنين مربوطين بـ entry_id
     $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, fish_count, party, note, entry_date, created_at, species, stocked_avg_g, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$cycleId, 'stock', 'إصبعية', 'إصبعية ' . $species, $cost, $count, $supplier, $b['note'] ?? null, $date, ff_now(), $species, $avgG, ff_uid()]);
+        ->execute([$cycleId, 'stock', 'إصبعية', $stockKind . ' ' . $species, $cost, $count, $supplier, $b['note'] ?? null, $date, ff_now(), $species, $avgG, ff_uid()]);
     $entryId = (int)$pdo->lastInsertId();
-    $pdo->prepare('INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at, user_id, drying_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$farmId, $pondId, $cycleId, $species, $count, $avgG, $perThousand, $cost, $supplier, $date, $b['note'] ?? null, $entryId, ff_now(), ff_uid(), $dryingId ?: null]);
+    $pdo->prepare('INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at, user_id, drying_id, stock_kind) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $pondId, $cycleId, $species, $count, $avgG, $perThousand, $cost, $supplier, $date, $b['note'] ?? null, $entryId, ff_now(), ff_uid(), $dryingId ?: null, $stockKind]);
     ff_cycle_stock_sync($pdo, $cycleId);
     ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId), 'lot_id' => (int)$pdo->lastInsertId()], 201);
 }

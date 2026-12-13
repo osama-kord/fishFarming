@@ -706,6 +706,7 @@ function ff_stocking_lots(PDO $pdo, int $farmId): array {
             'pondId' => (int)$r['pond_id'],
             'cycleId' => (int)$r['cycle_id'],
             'species' => $r['species'],
+            'stockKind' => $r['stock_kind'] ?? 'زريعة',
             'count' => (int)$r['fish_count'],
             'avgG' => $r['avg_g'] !== null ? (float)$r['avg_g'] : null,
             'unitPrice' => $r['unit_price'] !== null ? (float)$r['unit_price'] : null,
@@ -1177,8 +1178,10 @@ function ff_feed(PDO $pdo, int $farmId): array {
     if ($runId <= 0) {
         $why = 'مفيش دورة شغالة';
     } else {
+        // يوم الصيام سطر علف بصفر كيلو: بيتعد يوم مسجّل (عشان المعدل يتحسب على أيام
+        // المزرعة الحقيقية)، والكيلو بتاعه صفر فما بيزوّدش في المجموع.
         $st3 = $pdo->prepare("SELECT COALESCE(SUM(e.kg),0) AS kg, MIN(e.entry_date) AS first_day, COUNT(DISTINCT e.entry_date) AS day_count
-            FROM entries e WHERE e.cycle_id = ? AND e.kind = 'feed' AND e.kg IS NOT NULL AND e.kg > 0 AND e.entry_date >= ?");
+            FROM entries e WHERE e.cycle_id = ? AND e.kind = 'feed' AND e.entry_date >= ?");
         $st3->execute([$runId, $from]);
         $w = $st3->fetch(PDO::FETCH_ASSOC);
         $winKg = (float)($w['kg'] ?? 0);

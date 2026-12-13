@@ -343,6 +343,8 @@ export async function openLotSheet({ pondId, cycleId, fishTypes, dryings, onSave
     description: 'كل نوع لوحده: عدده ووزنه وسعره. المجموع والوزن المتوسط بيتحسبوا لوحدهم.',
     submitLabel: 'احفظ',
     fields: [
+      // نوع التسكين: الفلاح بيفرّق بين هبوش وزريعة وزريعة محضنة، والكلمة مش في النظام
+      { name: 'stock_kind', label: 'نوع التسكين', type: 'select', options: [{ value: 'زريعة', label: 'زريعة' }, { value: 'هبوش', label: 'هبوش' }, { value: 'زريعة محضنة', label: 'زريعة محضنة' }], defaultValue: 'زريعة' },
       { name: 'species', label: 'نوع السمك', type: 'select', options: opts, defaultValue: opts[0]?.value || 'بلطي' },
       { name: 'fish_count', label: 'عدد الإصبعية', type: 'number', required: true },
       { name: 'avg_g', label: 'وزن الإصبعية (جرام للسمكة)', type: 'number', hint: 'الوزن وقت التسكين، بيدخل في حساب النمو' },
@@ -365,6 +367,7 @@ export async function openLotSheet({ pondId, cycleId, fishTypes, dryings, onSave
         })
       }
       await addLot({
+        stock_kind: v.stock_kind || 'زريعة',
         pond_id: pondId, cycle_id: cycleId, species: v.species, fish_count: +v.fish_count,
         avg_g: v.avg_g ? +v.avg_g : null, unit_price: v.unit_price ? +v.unit_price : null,
         supplier: v.supplier || null, lot_date: v.lot_date || today(),

@@ -361,6 +361,7 @@ export default function Pond({ pondId, onTab }) {
                         <div className="flex items-center justify-between gap-2">
                           <p className="min-w-0 text-[0.7778rem] font-extrabold">
                             {l.species} · <Num>{l.count.toLocaleString('en-US')}</Num> سمكة
+                            {l.stockKind && l.stockKind !== 'زريعة' ? <span className="text-ink-3"> · {l.stockKind}</span> : null}
                           </p>
                           {(() => {
                             // التسكينة اللي اتشال نوعها بترجع null من السيرفر، مش نص "غير محدد"
