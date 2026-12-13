@@ -239,6 +239,14 @@ if ($r === 'reset' && $method === 'POST') {
     $ids = $pdo->query('SELECT id FROM farms')->fetchAll(PDO::FETCH_COLUMN);
     foreach ($ids as $fid) ff_farm_purge($pdo, (int)$fid);
     $pdo->exec('UPDATE sessions SET farm_id = NULL');
+    // صفوف معلقة من مزارع اتمسحت قبل كده: مالهاش مزرعة، فبتتشال مع التصفير
+    foreach (['ponds', 'cycles', 'entries', 'samples', 'stocking_lots', 'water_readings', 'water_turns',
+              'pond_dryings', 'pond_fills', 'treatments', 'feed_moves', 'harvests', 'harvest_trucks', 'harvest_lines',
+              'receivables', 'payables', 'payments', 'handovers', 'suppliers', 'machines', 'fuel_logs', 'services',
+              'incidents', 'workers', 'obligations', 'partners', 'partner_ledger', 'partner_periods',
+              'fish_types', 'grades', 'farm_lists'] as $t) {
+        try { $pdo->exec("DELETE FROM `$t` WHERE farm_id NOT IN (SELECT id FROM farms)"); } catch (Throwable $e) { /* الجدول مش موجود */ }
+    }
     // دليل إن النظام فضي: عدد الصفوف في كل جدول مربوط بمزرعة بعد المسح
     $left = [];
     foreach (['farms', 'ponds', 'cycles', 'entries', 'samples', 'stocking_lots', 'water_readings', 'water_turns',
