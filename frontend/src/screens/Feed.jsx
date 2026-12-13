@@ -54,7 +54,9 @@ export default function Feed() {
       submitLabel: m ? 'احفظ التعديل' : 'احفظ',
       fields: [
         { name: 'kind', label: 'الحركة', type: 'select', options: [{ value: 'in', label: 'شوالات داخلة' }, { value: 'out', label: 'شوالات خارجة لبره' }], defaultValue: m ? m.kind : 'in' },
-        { name: 'feed', label: 'نوع العلف', type: 'text', defaultValue: m ? m.feed : 'علف', hint: 'نفس الاسم اللي بتكتبه في حركة العلف' },
+        // كونة الحضانة بتتجاب من المطحن بالشوال زي العلف، بس سعرها ونوعها غير
+        { name: 'feed_kind', label: 'نوع العلف', type: 'select', options: [{ value: 'feed', label: 'علف عادي' }, { value: 'kona', label: 'كونة (حضانة)' }], defaultValue: m && m.feedKind === 'kona' ? 'kona' : 'feed' },
+        { name: 'feed', label: 'اسم العلف', type: 'text', defaultValue: m ? m.feed : 'علف', hint: 'نفس الاسم اللي بتكتبه في حركة العلف' },
         { name: 'sacks', label: 'عدد الشوالات', type: 'number', required: true, placeholder: 'مثال 40', defaultValue: m ? String(m.sacks ?? '') : '' },
         { name: 'sack_kg', label: 'وزن الشوال (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: m ? (knownSize ? String(Number(m.sackKg)) : 'custom') : '25' },
         { name: 'sack_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20', defaultValue: m && !knownSize ? String(m.sackKg ?? '') : '' },
@@ -91,7 +93,7 @@ export default function Feed() {
         }
         const payload = {
           kind: v.kind === 'out' ? 'out' : 'in',
-          feed_kind: 'feed',
+          feed_kind: v.feed_kind === 'kona' ? 'kona' : 'feed',
           feed: v.feed || 'علف',
           sacks: Number(v.sacks),
           sack_kg: w,

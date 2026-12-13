@@ -228,6 +228,8 @@ function adapt(raw) {
       fryCost: c.totals.fryCost ?? null,
       // قيمة النافق: خسارة معروضة لوحدها، ومش محسوبة في التكلفة
       deathValue: c.totals.deathValue ?? null,
+      // الحضانة خلصت امتى (الانتقال للعلف العادي)
+      nurseryClosedOn: c.cycle.nursery_closed_on || null,
       deathKg: c.totals.deathKg ?? null,
       feedCost: c.totals.feedCost ?? null,
       otherCost: c.totals.otherCost ?? null,

@@ -21,6 +21,7 @@ const KINDS = [
   { key: 'fry', label: 'زريعة', icon: 'fish' },
   { key: 'advance', label: 'سلفة', icon: 'wallet' },
   { key: 'death', label: 'نافق', icon: 'alert' },
+  { key: 'kona', label: 'كونة', icon: 'sack' },
 ]
 
 // الأرقام في الدفتر مكتوبة عربي، فبتتحول لرقم قبل أي حساب
@@ -47,6 +48,8 @@ const SPEC = {
   advance: { name: 'خدها مين؟', item: 'ملاحظة (اختياري)', amount: true },
   // النافق عدد بس، وقيمته بتتحسب من تكلفة الدورة نفسها
   death: { item: 'ملاحظة (اختياري)', qty: 'عدد السمك الميت', units: ['سمكة'] },
+  // كونة: علف الزريعة في الحضانة. بيتغذى بنسبة من وزن السمك، وله بروتين وحجم حبيبة
+  kona: { qty: 'الكمية (كجم)', units: ['كجم'], item: 'المرحلة (اختياري)' },
 }
 
 const label = (k) => (KINDS.find((x) => x.key === k) || {}).label || k
@@ -65,6 +68,10 @@ export default function Quick() {
   const [pondId, setPondId] = useState('')
   // سطر الزريعة في الدفتر بيحمل نوعين ومبلغ واحد: بنقسم المبلغ على عدد كل نوع
   const [item2, setItem2] = useState('')
+  // كونة: نسبة من وزن السمك، والبروتين، وحجم الحبيبة
+  const [pct, setPct] = useState('')
+  const [protein, setProtein] = useState('')
+  const [pellet, setPellet] = useState('')
   const [qty2, setQty2] = useState('')
   const [busy, setBusy] = useState(false)
   const [lines, setLines] = useState([])
@@ -105,7 +112,7 @@ export default function Quick() {
     if (el) el.focus()
   }
 
-  const clear = () => { setName(''); setItem(''); setQty(''); setAmount(''); setItem2(''); setQty2('') }
+  const clear = () => { setName(''); setItem(''); setQty(''); setAmount(''); setItem2(''); setQty2(''); setPct(''); setProtein(''); setPellet('') }
 
   const fail = (msg, which) => {
     showToast(msg, 'error')
@@ -180,6 +187,17 @@ export default function Quick() {
           const r = await addEntry({ kind: 'expense', category: 'أجور', title, amount: amt, entry_date: date, cycle_id: cycleId })
           line = { text: title, amount: amt, undo: () => deleteEntry(r.entry_id) }
         }
+      } else if (kind === 'kona') {
+        if (!(q > 0)) { setBusy(false); return fail('اكتب كمية الكونة', 'qty') }
+        const title = `كونة ${one(q)} كجم`
+        const r = await addEntry({
+          kind: 'feed', feed_kind: 'kona', category: 'كونة', title, amount: 0, kg: q,
+          feed_stage: it || 'حضانة',
+          protein_pct: num(protein) > 0 ? num(protein) : null,
+          pellet_mm: num(pellet) > 0 ? num(pellet) : null,
+          entry_date: date, cycle_id: cycleId,
+        })
+        line = { text: `${title}${num(protein) ? ` · بروتين ${one(num(protein))}%` : ''}${num(pellet) ? ` · حبيبة ${one(num(pellet))} مم` : ''}`, amount: 0, undo: () => deleteEntry(r.entry_id) }
       } else if (kind === 'death') {
         if (!(q > 0)) { setBusy(false); return fail('اكتب عدد النافق', 'qty') }
         const title = `نافق ${q.toLocaleString('en-US')} سمكة`
@@ -272,6 +290,10 @@ export default function Quick() {
   const dayTotal = savedToday.reduce((s, e) => s + (Number(e.amount) || 0), 0)
   // السطر بيعرض نتيجته قبل الحفظ: الغلطة في الشكارة أو الطن تبان هنا مش بعدين
   const q = num(qty)
+  const biomassKg = cycle && cycle.stockedCount > 0 && cycle.avgWeightG > 0 ? (cycle.stockedCount * cycle.avgWeightG) / 1000 : null
+  const konaHint = kind === 'kona' && num(pct) > 0 && biomassKg
+    ? `${one(biomassKg)} كجم سمك في الحوض × ${one(num(pct))}% = ${one(biomassKg * num(pct) / 100)} كجم كونة في اليوم`
+    : ''
   const preview = kind === 'store' && q > 0
     ? `${one(unit === 'شكارة' ? q * SACK_KG : unit === 'طن' ? q * 1000 : q)} كجم${num(amount) > 0 ? ` · ${money(num(amount))} جنيه` : ''}`
     : (kind === 'fry' && q > 0 && num(amount) > 0
@@ -283,7 +305,7 @@ export default function Quick() {
         if (!tot) return ''
         return rows.map((r) => `${r.n} ${money(Math.round((num(amount) * r.c / tot) * 100) / 100)} جنيه`).join(' + ') + ` · الإجمالي ${money(num(amount))}`
       })()
-      : '')
+      : (konaHint || ''))
 
   return (
     <div className="px-[13px] pb-6 pt-3">
@@ -371,6 +393,23 @@ export default function Quick() {
                 <div>
                   <label htmlFor="q-qty2" className="mb-1 block text-[0.7778rem] font-extrabold text-ink-3">عدده</label>
                   <input id="q-qty2" value={qty2} onChange={(e) => setQty2(e.target.value)} inputMode="decimal" className={INPUT} autoComplete="off" />
+                </div>
+              </div>
+            ) : null}
+
+            {kind === 'kona' ? (
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label htmlFor="q-pct" className="mb-1 block text-[0.7778rem] font-extrabold text-ink-3">من وزن السمك %</label>
+                  <input id="q-pct" value={pct} onChange={(e) => setPct(e.target.value)} inputMode="decimal" className={INPUT} autoComplete="off" />
+                </div>
+                <div>
+                  <label htmlFor="q-protein" className="mb-1 block text-[0.7778rem] font-extrabold text-ink-3">بروتين %</label>
+                  <input id="q-protein" value={protein} onChange={(e) => setProtein(e.target.value)} inputMode="decimal" className={INPUT} autoComplete="off" />
+                </div>
+                <div>
+                  <label htmlFor="q-pellet" className="mb-1 block text-[0.7778rem] font-extrabold text-ink-3">حبيبة (مم)</label>
+                  <input id="q-pellet" value={pellet} onChange={(e) => setPellet(e.target.value)} inputMode="decimal" className={INPUT} autoComplete="off" />
                 </div>
               </div>
             ) : null}

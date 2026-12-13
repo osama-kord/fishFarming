@@ -277,7 +277,10 @@ if ($r === 'cycles' && $id) {
     // درجة الدورة بتتغيّر لوحدها من غير ما تلمس باقي الحقول
     $grade = array_key_exists('grade', $b) ? trim((string)$b['grade']) : ($cycle['grade'] ?? null);
     if ($grade === '') $grade = null;
-    $pdo->prepare('UPDATE cycles SET status = ?, end_date = ?, stocked_count = ?, last_sample_date = ?, last_sample_weight_g = ?, name = ?, partner_pct = ?, grade = ? WHERE id = ?')
+    // الحضانة بتخلص لما الحوض ينتقل للعلف العادي: التاريخ بيتسجل مرة واحدة
+    $nursery = array_key_exists('nursery_closed_on', $b) ? trim((string)$b['nursery_closed_on']) : ($cycle['nursery_closed_on'] ?? null);
+    if ($nursery === '') $nursery = null;
+    $pdo->prepare('UPDATE cycles SET status = ?, end_date = ?, stocked_count = ?, last_sample_date = ?, last_sample_weight_g = ?, name = ?, partner_pct = ?, grade = ?, nursery_closed_on = ? WHERE id = ?')
         ->execute([
             $status, $end,
             (int)($b['stocked_count'] ?? $cycle['stocked_count']),
@@ -286,6 +289,7 @@ if ($r === 'cycles' && $id) {
             $b['name'] ?? $cycle['name'],
             $partnerPct,
             $grade,
+            $nursery,
             $id,
         ]);
     $st->execute([$id, $farmId]);
@@ -398,7 +402,7 @@ if ($r === 'entries' && $method === 'POST') {
         $payload['duplicate'] = true;
         ff_json($payload, 200);
     }
-    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g, user_id, commission, commission_to) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, transport, unit, qty, sack_kg, party, note, entry_date, created_at, worker_id, worker_pct, box_kg, fish_per_box, species, stocked_avg_g, user_id, commission, commission_to, fasting, feed_stage, protein_pct, pellet_mm) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
             $cycleId, $kind, (string)($b['category'] ?? ''), (string)($b['title'] ?? ''),
             $amount, $kg,
@@ -412,6 +416,9 @@ if ($r === 'entries' && $method === 'POST') {
             (string)($b['entry_date'] ?? ff_today()), ff_now(),
             $workerId, $workerPct, $boxKg, $perBox, $species, $stockedAvgG, ff_uid(), $commission, $commissionTo,
             $fasting ? 1 : 0,
+            (isset($b['feed_stage']) && trim((string)$b['feed_stage']) !== '') ? trim((string)$b['feed_stage']) : null,
+            (isset($b['protein_pct']) && (float)$b['protein_pct'] > 0) ? (float)$b['protein_pct'] : null,
+            (isset($b['pellet_mm']) && (float)$b['pellet_mm'] > 0) ? (float)$b['pellet_mm'] : null,
         ]);
     $newId = (int)$pdo->lastInsertId();
     foreach ($boxes as $bx) {
@@ -905,7 +912,7 @@ if ($r === 'feed' && !$id) {
         $kind = (($b['kind'] ?? 'in') === 'out') ? 'out' : 'in';
         // نوع العلف: علف مصنّع أو سبلة. السبلة بتتجاب بالعربية مش بالشوال،
         // فالنقلة بتتسجل بعدد النقلات، والوزن والسعر اختياريين.
-        $fk = (($b['feed_kind'] ?? 'feed') === 'sabla') ? 'sabla' : 'feed';
+        $fk = in_array(($b['feed_kind'] ?? 'feed'), ['sabla', 'kona'], true) ? (string)$b['feed_kind'] : 'feed';
         $loads = round((float)($b['loads'] ?? 0), 2);
         $sacks = round((float)($b['sacks'] ?? 0), 2);
         $sackKg = (float)($b['sack_kg'] ?? 25);

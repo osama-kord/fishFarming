@@ -86,6 +86,17 @@ export default function Pond({ pondId, onTab }) {
 
   // سعر التسكينة: التسكين اللي اتسجل من غير سعر بيسيب تكلفة الدورة ناقصة،
   // فالسعر بيتحدد هنا على نفس التسكينة، وحركة الإصبعية بتتظبط معاها.
+  // خلصت الحضانة: الحوض انتقل للعلف العادي، فمرحلة الكونة بتتقفل بتاريخها
+  const closeNursery = async (c) => {
+    const ok = await askConfirm('هيتسجل إن الحضانة خلصت النهاردة والحوض بقى على العلف العادي.', { title: 'خلصت الحضانة', confirmLabel: 'سجّل' })
+    if (!ok) return
+    try {
+      await updateCycle(c.id, { nursery_closed_on: today() })
+      showToast('اتسجلت نهاية الحضانة')
+      const fresh = await bootstrap({ force: true }); setD(fresh)
+    } catch (e) { showToast(e?.message || 'مش قادر أسجل', 'error') }
+  }
+
   const priceLot = async (l) => {
     const r = await openSheet({
       title: `سعر تسكينة ${l.species || 'الإصبعية'}`,
@@ -238,6 +249,17 @@ export default function Pond({ pondId, onTab }) {
               </div>
               {/* قيمة النافق: خسارة معروضة لوحدها. الفلوس اللي فيها متسجلة أصلاً في
                   الزريعة والعلف، فما بتتضافش على التكلفة تاني */}
+              {live.nurseryClosedOn ? (
+                <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">
+                  الحضانة خلصت <DateText>{arDate(live.nurseryClosedOn)}</DateText> — الحوض بقى على العلف العادي.
+                </p>
+              ) : (d.entries || []).some((e) => e.feedKind === 'kona' && Number(e.cycleId) === Number(live.id)) ? (
+                <button type="button" onClick={() => closeNursery(live)}
+                  className="mt-2 flex w-full items-center justify-between rounded-xl border border-line-2 px-2.5 py-2 text-start">
+                  <span className="text-[0.7778rem] font-semibold text-ink-3">الحوض لسه على الكونة</span>
+                  <span className="text-[0.7778rem] font-extrabold text-green">خلصت الحضانة</span>
+                </button>
+              ) : null}
               {live.totals.deathValue > 0 ? (
                 <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">
                   قيمة النافق <b className="text-ink"><Num>{money(live.totals.deathValue)}</Num> جنيه</b>

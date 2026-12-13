@@ -82,9 +82,9 @@ function ff_feed_rates(PDO $pdo, int $farmId, string $until): array {
     $b = $pdo->prepare("SELECT COALESCE(NULLIF(feed_kind, ''), 'feed') AS fk, COALESCE(SUM(kg),0) AS in_kg, COALESCE(SUM(price),0) AS in_cost
         FROM feed_moves WHERE farm_id = ? AND kind = 'in' AND move_date <= ? GROUP BY fk");
     $b->execute([$farmId, $until]);
-    $out = ['feed' => 0.0, 'sabla' => 0.0];
+    $out = ['feed' => 0.0, 'sabla' => 0.0, 'kona' => 0.0];
     foreach ($b->fetchAll(PDO::FETCH_ASSOC) as $r) {
-        $fk = ($r['fk'] === 'sabla') ? 'sabla' : 'feed';
+        $fk = in_array($r['fk'], ['sabla', 'kona'], true) ? $r['fk'] : 'feed';
         $kg = (float)$r['in_kg'];
         $out[$fk] = $kg > 0 ? round((float)$r['in_cost'] / $kg, 6) : 0.0;
     }
@@ -145,9 +145,9 @@ function ff_cycle_extras(array $cycle): array {
     $f = $pdo->prepare("SELECT COALESCE(NULLIF(feed_kind, ''), 'feed') AS fk, COALESCE(SUM(kg),0) AS kg
         FROM entries WHERE cycle_id = ? AND kind = 'feed' AND kg > 0 GROUP BY fk");
     $f->execute([(int)$cycle['id']]);
-    $eatenByKind = ['feed' => 0.0, 'sabla' => 0.0];
+    $eatenByKind = ['feed' => 0.0, 'sabla' => 0.0, 'kona' => 0.0];
     foreach ($f->fetchAll(PDO::FETCH_ASSOC) as $r) {
-        $fk = ($r['fk'] === 'sabla') ? 'sabla' : 'feed';
+        $fk = in_array($r['fk'], ['sabla', 'kona'], true) ? $r['fk'] : 'feed';
         $eatenByKind[$fk] += (float)$r['kg'];
     }
     $rates = ff_feed_rates($pdo, $farmId, $end);
