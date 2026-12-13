@@ -705,6 +705,11 @@ export async function updateFarm(id, payload) {
   return call(`farms/${id}`, { method: 'PUT', body: payload })
 }
 
+// وصل كل الأحواض أو فصلها مرة واحدة: طلب صريح لوضعه، ومزرعته هو بس
+export async function setFarmChain(id, mode) {
+  return call(`farms/${id}/chain`, { method: 'POST', body: { mode } })
+}
+
 export async function createFarm(payload) {
   return call('farms', { method: 'POST', body: payload })
 }

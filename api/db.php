@@ -606,6 +606,18 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // الفلوس اللي بتمشي مع السمك وقت النقل: تكلفة الكيلو في الحوض اللي بيتنقل منه
     try { $pdo->exec('ALTER TABLE pond_transfers ADD COLUMN cost REAL NOT NULL DEFAULT 0'); } catch (Throwable $e) { /* موجود */ }
 
+    // سجل وصل الأحواض: كل تغيير على أي حوض، من كام لكام، مين وامتى
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS pond_chain_log (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            farm_id INT NOT NULL,
+            pond_id INT NOT NULL,
+            old_flag TINYINT(1) NOT NULL DEFAULT 0,
+            new_flag TINYINT(1) NOT NULL DEFAULT 0,
+            user_id INT,
+            created_at VARCHAR(40)
+        )");
+    } catch (Throwable $e) { /* الجدول موجود */ }
     // الدورة بتتعلّق بالمجموعة اللي اتفتحت عليها. مفتاح المجموعة = أول حوض فيها.
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN group_key INT NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
 

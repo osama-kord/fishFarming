@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, Choice, SectionHead, openSheet, showToast } from '../components/ui'
-import { bootstrap, setPartnerSetting, updateFarm } from '../lib/api'
+import { bootstrap, setFarmChain, setPartnerSetting, updateFarm } from '../lib/api'
 import { useData } from '../lib/useData'
 import { FONT_LEVELS, applyFontLevel, savedFontLevel } from '../lib/fontScale'
 import { Num, money } from '../lib/format'
@@ -52,7 +52,7 @@ export default function Settings({ onTab }) {
     submitLabel: 'حفظ',
     onSubmit: async (v) => {
       try {
-        await updateFarm(d.farm.id, { pond_mode: v.mode === 'open' ? 'open' : 'separate' })
+        await setFarmChain(d.farm.id, v.mode === 'open' ? 'open' : 'separate')
       } catch (e) {
         throw e
       }

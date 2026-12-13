@@ -254,37 +254,53 @@ if ($r === 'farms' && $id && $method === 'PUT') {
     if (!in_array($mode, ['per_pond', 'pooled'], true)) $mode = 'per_pond';
     // وصل الأحواض بيتحدد على الحوض نفسه («مفتوح مع اللي بعده؟»).
     // الاختيار هنا اختصار بيوصّل كل الأحواض مرة واحدة أو يفصلها كلها.
+    // وصل الأحواض مكتوب على الحوض نفسه بس. حفظ بيانات المزرعة هنا (الاسم، المكان،
+    // التليفون، هدف الربح، طريقة الحساب) ما بيمسّش أي وصل ولا أي حوض خالص.
+    // قبل كده كان الحفظ ده بيعيد كتابة وصل كل الأحواض من نفسه لما الوضع المخزّن
+    // يختلف عن الواقع، فكان ممكن يوصّل أحواض محدش وصّلها.
     $chainNow = ff_pond_chains($pdo, (int)$id);
     $derivedNow = ff_pond_mode_of($chainNow['chains'], count($chainNow['ponds']));
-    $pondMode = array_key_exists('pond_mode', $b)
-        ? ((string)$b['pond_mode'] === 'open' ? 'open' : 'separate')
-        : (string)($farm['pond_mode'] ?? $derivedNow);
-    if ($pondMode !== $derivedNow) {
-        // ما ينفعش نغيّر الوصل وفيه دورة شغالة: أرقامها هتتقسم على جسمين
-        $runSt = $pdo->prepare("SELECT name FROM cycles WHERE farm_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
-        $runSt->execute([$id]);
-        $runName = $runSt->fetchColumn();
-        if ($runName) ff_fail('فيه دورة شغالة (' . $runName . '). اقفلها الأول، وبعدها غيّر وصل الأحواض، أو كمّل على الوضع الحالي.', 409);
-        $rowsSt = $pdo->prepare('SELECT id, open_next FROM ponds WHERE farm_id = ? ORDER BY id');
-        $rowsSt->execute([$id]);
-        $rows = $rowsSt->fetchAll(PDO::FETCH_ASSOC);
-        $lastId = $rows ? (int)$rows[count($rows) - 1]['id'] : 0;
-        $upd = $pdo->prepare('UPDATE ponds SET open_next = ? WHERE id = ? AND farm_id = ?');
-        foreach ($rows as $r2) {
-            $want = ($pondMode === 'open' && (int)$r2['id'] !== $lastId) ? 1 : 0;
-            $upd->execute([$want, (int)$r2['id'], (int)$id]);
-        }
-        $chainNow = ff_pond_chains($pdo, (int)$id);
-        $derivedNow = ff_pond_mode_of($chainNow['chains'], count($chainNow['ponds']));
-    }
     // المفتوح بيجبر حساب المزرعة يبقى مجموع: مفيش حوض تتقسم عليه الأرقام
-    if ($pondMode === 'open') $mode = 'pooled';
+    if ($derivedNow === 'open') $mode = 'pooled';
     $pondMode = $derivedNow;
     $pdo->prepare('UPDATE farms SET name = ?, place = ?, owner = ?, phone = ?, profit_target = ?, accounting_mode = ?, pond_mode = ? WHERE id = ?')
         ->execute([$name, $place, $owner, $phone, $target, $mode, $pondMode, $id]);
     $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
     $st->execute([$id]);
     ff_json(['farm' => $st->fetch(PDO::FETCH_ASSOC)]);
+}
+
+// وصل الأحواض أو فصلها مرة واحدة: الاختصار الوحيد اللي بيكتب أكتر من حوض.
+// لازم يكون نفس المزرعة المفتوحة في الجلسة، ولازم طلب صريح بالوضع —
+// ما فيش «لو مفيش وضع في الطلب، خد الوضع المخزّن» تاني.
+if ($r === 'farms' && $id && ($parts[2] ?? '') === 'chain' && $method === 'POST') {
+    ff_require_user();
+    $b = ff_body();
+    $want = (string)($b['mode'] ?? '');
+    if (!in_array($want, ['open', 'separate'], true)) ff_fail('حدد الوضع: open أو separate', 400);
+    $farmId = ff_farm_id($pdo);
+    if ((int)$id !== (int)$farmId) ff_fail('المزرعة دي مش المفتوحة عندك. افتحها الأول وبعدها غيّر وصل أحواضها.', 409);
+    // ما ينفعش نغيّر الوصل وفيه دورة شغالة: أرقامها هتتقسم على جسمين
+    $runSt = $pdo->prepare("SELECT name FROM cycles WHERE farm_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+    $runSt->execute([$farmId]);
+    $runName = $runSt->fetchColumn();
+    if ($runName) ff_fail('فيه دورة شغالة (' . $runName . '). اقفلها الأول، وبعدها غيّر وصل الأحواض، أو كمّل على الوضع الحالي.', 409);
+    $rowsSt = $pdo->prepare('SELECT id, open_next FROM ponds WHERE farm_id = ? ORDER BY id');
+    $rowsSt->execute([$farmId]);
+    $rows = $rowsSt->fetchAll(PDO::FETCH_ASSOC);
+    $lastId = $rows ? (int)$rows[count($rows) - 1]['id'] : 0;
+    $upd = $pdo->prepare('UPDATE ponds SET open_next = ? WHERE id = ? AND farm_id = ?');
+    foreach ($rows as $r2) {
+        $newFlag = ($want === 'open' && (int)$r2['id'] !== $lastId) ? 1 : 0;
+        $oldFlag = (int)($r2['open_next'] ?? 0);
+        if ($oldFlag === $newFlag) continue;
+        $upd->execute([$newFlag, (int)$r2['id'], $farmId]);
+        ff_chain_log($pdo, (int)$farmId, (int)$r2['id'], $oldFlag, $newFlag);
+    }
+    $chainNow = ff_pond_chains($pdo, $farmId);
+    $derived = ff_pond_mode_of($chainNow['chains'], count($chainNow['ponds']));
+    $pdo->prepare('UPDATE farms SET pond_mode = ? WHERE id = ?')->execute([$derived, $farmId]);
+    ff_json(['ok' => true, 'pond_mode' => $derived]);
 }
 
 // مسح مزرعة: صاحب المزرعة بس، باسمها مكتوب بالظبط، وبعد ما يشوف بالأرقام اللي هيتمسح.
@@ -789,7 +805,9 @@ if ($r === 'ponds' && !$id && $method === 'POST') {
     $speciesIn = ff_pond_species_in($pdo, (int)$farm['id'], $b['species'] ?? '');
     $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, open_next, created_at) VALUES (?,?,?,?,?,?,?)')
         ->execute([$farm['id'], trim((string)$b['name']), (float)$feddan, $speciesIn, $b['notes'] ?? null, $openNext, ff_now()]);
-    ff_json(['id' => (int)$pdo->lastInsertId()], 201);
+    $newPondId = (int)$pdo->lastInsertId();
+    if ($openNext) ff_chain_log($pdo, (int)$farm['id'], $newPondId, 0, 1);
+    ff_json(['id' => $newPondId], 201);
 }
 
 if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
@@ -819,8 +837,9 @@ if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
         }
     }
     $speciesUpd = array_key_exists('species', $b) ? ff_pond_species_in($pdo, (int)$farmId, $b['species']) : (string)$p['species'];
-    $pdo->prepare('UPDATE ponds SET name = ?, feddan = ?, species = ?, notes = ?, open_next = ? WHERE id = ?')
-        ->execute([$name, (float)$feddan, $speciesUpd, $b['notes'] ?? $p['notes'], $openNext, $id]);
+    $pdo->prepare('UPDATE ponds SET name = ?, feddan = ?, species = ?, notes = ?, open_next = ? WHERE id = ? AND farm_id = ?')
+        ->execute([$name, (float)$feddan, $speciesUpd, $b['notes'] ?? $p['notes'], $openNext, $id, $farmId]);
+    if ((int)($p['open_next'] ?? 0) !== (int)$openNext) ff_chain_log($pdo, (int)$farmId, (int)$id, (int)($p['open_next'] ?? 0), (int)$openNext);
     ff_json(['ok' => true]);
 }
 

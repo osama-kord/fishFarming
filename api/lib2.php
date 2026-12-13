@@ -25,6 +25,15 @@ function ff_farm_id(PDO $pdo): int {
     return $f ? (int)$f['id'] : 0;
 }
 
+// كل تغيير في وصل الأحواض بيتسجل: أنهي حوض، من كام لكام، مين، وامتى.
+// من غير السجل ده أي وصل غلط بيبقى بلا مصدر، ومحدش يقدر يعرف مين كتبه.
+function ff_chain_log(PDO $pdo, int $farmId, int $pondId, int $old, int $new): void {
+    try {
+        $pdo->prepare('INSERT INTO pond_chain_log (farm_id, pond_id, old_flag, new_flag, user_id, created_at) VALUES (?,?,?,?,?,?)')
+            ->execute([$farmId, $pondId, $old, $new, function_exists('ff_uid') ? ff_uid() : null, gmdate('c')]);
+    } catch (Throwable $e) { /* السجل مش حرج للمستخدم */ }
+}
+
 // اللي هيتمسح مع المزرعة، بالأرقام: الشاشة بتعرضهم قبل ما يتأكد، مش تحذير عام
 function ff_farm_counts(PDO $pdo, int $farmId): array {
     $q = function (string $sql, array $args) use ($pdo): int {
