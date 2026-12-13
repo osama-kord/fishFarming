@@ -120,6 +120,9 @@ const SPECS = {
         { name: 'commission', label: 'عمولة على البيعة (جنيه)', type: 'number', placeholder: 'مثال 2000', hint: 'بتتسجل في سطر لوحدها، مش مدفونة في سعر الكيلو' },
         { name: 'commission_taker', label: 'مين واخد العمولة؟', type: 'select', options: [{ value: 'me', label: 'أنا' }, { value: 'other', label: 'حد تاني' }], defaultValue: 'me', showIf: (v) => +v.commission > 0, hint: 'فوق سعر البيع، المشتري بيدفعها — مش مصروف على الدورة' },
         { name: 'commission_name', label: 'اسم اللي خد العمولة', placeholder: 'مثال: الحاج سيد', showIf: (v) => +v.commission > 0 && v.commission_taker === 'other' },
+        // البيعة اللي جاية من طلعة: بتتسجل من الطلعة نفسها لما تتقفل، والخانة دي
+        // بتوقف التكرار بدل ما نفس الفلوس تدخل مرتين
+        { name: 'harvest_id', label: 'الطلعة', type: 'select', options: [{ value: '', label: 'مش من طلعة' }, ...((o.harvests || []).map((h) => ({ value: String(h.id), label: `${arDate(h.date)} · ${h.pond} · ${money(h.amount)} جنيه` })))], defaultValue: '', showIf: () => (o.harvests || []).length > 0, hint: 'لو البيعة دي من طلعة، اختارها — الطلعة بتكتب بيعتها لوحدها لما تتقفل' },
         { name: 'entry_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ]
     },
@@ -145,6 +148,7 @@ const SPECS = {
         worker_pct: v.worker_id && +v.worker_pct > 0 ? Math.min(100, +v.worker_pct) : null,
         commission: +v.commission > 0 ? Math.round(+v.commission * 100) / 100 : null,
         commission_to: +v.commission > 0 && v.commission_taker === 'other' ? ((v.commission_name || '').trim() || 'حد تاني') : null,
+        harvest_id: v.harvest_id ? Number(v.harvest_id) : null,
         entry_date: v.entry_date,
       }
     },
@@ -261,13 +265,13 @@ const SPECS = {
   },
 }
 
-export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers, fishTypes }) {
+export async function openEntrySheet({ kind, cycleId, onSaved, initial, workers, fishTypes, harvests }) {
   const spec = SPECS[kind]
   if (!spec || !cycleId) { showToast('اختار الدورة الأول', 'error'); return null }
   const res = await openSheet({
     title: spec.title,
     description: spec.description || 'الأرقام تقريبية مقبولة، تقدر تعدّلها بعدين.',
-    fields: [...spec.fields({ workers, fishTypes }).map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
+    fields: [...spec.fields({ workers, fishTypes, harvests }).map((f) => (initial && initial[f.name] !== undefined ? { ...f, defaultValue: initial[f.name] } : f)),
       // الكارثة بتتسجل في سجل الحوادث نفسه، فمفيش صورة تتعلّق بحركة في السجل
       ...(kind === 'loss' ? [] : [{ name: 'photo', label: 'صورة (اختياري)', type: 'photo', hint: 'صور من الموبايل، بتتصغّر لوحدها قبل الرفع' }])],
     submitLabel: 'احفظ',

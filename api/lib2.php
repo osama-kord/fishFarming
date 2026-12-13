@@ -1532,6 +1532,8 @@ function ff_harvests(PDO $pdo, int $farmId): array {
                 // العمولة بتتحسب من الإجمالي دلوقتي، والصافي رقم لوحده عشان العمولة ما تنساش
                 'commission' => $commission,
                 'net' => round($tAmount - $commission, 2),
+                // البيعة اللي القفل كتبها للعربية دي (لو الطلعة اتقفلت)
+                'saleEntryId' => !empty($t['sale_entry_id']) ? (int)$t['sale_entry_id'] : null,
                 'lines' => $linesOut,
             ];
             if ($isEmpty) {
@@ -1560,6 +1562,9 @@ function ff_harvests(PDO $pdo, int $farmId): array {
             'byGrade' => $gradesOut,
             'loadedTrucks' => $loadedCount,
             'emptyTrucks' => $emptyCount,
+            // مقفولة يعني مبيعاتها اتكتبت على الدورة، ومش هتتكتب تاني
+            'closed' => !empty($d['closed_at']),
+            'closedAt' => !empty($d['closed_at']) ? (string)$d['closed_at'] : null,
             'trucks' => $trucksOut,
         ];
     }
@@ -1602,6 +1607,75 @@ function ff_harvest_sync_receivable(PDO $pdo, int $truckId): void {
         return;
     }
     $pdo->prepare('UPDATE receivables SET amount = ? WHERE id = ?')->execute([$total, $rid]);
+}
+
+// البيعة اللي الطلعة كتبتها: مبلغها وكيلوها واسم مشتريها بيفضلوا متطابقين مع سطور العربية.
+// لو السطور اتعدلت بعد القفل، سطر البيعة يتظبط معاها — رقمين مختلفين لنفس العربية أسوأ من مفيش رقم.
+function ff_harvest_sync_sale(PDO $pdo, int $truckId): void {
+    $st = $pdo->prepare('SELECT t.*, h.harvest_date FROM harvest_trucks t JOIN harvests h ON h.id = t.harvest_id WHERE t.id = ?');
+    $st->execute([$truckId]);
+    $t = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$t || empty($t['sale_entry_id'])) return;
+    $sum = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) AS amount, COALESCE(SUM(CASE WHEN kg IS NOT NULL THEN kg ELSE boxes * COALESCE(box_kg, 0) END), 0) AS kg FROM harvest_lines WHERE truck_id = ?');
+    $sum->execute([$truckId]);
+    $row = $sum->fetch(PDO::FETCH_ASSOC);
+    $amount = round((float)$row['amount'], 2);
+    $kg = round((float)$row['kg'], 1);
+    // العربية اللي فضيت أو ملهاش فلوس: سطر البيعة بتاعها بيتشال، عشان ما يفضلش بيع بصفر
+    if ((int)($t['empty_truck'] ?? 0) === 1 || $amount <= 0) {
+        $pdo->prepare('DELETE FROM entries WHERE id = ?')->execute([(int)$t['sale_entry_id']]);
+        $pdo->prepare('UPDATE harvest_trucks SET sale_entry_id = NULL WHERE id = ?')->execute([$truckId]);
+        return;
+    }
+    $title = 'طلعة ' . $t['harvest_date'] . ' · ' . (string)$t['owner_name'];
+    $pdo->prepare('UPDATE entries SET amount = ?, kg = ?, unit_price = ?, party = ?, title = ? WHERE id = ?')
+        ->execute([$amount, $kg, $kg > 0 ? round($amount / $kg, 2) : null, (string)$t['owner_name'], $title, (int)$t['sale_entry_id']]);
+}
+
+// قفل الطلعة: كل عربية محمّلة بتكتب بيعة على اسم مشتريها في دورة الحوض، فالفلوس تدخل
+// «مبيعات» بدل ما الطلعة تفضل بره الحساب. القفل بيتعمل مرة واحدة، وبعدها السطور بتتظبط معاه.
+function ff_harvest_close(PDO $pdo, int $farmId, int $harvestId): array {
+    $st = $pdo->prepare('SELECT * FROM harvests WHERE id = ? AND farm_id = ?');
+    $st->execute([$harvestId, $farmId]);
+    $h = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$h) ff_fail('الطلعة مش موجودة', 404);
+    // الدورة اللي البيعة بتتسجل عليها: اللي الطلعة اتفتحت وهي شغالة، وإلا دورة الحوض الشغالة
+    $cycleId = (int)($h['cycle_id'] ?? 0);
+    // دورة مقفولة ما ينفعش تتكتب عليها بيعة جديدة: التقفيل بيثبّت أرقامها.
+    // لو الطلعة اتفتحت على دورة قفلت، البيعة بتتسجل على دورة الحوض الشغالة دلوقتي.
+    if ($cycleId > 0) {
+        $chk = $pdo->prepare('SELECT status FROM cycles WHERE id = ?');
+        $chk->execute([$cycleId]);
+        if ((string)$chk->fetchColumn() === 'closed') $cycleId = 0;
+    }
+    if ($cycleId <= 0) {
+        $cs = $pdo->prepare("SELECT id FROM cycles WHERE pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+        $cs->execute([(int)$h['pond_id']]);
+        $cycleId = (int)($cs->fetchColumn() ?: 0);
+    }
+    if (!empty($h['closed_at'])) {
+        return ['closed' => false, 'already' => true, 'sales' => [], 'harvests' => ff_harvests($pdo, $farmId), 'cycle_id' => $cycleId];
+    }
+    if ($cycleId <= 0) ff_fail('الطلعة دي على دورة مقفولة، ومفيش دورة شغالة على الحوض تتسجل عليها البيعة. ابدأ دورة الأول.');
+    $day = null;
+    foreach (ff_harvests($pdo, $farmId) as $d) {
+        if ((int)$d['id'] === $harvestId) { $day = $d; break; }
+    }
+    $sales = [];
+    foreach (($day['trucks'] ?? []) as $t) {
+        if (!empty($t['empty']) || (float)$t['amount'] <= 0) continue;
+        if (!empty($t['saleEntryId'])) continue;
+        $title = 'طلعة ' . $day['date'] . ' · ' . (string)$t['owner'];
+        $ins = $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, credit, party, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+        $ins->execute([$cycleId, 'sale', 'بيع', $title, (float)$t['amount'], (float)$t['kg'],
+            (float)$t['kg'] > 0 ? round((float)$t['amount'] / (float)$t['kg'], 2) : null,
+            0, (string)$t['owner'], $day['date'], ff_now()]);
+        $eid = (int)$pdo->lastInsertId();
+        $pdo->prepare('UPDATE harvest_trucks SET sale_entry_id = ? WHERE id = ?')->execute([$eid, (int)$t['id']]);
+        $sales[] = ['truck_id' => (int)$t['id'], 'buyer' => (string)$t['owner'], 'amount' => round((float)$t['amount'], 2), 'kg' => round((float)$t['kg'], 1), 'entry_id' => $eid];
+    }
+    $pdo->prepare('UPDATE harvests SET closed_at = ?, cycle_id = ? WHERE id = ?')->execute([ff_now(), $cycleId, $harvestId]);
+    return ['closed' => true, 'already' => false, 'sales' => $sales, 'harvests' => ff_harvests($pdo, $farmId), 'cycle_id' => $cycleId];
 }
 
 // مسح عربية أو مسح طلعة لازم يشيل الحسابات اللي العربية عملتها،

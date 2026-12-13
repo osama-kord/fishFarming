@@ -427,6 +427,8 @@ export async function updateEntry(id, payload) {
   return call(`entries/${id}`, { method: 'PUT', body: payload })
 }
 
+// قفل الطلعة: بيكتب بيعة لكل عربية محمّلة على اسم مشتريها في دورة الحوض
+export const closeHarvest = (id) => call(`harvests/${id}`, { method: 'POST' })
 export async function deleteEntry(id) {
   if (MOCK) { await wait(); return null }
   return call(`entries/${id}`, { method: 'DELETE' })

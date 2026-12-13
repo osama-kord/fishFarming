@@ -74,7 +74,7 @@ export default function Home({ onOpen, onTab }) {
       return lot
     }
     if (q.key !== 'sample') {
-      const r = await openEntrySheet({ kind: q.key, cycleId, workers: d.workers, fishTypes: d.fishTypes })
+      const r = await openEntrySheet({ kind: q.key, cycleId, workers: d.workers, fishTypes: d.fishTypes, harvests: d.harvests })
       if (r) { const fresh = await bootstrap({ force: true }); setD(fresh) }
       return r
     }

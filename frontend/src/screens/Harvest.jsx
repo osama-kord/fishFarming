@@ -5,7 +5,7 @@ import { Num, Counted, NOUN, arDate, money, today } from '../lib/format'
 import {
   bootstrap, addGrade, updateGrade, deleteGrade,
   addHarvest, deleteHarvest, addTruck, deleteTruck, addHarvestLine, updateHarvestLine, deleteHarvestLine,
-  setTruckPaid, setTruckEmpty, setTruckBroker, payReceivable, listOptions,
+  setTruckPaid, setTruckEmpty, setTruckBroker, payReceivable, listOptions, closeHarvest,
 } from '../lib/api'
 import InvoiceOverlay from '../components/Invoice'
 import { useData } from '../lib/useData'
@@ -106,6 +106,23 @@ export default function Harvest() {
     const trucks = (h.trucks || []).length
     if (!(await askConfirm(`هتمسح طلعة ${arDate(h.date)}${trucks ? ` و${trucks} عربية تحتها` : ''}.`, { danger: true, confirmLabel: 'امسح' }))) return
     try { await deleteHarvest(h.id); showToast('الطلعة اتمسحت'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
+  // قفل الطلعة: بيكتب بيعة لكل عربية محمّلة على اسم مشتريها. القفل مرة واحدة،
+  // وبعدها السطور بتتظبط مع سطر البيعة، والبيعة مش بتتكتب باليد تاني.
+  const closeTrip = async (h) => {
+    const loaded = (h.trucks || []).filter((t) => !t.empty && Number(t.amount) > 0)
+    const names = loaded.map((t) => t.owner).join('، ')
+    const ok = await askConfirm(
+      `هتتقفل طلعة ${arDate(h.date)} وتتكتب بيعة لكل عربية على اسم مشتريها: ${names}. الإجمالي ${money(h.amount)} جنيه هيدخل مبيعات الدورة، ومش هينفع تتكتب تاني باليد.`,
+      { confirmLabel: 'اقفل وسجّل' },
+    )
+    if (!ok) return
+    try {
+      const r = await closeHarvest(h.id)
+      showToast(r?.already ? 'الطلعة دي كانت مقفولة خلاص' : `اتقفلت، واتسجلت ${(r?.sales || []).length} بيعة`)
+      await refresh()
+    } catch (e) { showToast(e?.message || 'مش قادر أقفل الطلعة', 'error') }
   }
 
   const newTruck = async (h) => {
@@ -352,6 +369,11 @@ export default function Harvest() {
                     <Num>{plain(h.kg)}</Num> كجم
                     {Number(h.amount) > 0 ? <> {' · '} <Num>{money(h.amount)}</Num> جنيه</> : null}
                   </p>
+                  {h.closed ? (
+                    <p className="mt-0.5 text-[0.7778rem] font-bold text-green">
+                      مقفولة · اتسجلت مبيعاتها على اسم المشترين
+                    </p>
+                  ) : null}
                 </div>
                 <span className="shrink-0 text-[0.7778rem] font-bold text-clay">{isOpen ? 'اقفل' : 'افتح'}</span>
               </button>
@@ -488,6 +510,12 @@ export default function Harvest() {
                       ) : null}
                     </div>
                   ))}
+
+                  {h.closed ? null : (Number(h.amount) > 0 ? (
+                    <button type="button" onClick={() => closeTrip(h)} className="min-h-10 w-full rounded-xl bg-green text-[0.7778rem] font-extrabold text-white">
+                      اقفل الطلعة وسجّل البيعة
+                    </button>
+                  ) : null)}
 
                   <div className="flex items-center gap-2">
                     <button type="button" onClick={() => newTruck(h)} className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">
