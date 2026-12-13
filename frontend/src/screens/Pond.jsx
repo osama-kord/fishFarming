@@ -6,6 +6,7 @@ import { turnWindow } from '../lib/water'
 import { bootstrap, closeCycle, startCycle, updateCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
+import { openPondSheet } from '../lib/pondSheets'
 import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment, deleteLot, updateLot, addTransfer, deleteTransfer } from '../lib/api'
 
 export default function Pond({ pondId, onTab }) {
@@ -29,6 +30,13 @@ export default function Pond({ pondId, onTab }) {
   const deathCountNow = (d.entries || [])
     .filter((e) => e.kind === 'death' && Number(e.cycleId) === Number(live?.id))
     .reduce((s, e) => s + (Number(e.fish_count) || 0), 0)
+
+  // تعديل الحوض من صفحته: الحوض اللي جوه مجموعة مالهوش كارت لوحده،
+  // فلازم يتفتح من هنا عشان يوصل باللي بعده أو يتغيّر نوعه.
+  const editPond = async () => {
+    const r = await openPondSheet({ pond, fishTypes: d.fishTypes || d.species || [] })
+    if (r) await reload()
+  }
 
   // درجة الحوض: اختيارية. «مخلوط» معناها أكتر من درجة، وساعتها ما ينفعش نقارن بسعر واحد
   const gradeSheet = async () => {
@@ -425,6 +433,8 @@ export default function Pond({ pondId, onTab }) {
             {Number(pond.feddan) > 0 ? <Counted n={pond.feddan} forms={NOUN.feddan} /> : 'المساحة مش متسجّلة'} · {pond.species || 'بدون نوع'}
           </p>
         </div>
+        <button type="button" onClick={editPond}
+          className="ms-auto shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-[0.7778rem] font-bold text-green">تعديل</button>
       </div>
 
       {live ? (
