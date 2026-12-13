@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
-import { Num, Money, money, one, arDate, Counted, NOUN, DateText, today } from '../lib/format'
+import { Num, Money, money, one, costPerKgText, arDate, Counted, NOUN, DateText, today } from '../lib/format'
 import { activeCycleId, bootstrap, addSample } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
@@ -186,7 +186,7 @@ export default function Home({ onOpen, onTab }) {
           // العمود التالت ما بيتكتبش «مفيش» والتحت كمان «لسه ما فيش سعر»: الحقيقة تقال مرة واحدة
           const stats = [
             ['صرفت', <Money key="c" value={c.cost} />],
-            [c.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', cost === null ? 'مش معروف' : <Num key="k">{one(cost)}</Num>],
+            [c.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', cost === null ? costPerKgText(null, c.costPerKgWhy) : <Num key="k">{one(cost)}</Num>],
           ]
           if (price) stats.push(['آخر بيعة', <Num key="p">{one(price.perKg)}</Num>])
           else if (grade === 'مخلوط') stats.push(['آخر بيعة', 'مخلوط'])

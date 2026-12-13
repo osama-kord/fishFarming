@@ -56,6 +56,7 @@ function adapt(raw) {
     kgSold: closed.totals.kgSold,
     costPerKg: closed.totals.costPerKg,
     costPerKgBasis: closed.totals.costPerKgBasis || null,
+    costPerKgWhy: closed.totals.costPerKgWhy || null,
     avgPrice: closed.totals.avgPrice,
     fcr: closed.totals.fcr,
     fcrBasis: closed.totals.fcrBasis || null,
@@ -88,6 +89,7 @@ function adapt(raw) {
     lastSample: (running.samples || []).slice(-1)[0] || null,
     costPerKg: running.totals.costPerKg,
     costPerKgBasis: running.totals.costPerKgBasis || null,
+    costPerKgWhy: running.totals.costPerKgWhy || null,
     commissionSelf: running.totals.commissionSelf || 0,
     commissionOther: running.totals.commissionOther || 0,
     avgWeightG: Number(running.cycle.last_sample_weight_g) || 0,
@@ -119,6 +121,7 @@ function adapt(raw) {
         closed: isClosed ? {
           profit: cy.totals.profit,
           costPerKg: cy.totals.costPerKg,
+          costPerKgWhy: cy.totals.costPerKgWhy || null,
           kgSold: cy.totals.kgSold,
         } : null,
         running: !isClosed && cy ? {
@@ -206,6 +209,7 @@ function adapt(raw) {
       cost: c.totals.cost,
       costPerKg: c.totals.costPerKg,
       costPerKgBasis: c.totals.costPerKgBasis || null,
+      costPerKgWhy: c.totals.costPerKgWhy || null,
       avgPrice: c.totals.avgPrice,
       profitPerKg: (c.totals.avgPrice !== null && c.totals.avgPrice !== undefined && c.totals.costPerKg !== null && c.totals.costPerKg !== undefined)
         ? c.totals.avgPrice - c.totals.costPerKg : null,

@@ -15,9 +15,13 @@ export default function BreakEven() {
         <SectionHead title="نقطة التعادل" note="على الدورة اللي قفلت" />
         <div className="px-5">
           <Card className="p-4">
-            <p className="text-[0.8333rem] font-extrabold">مفيش مبيعات في الدورة اللي قفلت</p>
+            <p className="text-[0.8333rem] font-extrabold">
+              {b && b.costPerKgWhy === 'no_cost' ? 'الدورة دي لسه مفيش عليها مصروف' : 'مفيش مبيعات في الدورة اللي قفلت'}
+            </p>
             <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
-              نقطة التعادل بتحتاج كيلو مبيع. سجّل أول بيع وبعدها الرقم بيظهر هنا.
+              {b && b.costPerKgWhy === 'no_cost'
+                ? 'تكلفة الكيلو بتحتاج مصروف مسجّل. سجّل مصروف الدورة الأول، وبعدها الرقم بيظهر هنا.'
+                : 'نقطة التعادل بتحتاج كيلو مبيع. سجّل أول بيع وبعدها الرقم بيظهر هنا.'}
             </p>
           </Card>
         </div>

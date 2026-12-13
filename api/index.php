@@ -2290,7 +2290,9 @@ if ($r === 'reports') {
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $c) {
             $t = ff_cycle_payload($c)['totals'];
             $rows[] = [$c['name'], $c['status'] === 'closed' ? 'مقفولة' : 'شغالة', $c['start_date'], $c['end_date'] ?? '',
-                $t['cost'], $t['revenue'], $t['profit'], $t['kgSold'], $t['costPerKg'] ?? '', $t['fcr'] ?? ''];
+                $t['cost'], $t['revenue'], $t['profit'], $t['kgSold'],
+                $t['costPerKg'] ?? (($t['costPerKgWhy'] ?? '') === 'no_cost' ? 'لسه مفيش مصروف' : 'مش معروف'),
+                $t['fcr'] ?? ''];
         }
         $doc = ['file' => 'cycles.csv', 'title' => 'كل الدورات مع بعض',
             'columns' => ['الدورة', 'الحالة', 'البداية', 'النهاية', 'التكلفة', 'المبيعات', 'الربح', 'كيلو مباع', 'تكلفة الكيلو', 'معامل التحويل'],
@@ -2365,7 +2367,8 @@ if ($r === 'reports') {
         if ($key === 'cycle') {
             $rows = [
                 ['المبيعات', $t['revenue']], ['التكلفة', $t['cost']], ['الربح', $t['profit']],
-                ['الكيلو اللي اتباع', $t['kgSold']], ['تكلفة الكيلو', $t['costPerKg']],
+                ['الكيلو اللي اتباع', $t['kgSold']],
+                ['تكلفة الكيلو', $t['costPerKg'] ?? (($t['costPerKgWhy'] ?? '') === 'no_cost' ? 'لسه مفيش مصروف' : 'مش معروف')],
                 ['متوسط سعر البيع', $t['avgPrice']], ['معامل التحويل', $t['fcr']],
                 ['نافق (عدد)', $t['diedCount']], ['قيمة الخساير', $t['disasterCost']],
             ];

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
-import { Num, Money, money, one, count, Counted, NOUN, countedText, arDate, today, DateText } from '../lib/format'
+import { Num, Money, money, one, costPerKgText, count, Counted, NOUN, countedText, arDate, today, DateText } from '../lib/format'
 import { turnWindow } from '../lib/water'
 import { bootstrap, closeCycle, startCycle, updateCycle } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -163,7 +163,7 @@ export default function Pond({ pondId, onTab }) {
       ? `الدورة دي تكلفتها ناقصة: ${gaps.join('، ')}. الربح هيتحسب على اللي اتسجل بس وهيبقى أعلى من الحقيقة، والفرق مش هيتصلح بعد التقفيل. `
       : ''
     const ok = await askConfirm(
-      `${gapLine}${lotsLine}هتقفل ${live.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${Number(t.costPerKg).toFixed(2)} جنيه. بعد التقفيل الأرقام دي متتغيرش.`,
+      `${gapLine}${lotsLine}هتقفل ${live.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه، وتكلفة الكيلو ${t.costPerKg === null || t.costPerKg === undefined ? costPerKgText(null, t.costPerKgWhy) : Number(t.costPerKg).toFixed(2) + ' جنيه'}. بعد التقفيل الأرقام دي متتغيرش.`,
       { title: gaps.length ? 'تكلفة ناقصة' : 'اقفل الدورة', danger: true, confirmLabel: gaps.length ? 'اقفل برضه' : 'اقفل' },
     )
     if (!ok) return
@@ -250,7 +250,11 @@ export default function Pond({ pondId, onTab }) {
                 </div>
                 <div className="border-s border-line-2 ps-2">
                   <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة الكيلو</div>
-                  <div className="text-[1rem] font-extrabold"><Num>{one(live.totals.costPerKg)}</Num></div>
+                  <div className="text-[1rem] font-extrabold">
+                    {live.totals.costPerKg === null || live.totals.costPerKg === undefined
+                      ? <span className="text-[0.8333rem]">{costPerKgText(null, live.totals.costPerKgWhy)}</span>
+                      : <Num>{one(live.totals.costPerKg)}</Num>}
+                  </div>
                 </div>
               </div>
               {/* قيمة النافق: خسارة معروضة لوحدها. الفلوس اللي فيها متسجلة أصلاً في
@@ -594,7 +598,7 @@ export default function Pond({ pondId, onTab }) {
                   </div>
                   <div className="border-s border-line-2 ps-2">
                     <div className="text-[0.7778rem] font-semibold text-ink-3">{open ? 'تكلفة الكيلو' : 'ربح'}</div>
-                    <div className="text-[0.8333rem] font-extrabold">{open ? <Num>{one(t.costPerKg)}</Num> : <Money value={t.profit} currency="" />}</div>
+                    <div className="text-[0.8333rem] font-extrabold">{open ? (t.costPerKg === null || t.costPerKg === undefined ? costPerKgText(null, t.costPerKgWhy) : <Num>{one(t.costPerKg)}</Num>) : <Money value={t.profit} currency="" />}</div>
                   </div>
                 </div>
               </Card>

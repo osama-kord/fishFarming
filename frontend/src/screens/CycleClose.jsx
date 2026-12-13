@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, LoadState, CostSources } from '../components/ui'
-import { Num, Money, money, one, arDate, NOUN, countedText } from '../lib/format'
+import { Num, Money, money, one, costPerKgText, arDate, NOUN, countedText } from '../lib/format'
 import { bootstrap } from '../lib/api'
 import { useData } from '../lib/useData'
 import { shareSheet } from '../lib/share'
@@ -95,7 +95,10 @@ export default function CycleClose({ onTab } = {}) {
             </span>
           </div>
           <p className="text-[0.8333rem] font-semibold text-white/75">
-            كل كيلو طلع بـ <Num>{one(closed.costPerKg)}</Num> جنيه واتبيع بـ <Num>{one(closed.avgPrice)}</Num> جنيه
+            {closed.costPerKg === null || closed.costPerKg === undefined
+              ? <>كل كيلو: <b className="text-white">{costPerKgText(null, closed.costPerKgWhy)}</b></>
+              : <>كل كيلو طلع بـ <Num>{one(closed.costPerKg)}</Num> جنيه</>}
+            {' '}واتبيع بـ <Num>{closed.avgPrice === null || closed.avgPrice === undefined ? '—' : one(closed.avgPrice)}</Num> جنيه
           </p>
         </div>
       </div>
@@ -157,12 +160,18 @@ export default function CycleClose({ onTab } = {}) {
           ['المبيعات', closed.revenue, 'جنيه'],
           ['كيلو خرج للبيع', closed.kgSold, 'كجم'],
           ['علف لكل كيلو نمو', closed.fcr, 'كجم'],
-        ].map(([l, v, u]) => (
-          <Card key={l} className="p-3.5">
-            <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
-            <div className="mt-0.5 text-[1.2222rem] font-extrabold"><Money value={v} currency={u} /></div>
-          </Card>
-        ))}
+        ].map(([l, v, u]) => {
+          // صفر مبيعات معناها إن مفيش بيعة مسجّلة، مش إن البيعة ببلاش
+          const noSales = (l === 'المبيعات' || l === 'كيلو خرج للبيع') && !(Number(closed.kgSold) > 0)
+          return (
+            <Card key={l} className="p-3.5">
+              <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
+              <div className="mt-0.5 text-[1.2222rem] font-extrabold">
+                {noSales ? <span className="text-[0.9444rem]">مفيش بيعة مسجّلة</span> : <Money value={v} currency={u} />}
+              </div>
+            </Card>
+          )
+        })}
       </div>
       {/* قيمة النافق على الدورة المقفولة: خسارة لوحدها بره التكلفة، ومش معروفة لو مفيش كيلو إنتاج */}
       {Number(closed.deathKg) > 0 || Number(closed.diedCount) > 0 ? (

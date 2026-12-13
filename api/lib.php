@@ -368,10 +368,15 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         'kgFeed' => round($kgFeed, 2),
         // A ratio with nothing underneath it is unknown, never zero: a zero reads
         // as "the fish cost nothing". Sold kg first, then what is still in the pond.
-        'costPerKgSold' => $kgSold > 0 ? round($cost / $kgSold, 2) : null,
-        'costPerKgPond' => $inPondKg > 0 ? round($cost / $inPondKg, 2) : null,
-        'costPerKg' => $kgSold > 0 ? round($cost / $kgSold, 2) : ($inPondKg > 0 ? round($cost / $inPondKg, 2) : null),
-        'costPerKgBasis' => $kgSold > 0 ? 'sold' : ($inPondKg > 0 ? 'pond' : null),
+        // دورة لسه مفيش عليها مصروف: تكلفة الكيلو مش صفر، دي «لسه مفيش مصروف».
+        // الصفر بيقرا «الكيلو ببلاش»، واللي مش مسجّل مش صفر.
+        'costPerKgSold' => ($cost > 0 && $kgSold > 0) ? round($cost / $kgSold, 2) : null,
+        'costPerKgPond' => ($cost > 0 && $inPondKg > 0) ? round($cost / $inPondKg, 2) : null,
+        'costPerKg' => ($cost > 0 && $kgSold > 0) ? round($cost / $kgSold, 2)
+            : (($cost > 0 && $inPondKg > 0) ? round($cost / $inPondKg, 2) : null),
+        'costPerKgBasis' => ($cost > 0 && $kgSold > 0) ? 'sold' : (($cost > 0 && $inPondKg > 0) ? 'pond' : null),
+        // سبب إن الرقم مش موجود: مفيش مصروف مسجّل، ولا مفيش كيلو يتقسم عليه
+        'costPerKgWhy' => ($cost <= 0) ? 'no_cost' : 'no_weight',
         'avgPrice' => $kgSold > 0 ? round($revenue / $kgSold, 2) : null,
         'profitPerKg' => $kgSold > 0 ? round($profit / $kgSold, 2) : null,
         'fcr' => $gainKg > 0 ? round($kgFeed / $gainKg, 2) : null,

@@ -37,6 +37,15 @@ export function one(value) {
   return (Math.round(n * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 })
 }
 
+// تكلفة الكيلو: رقم حقيقي لو فيه مصروف وكيلو، ولو مفيش مصروف مسجّل بنقول كده
+// بالكلام — الصفر بيقرا «الكيلو ببلاش»، واللي مش مسجّل مش صفر.
+export function costPerKgText(value, why) {
+  if (value === null || value === undefined || value === '') {
+    return why === 'no_cost' ? 'لسه مفيش مصروف' : 'مش معروف'
+  }
+  return one(value)
+}
+
 // متوسط: لو المقام صفر مفيش متوسط — بنرجع null عشان يتكتب «—» مش NaN
 export const avg = (num, den, digits = 1) => {
   const n = Number(num), d = Number(den)
