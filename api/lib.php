@@ -314,6 +314,29 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     // معامل التحويل: العلف على النمو (المبيع + اللي في الحوض - وزن الإصبعية وقت التسكين)
     $stockedKg = ((float)($cycle['stocked_avg_g'] ?? 0) * (int)$cycle['stocked_count']) / 1000;
     $gainKg = $inPondKg === null ? null : round($kgSold + $inPondKg - $stockedKg, 2);
+    // نافق: السمكة اللي ماتت كلفت الدورة زي ما كلفت اللي اتباعت، فبتتحمل بنفس سعر الكيلو
+    // اللي الدورة وصلت له. الوزن من الحركة لو مكتوب، وإلا من عدد السمك × متوسط العينة.
+    // من غير عدد ولا وزن ولا عينة، الرقم مش معروف — وبنقول كده بدل ما نحسبه صفر.
+    $deathKg = 0.0;
+    $deathKnown = true;
+    foreach ($entries as $e) {
+        if (($e['kind'] ?? '') !== 'death') continue;
+        $kgD = (float)($e['kg'] ?? 0);
+        if ($kgD <= 0) {
+            $cnt = (int)($e['fish_count'] ?? 0);
+            if ($cnt > 0 && $avgW > 0) $kgD = $cnt * $avgW / 1000;
+            elseif ($cnt > 0) $deathKnown = false;
+        }
+        $deathKg += $kgD;
+    }
+    $producedKg = $kgSold + ($inPondKg === null ? 0 : (float)$inPondKg);
+    $deathValue = 0.0;
+    if ($deathKg > 0 && $producedKg > 0 && $cost > 0) {
+        $deathValue = round($deathKg * ($cost / $producedKg), 2);
+        $cost += $deathValue;
+        $byCat['نافق'] = ($byCat['نافق'] ?? 0) + $deathValue;
+    }
+
     // عمولته هو دخل تاني: بيدخل الربح، ومش جزء من إيراد البيع (ما يتعدش مرتين)
     $otherIncome = $commSelf;
     $profit = $revenue + $otherIncome - $cost;
@@ -390,6 +413,9 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         // تفصيل التكلفة: الزريعة والعلف سطرين لوحدهم عشان الناقص يبان من نظرة
         'fryCost' => round($stockCost, 2),
         'prepCost' => round((float)($extras['prep'] ?? 0), 2),
+        'deathValue' => round($deathValue, 2),
+        'deathKg' => round($deathKg, 2),
+        'deathKnown' => $deathKnown,
         'prepParts' => $extras['prepParts'] ?? [],
         'feedCost' => round($feedCostAll, 2),
         'otherCost' => round(max(0, $cost - $stockCost - $feedCostAll), 2),

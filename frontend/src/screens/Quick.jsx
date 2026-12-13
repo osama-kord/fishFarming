@@ -20,6 +20,7 @@ const KINDS = [
   { key: 'wage', label: 'أجور', icon: 'user' },
   { key: 'fry', label: 'زريعة', icon: 'fish' },
   { key: 'advance', label: 'سلفة', icon: 'wallet' },
+  { key: 'death', label: 'نافق', icon: 'alert' },
 ]
 
 // الأرقام في الدفتر مكتوبة عربي، فبتتحول لرقم قبل أي حساب
@@ -44,6 +45,8 @@ const SPEC = {
   fry: { name: 'المفرخ (اختياري)', item: 'نوع الزريعة', qty: 'العدد (لو معروف)', units: ['عدد'], amount: true },
   // السلفة مش مصروف: الفلوس لسه بتاعته، فبتروح في «اللي ليك» على اسم اللي خدها
   advance: { name: 'خدها مين؟', item: 'ملاحظة (اختياري)', amount: true },
+  // النافق عدد بس، وقيمته بتتحسب من تكلفة الدورة نفسها
+  death: { item: 'ملاحظة (اختياري)', qty: 'عدد السمك الميت', units: ['سمكة'] },
 }
 
 const label = (k) => (KINDS.find((x) => x.key === k) || {}).label || k
@@ -177,6 +180,11 @@ export default function Quick() {
           const r = await addEntry({ kind: 'expense', category: 'أجور', title, amount: amt, entry_date: date, cycle_id: cycleId })
           line = { text: title, amount: amt, undo: () => deleteEntry(r.entry_id) }
         }
+      } else if (kind === 'death') {
+        if (!(q > 0)) { setBusy(false); return fail('اكتب عدد النافق', 'qty') }
+        const title = `نافق ${q.toLocaleString('en-US')} سمكة`
+        const r = await addEntry({ kind: 'death', category: 'نافق', title, amount: 0, fish_count: q, unit: 'سمكة', qty: q, note: it || null, entry_date: date, cycle_id: cycleId })
+        line = { text: title, amount: 0, undo: () => deleteEntry(r.entry_id) }
       } else if (kind === 'advance') {
         if (!nm) { setBusy(false); return fail('اكتب اسم اللي خد السلفة', 'name') }
         if (!(amt > 0)) { setBusy(false); return fail('اكتب المبلغ', 'amount') }
