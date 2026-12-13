@@ -438,7 +438,6 @@ export function SheetHost() {
                         </span>
                       ) : null}
                     </div>
-                    {f.hint ? <p className="mt-1 text-[0.7778rem] font-semibold leading-5 text-ink-3">{f.hint}</p> : null}
                   </div>
                 ) : f.type === 'select' ? (
                   <div>
