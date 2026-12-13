@@ -184,9 +184,12 @@ export default function Home({ onOpen, onTab }) {
           const perKg = price ? price.perKg : null
           const diff = cost !== null && perKg !== null ? perKg - cost : null
           const verdict = diff === null
-            ? (grade === 'مخلوط'
-              ? { text: 'مخلوط — مفيش سعر واحد للمقارنة', tone: 'text-ink-3' }
-              : { text: 'لسه ما فيش سعر', tone: 'text-ink-3' })
+            ? (price
+              // فيه سعر بس التكلفة لسه مش معروفة: نقول كده بدل ما نقول «مفيش سعر» وفوقه السعر
+              ? { text: 'التكلفة لسه مش معروفة عشان نقارن', tone: 'text-ink-3' }
+              : (grade === 'مخلوط'
+                ? { text: 'مخلوط — مفيش سعر واحد للمقارنة', tone: 'text-ink-3' }
+                : { text: 'لسه ما فيش سعر', tone: 'text-ink-3' }))
             : diff >= 0
               ? { text: `رابح ${one(Math.abs(diff))} جنيه في الكيلو`, tone: 'text-ink' }
               : { text: `خسران ${one(Math.abs(diff))} في الكيلو`, tone: 'text-clay' }
