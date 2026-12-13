@@ -141,7 +141,8 @@ export default function Home({ onOpen, onTab }) {
         title="الدورات الشغالة"
         note={runningCycles.length
           ? <><Counted n={runningCycles.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan || 0} forms={NOUN.feddan} /></>
-          : <><Counted n={(d.ponds || []).length} forms={NOUN.pond} /> · مفيش دورة شغالة</>}
+          // الفدادين جنب عدد الأحواض: حجم المزرعة يبان من غير ما يفتح شاشة الأحواض
+          : <><Counted n={(d.ponds || []).length} forms={NOUN.pond} />{Number(d.farm?.feddan) > 0 ? <> · <Counted n={d.farm.feddan} forms={NOUN.feddan} /></> : null} · مفيش دورة شغالة</>}
         action={runningCycles.length ? 'كل الأحواض' : undefined}
         onAction={() => go('ponds')}
       />
