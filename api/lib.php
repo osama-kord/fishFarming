@@ -302,7 +302,8 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     $trOut = ['count' => 0, 'kg' => 0.0];
     $trIn = ['count' => 0, 'kg' => 0.0];
     if (!empty($cycle['id'])) {
-        $trSt = $pdo->prepare("SELECT from_cycle_id, to_cycle_id, fish_count, kg FROM pond_transfers WHERE from_cycle_id = ? OR to_cycle_id = ?");
+        $trPdo = ff_db();
+        $trSt = $trPdo->prepare("SELECT from_cycle_id, to_cycle_id, fish_count, kg FROM pond_transfers WHERE from_cycle_id = ? OR to_cycle_id = ?");
         $trSt->execute([(int)$cycle['id'], (int)$cycle['id']]);
         foreach ($trSt->fetchAll(PDO::FETCH_ASSOC) as $tr) {
             if ((int)$tr['from_cycle_id'] === (int)$cycle['id']) {
