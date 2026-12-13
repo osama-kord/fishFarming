@@ -100,6 +100,7 @@ function purgeLine(c) {
     (Number(c.entries) || 0) === 0
       ? null
       : `${countLine(c.entries, NOUN.entry)}${(Number(c.sales) || 0) > 0 ? ` (منهم ${countLine(c.sales, NOUN.sale)})` : ''}`,
+    say(c.transfers, { one: 'نقلة سمك', two: 'نقلتين سمك', few: 'نقلات سمك', many: 'نقلة سمك' }),
     say(c.photos, NOUN.photo),
     say(c.partnerMoves, NOUN.item) && `${countLine(c.partnerMoves, NOUN.item)} في دفتر الشريك`,
     say(c.partnerPeriods, NOUN.period),

@@ -57,6 +57,8 @@ function adapt(raw) {
     // اللي اتنقل لحوض تاني: خرج من الدورة دي ولسه عايش في حوض تاني
     transferredOutKg: closed.totals.transferredOutKg ?? 0,
     transferredInKg: closed.totals.transferredInKg ?? 0,
+    transferCostOut: closed.totals.transferCostOut ?? 0,
+    transferCostIn: closed.totals.transferCostIn ?? 0,
     costPerKg: closed.totals.costPerKg,
     costPerKgBasis: closed.totals.costPerKgBasis || null,
     costPerKgWhy: closed.totals.costPerKgWhy || null,
@@ -227,6 +229,8 @@ function adapt(raw) {
       species: t.species || '', count: Number(t.fish_count) || 0,
       avgG: t.avg_g === null || t.avg_g === undefined ? null : Number(t.avg_g),
       kg: t.kg === null || t.kg === undefined ? null : Number(t.kg),
+      // الفلوس اللي جت مع السمك من الحوض التاني
+      cost: t.cost === null || t.cost === undefined ? 0 : Number(t.cost),
       date: t.transfer_date, note: t.note || '',
     })),
     waterTurns: raw.waterTurns || [],
@@ -518,6 +522,7 @@ export async function fetchClosedCycle(cycleId) {
   return {
     cost: t.cost, revenue: t.revenue, profit: t.profit, kgSold: t.kgSold,
     transferredOutKg: t.transferredOutKg ?? 0, transferredInKg: t.transferredInKg ?? 0,
+    transferCostOut: t.transferCostOut ?? 0, transferCostIn: t.transferCostIn ?? 0,
     costPerKg: t.costPerKg ?? null,
     costPerKgBasis: t.costPerKgBasis || null,
     costPerKgWhy: t.costPerKgWhy || null,

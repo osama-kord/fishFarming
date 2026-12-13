@@ -2767,8 +2767,20 @@ if ($r === 'transfers' && !$id && $method === 'POST') {
         $toCy = ['id' => (int)$pdo->lastInsertId()];
     }
     $kg = $avgG ? round($count * $avgG / 1000, 2) : null;
-    $pdo->prepare('INSERT INTO pond_transfers (farm_id, from_pond_id, to_pond_id, species, fish_count, avg_g, kg, transfer_date, note, from_cycle_id, to_cycle_id, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$farmId, $from, $to, (string)($b['species'] ?? ''), $count, $avgG, $kg, $date, $b['note'] ?? null,
+    // التكلفة بتمشي مع السمك: تكلفة الكيلو في الحوض اللي بيتنقل منه × كيلو النقل
+    $srcSt = $pdo->prepare('SELECT * FROM entries WHERE cycle_id = ? ORDER BY entry_date ASC, id ASC');
+    $srcSt->execute([(int)$fromCy['id']]);
+    $srcTotals = ff_totals($fromCy, $srcSt->fetchAll(PDO::FETCH_ASSOC), ff_cycle_extras($fromCy));
+    $heldKg = $srcTotals['inPondKg'];
+    if ($heldKg === null) ff_fail('مش معروف كام كيلو في الحوض اللي بيتنقل منه. سجّل عينة وزن الأول، عشان التكلفة تمشي مع السمك بالظبط.', 409);
+    if ((float)$heldKg <= 0) ff_fail('مفيش سمك في الحوض ده يتنقل', 409);
+    if ($kg !== null && $kg > (float)$heldKg + 0.01) {
+        ff_fail('اللي بتتنقله (' . $kg . ' كجم) أكتر من اللي في الحوض (' . $heldKg . ' كجم).', 409);
+    }
+    $costPerKg = (float)$srcTotals['cost'] > 0 ? ((float)$srcTotals['cost'] / (float)$heldKg) : 0.0;
+    $carried = $kg !== null ? round($costPerKg * $kg, 2) : 0.0;
+    $pdo->prepare('INSERT INTO pond_transfers (farm_id, from_pond_id, to_pond_id, species, fish_count, avg_g, kg, cost, transfer_date, note, from_cycle_id, to_cycle_id, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $from, $to, (string)($b['species'] ?? ''), $count, $avgG, $kg, $carried, $date, $b['note'] ?? null,
             (int)$fromCy['id'], (int)$toCy['id'], ff_now(), ff_uid()]);
     $st = $pdo->prepare('SELECT * FROM pond_transfers WHERE farm_id = ? ORDER BY transfer_date DESC, id DESC');
     $st->execute([$farmId]);

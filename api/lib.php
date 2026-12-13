@@ -299,23 +299,28 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     $avgW = (float)($cycle['last_sample_weight_g'] ?? 0);
     // نقل السمك من حوض لحوض: اللي خرج بيقل من الحوض ده، واللي دخل بيزيد فيه.
     // ده مش بيع ولا نافق، فمفيش فلوس بتتحرك: التكلفة فضلت على الدورة اللي دفعت.
-    $trOut = ['count' => 0, 'kg' => 0.0];
-    $trIn = ['count' => 0, 'kg' => 0.0];
+    $trOut = ['count' => 0, 'kg' => 0.0, 'cost' => 0.0];
+    $trIn = ['count' => 0, 'kg' => 0.0, 'cost' => 0.0];
     if (!empty($cycle['id'])) {
         $trPdo = ff_db();
-        $trSt = $trPdo->prepare("SELECT from_cycle_id, to_cycle_id, fish_count, kg FROM pond_transfers WHERE from_cycle_id = ? OR to_cycle_id = ?");
+        $trSt = $trPdo->prepare("SELECT from_cycle_id, to_cycle_id, fish_count, kg, cost FROM pond_transfers WHERE from_cycle_id = ? OR to_cycle_id = ?");
         $trSt->execute([(int)$cycle['id'], (int)$cycle['id']]);
         foreach ($trSt->fetchAll(PDO::FETCH_ASSOC) as $tr) {
             if ((int)$tr['from_cycle_id'] === (int)$cycle['id']) {
                 $trOut['count'] += (int)$tr['fish_count'];
                 $trOut['kg'] += (float)($tr['kg'] ?? 0);
+                $trOut['cost'] += (float)($tr['cost'] ?? 0);
             }
             if ((int)$tr['to_cycle_id'] === (int)$cycle['id']) {
                 $trIn['count'] += (int)$tr['fish_count'];
                 $trIn['kg'] += (float)($tr['kg'] ?? 0);
+                $trIn['cost'] += (float)($tr['cost'] ?? 0);
             }
         }
     }
+    // التكلفة بتمشي مع السمك: اللي خرج شال معاه تكلفته، واللي دخل جاب تكلفته معاه.
+    // من غير كده الحوض التاني بيطلع سمك ببلاش والأول بيطلع خسران، والاتنين مش صح.
+    $cost = max(0.0, $cost - (float)$trOut['cost'] + (float)$trIn['cost']);
     $inPondCount = max(0, (int)$cycle['stocked_count'] - $died - $soldCount - $trOut['count'] + $trIn['count']);
     // عدد اللي في الحوض أصلاً مستبعد منه المبيع، فما ينفعش نطرح وزن المبيع تاني.
     // الدورة المقفولة مفيش فيها سمك في الحوض خلاص.
@@ -419,6 +424,8 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         'inPondKg' => $inPondKg,
         'transferredOutKg' => round((float)$trOut['kg'], 2),
         'transferredInKg' => round((float)$trIn['kg'], 2),
+        'transferCostOut' => round((float)$trOut['cost'], 2),
+        'transferCostIn' => round((float)$trIn['cost'], 2),
         'inPondKgKnown' => $inPondKnown,
         'owedToYou' => round($owedToYou, 2),
         'owedByYou' => round($owedByYou, 2),

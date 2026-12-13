@@ -112,7 +112,12 @@ export default function CycleClose({ onTab } = {}) {
             style={{ background: 'radial-gradient(circle, rgba(201,166,90,.2), rgba(201,166,90,0) 70%)' }} />
           <div className="flex items-center justify-between">
             <span className="text-[0.7778rem] font-bold text-gold">
-              {Number(closed.profit) >= 0 ? 'الدورة كسبت' : 'الدورة خسرت'}
+              {(() => {
+                // دورة كل سمكها اتنقل لحوض تاني: مفيش بيع ومفيش خسارة، دي نقلة مش خسارة
+                const movedOnly = !(Number(closed.kgSold) > 0) && Number(closed.transferredOutKg) > 0
+                if (movedOnly) return 'الدورة قفلت والسمك اتنقل'
+                return Number(closed.profit) >= 0 ? 'الدورة كسبت' : 'الدورة خسرت'
+              })()}
             </span>
             <span className="rounded-full bg-white/10 px-2.5 py-1 text-[0.7778rem] font-bold text-white/80">
               <Num>{money(closed.kgSold)}</Num> كجم خرجت
@@ -121,7 +126,7 @@ export default function CycleClose({ onTab } = {}) {
           <div className="mt-1 flex items-baseline gap-2">
             <b className="money text-[1.8889rem] font-black leading-[48px]">{money(Math.abs(Number(closed.profit) || 0))}</b>
             <span className="text-[1rem] font-semibold text-white/70">
-              جنيه{Number(closed.profit) < 0 ? ' خسارة' : ''}
+              جنيه{(!(Number(closed.kgSold) > 0) && Number(closed.transferredOutKg) > 0) ? '' : (Number(closed.profit) < 0 ? ' خسارة' : '')}
             </span>
           </div>
           <p className="text-[0.8333rem] font-semibold text-white/75">
@@ -195,6 +200,9 @@ export default function CycleClose({ onTab } = {}) {
           ['كيلو خرج للبيع', closed.kgSold, 'كجم'],
           // اللي اتنقل لحوض تاني: خرج من الدورة دي ولسه عايش، مش بيعة ومش نافق
           ...(Number(closed.transferredOutKg) > 0 ? [['اتنقل لحوض تاني', closed.transferredOutKg, 'كجم']] : []),
+          // التكلفة بتمشي مع السمك: بتبان كسطر في التقرير عشان الأرقام تتفسر
+          ...(Number(closed.transferCostOut) > 0 ? [['تكلفة خرجت مع السمك', closed.transferCostOut, 'جنيه']] : []),
+          ...(Number(closed.transferCostIn) > 0 ? [['تكلفة جاية مع السمك', closed.transferCostIn, 'جنيه']] : []),
           ['علف لكل كيلو نمو', closed.fcr, 'كجم'],
         ].map(([l, v, u]) => {
           // صفر مبيعات معناها إن مفيش بيعة مسجّلة، مش إن البيعة ببلاش

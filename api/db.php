@@ -603,6 +603,8 @@ function ff_migrate(PDO $pdo, string $driver): void {
             user_id INT
         )");
     } catch (Throwable $e) { /* الجدول موجود */ }
+    // الفلوس اللي بتمشي مع السمك وقت النقل: تكلفة الكيلو في الحوض اللي بيتنقل منه
+    try { $pdo->exec('ALTER TABLE pond_transfers ADD COLUMN cost REAL NOT NULL DEFAULT 0'); } catch (Throwable $e) { /* موجود */ }
 
     // الدورة بتتعلّق بالمجموعة اللي اتفتحت عليها. مفتاح المجموعة = أول حوض فيها.
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN group_key INT NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }

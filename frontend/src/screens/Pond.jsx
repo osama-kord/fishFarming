@@ -606,6 +606,12 @@ export default function Pond({ pondId, onTab }) {
                         <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
                           <Num>{t.count}</Num> سمكة{t.kg !== null ? <> · <Num>{money(t.kg)}</Num> كجم</> : null} · <DateText>{arDate(t.date)}</DateText>
                         </p>
+                        {t.cost > 0 ? (
+                          <p className={`mt-0.5 text-[0.7778rem] font-extrabold ${out ? 'text-clay' : 'text-green'}`}>
+                            {out ? 'خرجت مع السمك تكلفة' : 'تكلفة جاية مع السمك من'} {out ? '' : (other ? other.name : 'حوض تاني')}
+                            {out ? ' ' : ' '}<Money value={t.cost} /> جنيه
+                          </p>
+                        ) : null}
                       </div>
                     )
                   })}
