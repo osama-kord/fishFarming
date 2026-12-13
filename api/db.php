@@ -582,6 +582,28 @@ function ff_migrate(PDO $pdo, string $driver): void {
         } catch (Throwable $e) { /* لو فشلت، بندها هيتعمل من الشاشة */ }
     }
 
+    // نقل سمك من حوض لحوض: حركة حقيقية بحسابها، مش بيعة ولا نافق.
+    // العدد والوزن بينقصوا من الحوض اللي بيتنقل منه ويزيدوا في اللي بيتنقل له،
+    // والفلوس ما بتتحركش: التكلفة فضلت على الدورة اللي دفعت.
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS pond_transfers (
+            id $id,
+            farm_id INT NOT NULL,
+            from_pond_id INT NOT NULL,
+            to_pond_id INT NOT NULL,
+            species VARCHAR(60) NOT NULL DEFAULT '',
+            fish_count INT NOT NULL DEFAULT 0,
+            avg_g REAL,
+            kg REAL,
+            transfer_date VARCHAR(10) NOT NULL,
+            note TEXT,
+            from_cycle_id INT,
+            to_cycle_id INT,
+            created_at VARCHAR(32) NOT NULL,
+            user_id INT
+        )");
+    } catch (Throwable $e) { /* الجدول موجود */ }
+
     // الدورة بتتعلّق بالمجموعة اللي اتفتحت عليها. مفتاح المجموعة = أول حوض فيها.
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN group_key INT NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
 

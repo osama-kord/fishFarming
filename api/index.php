@@ -421,7 +421,7 @@ if ($r === 'cycles' && $id) {
             ff_fail('مش معروف كام كيلو لسه في الحوض. سجّل عينة وزن الأول، عشان التقفيل يبقى على رقم حقيقي مش على تخمين.', 409);
         }
         if ((float)$leftKg > 0) {
-            ff_fail('لسه فيه ' . rtrim(rtrim(number_format((float)$leftKg, 1, '.', ','), '0'), '.') . ' كجم في الحوض. سجّل الطلعة الباقية أو قول إنهم نافق، وبعدها اقفل الدورة — عشان تكلفة الكيلو تتحسب على اللي خرج فعلاً.', 409);
+            ff_fail('لسه فيه ' . rtrim(rtrim(number_format((float)$leftKg, 1, '.', ','), '0'), '.') . ' كجم في الحوض. سجّل الطلعة الباقية، أو انقلهم لحوض تاني من «نقل سمك»، أو قول إنهم نافق — وبعدها اقفل الدورة، عشان تكلفة الكيلو تتحسب على اللي خرج فعلاً.', 409);
         }
     }
     // نصيب الشريك وقت التقفيل بيتحفظ على الدورة: دورة قفلت من غير شريك
@@ -2723,6 +2723,67 @@ if ($r === 'grades' && $id && ($method === 'PUT' || $method === 'DELETE')) {
 
 // ---- الطلعة: اليوم والعربيات والسطور -------------------------------------------
 // الفلوس مش هنا: الطلعة بتتسجل بوكسات وكيلو بس لحد ما يقول صاحب العربية بيدفع إمتى.
+// نقل سمك من حوض لحوض: العدد والوزن بينقصوا من الأول ويزيدوا في التاني،
+// وما بيتعملش بيع ولا مصروف ولا نافق. السجل بيوري الحركة في الحوضين.
+if ($r === 'transfers' && !$id && $method === 'GET') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT * FROM pond_transfers WHERE farm_id = ? ORDER BY transfer_date DESC, id DESC');
+    $st->execute([$farmId]);
+    ff_json(['transfers' => $st->fetchAll(PDO::FETCH_ASSOC)]);
+}
+
+if ($r === 'transfers' && !$id && $method === 'POST') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $b = ff_body();
+    $from = (int)($b['from_pond_id'] ?? 0);
+    $to = (int)($b['to_pond_id'] ?? 0);
+    if (!$from || !$to) ff_fail('اختار الحوض اللي بيتنقل منه واللي بيتنقل له');
+    if ($from === $to) ff_fail('الحوض اللي بيتنقل منه هو نفسه اللي بيتنقل له');
+    foreach ([$from, $to] as $pid) {
+        $st = $pdo->prepare('SELECT id FROM ponds WHERE id = ? AND farm_id = ?');
+        $st->execute([$pid, $farmId]);
+        if (!$st->fetchColumn()) ff_fail('الحوض مش موجود', 404);
+    }
+    $count = (int)($b['fish_count'] ?? 0);
+    $avgG = isset($b['avg_g']) && (float)$b['avg_g'] > 0 ? (float)$b['avg_g'] : null;
+    if ($count <= 0) ff_fail('اكتب عدد السمك اللي بيتنقل');
+    $date = trim((string)($b['transfer_date'] ?? ''));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = ff_today();
+    $fromCy = ff_unit_cycle($pdo, (int)$farmId, $from);
+    $toCy = ff_unit_cycle($pdo, (int)$farmId, $to);
+    if (!$fromCy) ff_fail('الحوض اللي بيتنقل منه مفيش عليه دورة شغالة، فمفيش سمك يتنقل', 409);
+    // لو الحوض التاني مالهوش دورة، بنفتح دورة باسم التنقيل عشان العدد يتحسب عليه
+    if (!$toCy) {
+        $toPond = $pdo->prepare('SELECT name FROM ponds WHERE id = ?');
+        $toPond->execute([$to]);
+        $chainsTo = ff_pond_chains($pdo, (int)$farmId);
+        $grpTo = $chainsTo['ponds'][$to] ?? null;
+        $isGrpTo = $grpTo && $grpTo['size'] > 1;
+        $ins = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, group_key, name, start_date, status, stocked_count, created_at) VALUES (?,?,?,?,?,?,?,?)');
+        $ins->execute([$farmId, $isGrpTo ? null : $to, $isGrpTo ? (int)$grpTo['key'] : null,
+            'دورة ' . (string)$toPond->fetchColumn(), $date, 'running', 0, ff_now()]);
+        $toCy = ['id' => (int)$pdo->lastInsertId()];
+    }
+    $kg = $avgG ? round($count * $avgG / 1000, 2) : null;
+    $pdo->prepare('INSERT INTO pond_transfers (farm_id, from_pond_id, to_pond_id, species, fish_count, avg_g, kg, transfer_date, note, from_cycle_id, to_cycle_id, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$farmId, $from, $to, (string)($b['species'] ?? ''), $count, $avgG, $kg, $date, $b['note'] ?? null,
+            (int)$fromCy['id'], (int)$toCy['id'], ff_now(), ff_uid()]);
+    $st = $pdo->prepare('SELECT * FROM pond_transfers WHERE farm_id = ? ORDER BY transfer_date DESC, id DESC');
+    $st->execute([$farmId]);
+    ff_json(['transfers' => $st->fetchAll(PDO::FETCH_ASSOC)], 201);
+}
+
+if ($r === 'transfers' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $pdo->prepare('DELETE FROM pond_transfers WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
+    $st = $pdo->prepare('SELECT * FROM pond_transfers WHERE farm_id = ? ORDER BY transfer_date DESC, id DESC');
+    $st->execute([$farmId]);
+    ff_json(['transfers' => $st->fetchAll(PDO::FETCH_ASSOC)]);
+}
+
 if ($r === 'harvests' && !$id && $method === 'GET') {
     ff_require_user();
     ff_json(['harvests' => ff_harvests($pdo, ff_farm_id($pdo))]);

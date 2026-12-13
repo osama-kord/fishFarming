@@ -6,7 +6,7 @@ import { turnWindow } from '../lib/water'
 import { bootstrap, closeCycle, startCycle, updateCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
-import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment, deleteLot, updateLot } from '../lib/api'
+import { deleteSample, addWater, deleteWater, addTreatment, deleteTreatment, deleteLot, updateLot, addTransfer, deleteTransfer } from '../lib/api'
 
 export default function Pond({ pondId, onTab }) {
   const { d, error, reload, setD } = useData()
@@ -166,6 +166,35 @@ export default function Pond({ pondId, onTab }) {
     if (r) { showToast('بدأت الدورة'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
 
+  // نقل سمك من الحوض ده لحوض تاني: العدد والوزن بينقصوا من هنا ويزيدوا هناك،
+  // وما بيتعملش بيع ولا مصروف ولا نافق.
+  const myTransfers = (d.transfers || []).filter((t) => Number(t.fromPondId) === Number(pond?.id) || Number(t.toPondId) === Number(pond?.id))
+  const transferSheet = async () => {
+    const others = (d.ponds || []).filter((p) => Number(p.id) !== Number(pond?.id))
+    if (!others.length) { showToast('مفيش حوض تاني يتنقل له', 'error'); return }
+    const r = await openSheet({
+      title: 'نقل سمك',
+      description: `من ${pond.name} لحوض تاني. العدد والوزن بينقصوا من هنا ويزيدوا هناك، ومفيش بيع ولا نافق.`,
+      fields: [
+        { name: 'to_pond_id', label: 'يتنقل لحوض', type: 'select', options: others.map((p) => ({ value: String(p.id), label: p.name })), defaultValue: String(others[0].id) },
+        { name: 'fish_count', label: 'عدد السمك', type: 'number', required: true },
+        { name: 'avg_g', label: 'متوسط وزن السمكة (جم)', type: 'number', hint: 'منه بيتحسب كيلو النقل' },
+        { name: 'transfer_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
+        { name: 'note', label: 'ملاحظة (اختياري)' },
+      ],
+      submitLabel: 'انقل',
+      onSubmit: async (v) => {
+        await addTransfer({
+          from_pond_id: pond.id, to_pond_id: +v.to_pond_id,
+          fish_count: +v.fish_count, avg_g: v.avg_g ? +v.avg_g : null,
+          transfer_date: v.transfer_date || today(), note: v.note || null,
+        })
+        return v
+      },
+    })
+    if (r) { showToast('اتنقل السمك'); const fresh = await bootstrap({ force: true }); setD(fresh) }
+  }
+
   const close = async () => {
     if (!live) return
     const t = live.totals
@@ -183,7 +212,7 @@ export default function Pond({ pondId, onTab }) {
     const leftLine = (leftKg === null || leftKg === undefined)
       ? 'مش معروف كام كيلو لسه في الحوض — سجّل عينة وزن الأول عشان التقفيل يبقى على رقم حقيقي. '
       : (Number(leftKg) > 0
-        ? `لسه فيه ${money(Number(leftKg))} كجم في ${isGroupUnit ? 'الأحواض' : 'الحوض'}. سجّل الطلعة الباقية أو قول إنهم نافق، وبعدها اقفل — عشان تكلفة الكيلو تتحسب على اللي خرج فعلاً. `
+        ? `لسه فيه ${money(Number(leftKg))} كجم في ${isGroupUnit ? 'الأحواض' : 'الحوض'}. سجّل الطلعة الباقية، أو انقلهم لحوض تاني من «نقل سمك»، أو قول إنهم نافق — وبعدها اقفل، عشان تكلفة الكيلو تتحسب على اللي خرج فعلاً. `
         : '')
     if (leftLine) {
       await askConfirm(leftLine, { title: 'لسه فيه سمك في الماية', confirmLabel: 'تمام' })
@@ -556,6 +585,46 @@ export default function Pond({ pondId, onTab }) {
                 {lots.length ? (
                   <button type="button" onClick={() => removeLot(lots[lots.length - 1])}
                     className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">امسح الأخيرة</button>
+                ) : null}
+              </div>
+            </Card>
+          </div>
+          <SectionHead title="نقل سمك" note={myTransfers.length ? countedText(myTransfers.length, { one: 'نقلة', two: 'نقلتين', few: 'نقلات', many: 'نقلة' }) : 'مفيش نقل'} />
+          <div className="px-5">
+            <Card className="p-3.5">
+              {myTransfers.length ? (
+                <div className="grid gap-1.5">
+                  {myTransfers.slice(0, 4).map((t) => {
+                    const out = Number(t.fromPondId) === Number(pond?.id)
+                    const otherId = out ? t.toPondId : t.fromPondId
+                    const other = (d.ponds || []).find((p) => Number(p.id) === Number(otherId))
+                    return (
+                      <div key={t.id} className="rounded-xl border border-line-2 bg-paper-2/40 px-2.5 py-2">
+                        <p className="text-[0.7778rem] font-extrabold">
+                          {out ? 'اتنقل لـ' : 'جاي من'} {other ? other.name : `حوض ${otherId}`}
+                        </p>
+                        <p className="mt-0.5 text-[0.7778rem] font-semibold text-ink-3">
+                          <Num>{t.count}</Num> سمكة{t.kg !== null ? <> · <Num>{money(t.kg)}</Num> كجم</> : null} · <DateText>{arDate(t.date)}</DateText>
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
+                  السمك اللي بيتنقل من الحوض ده لحوض تاني بيتسجل هنا: العدد والوزن بينقصوا من هنا ويزيدوا هناك، ومفيش بيع ولا فلوس.
+                </p>
+              )}
+              <div className="mt-2 flex items-center gap-2">
+                <button type="button" onClick={transferSheet}
+                  className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">نقل سمك</button>
+                {myTransfers.length ? (
+                  <button type="button" onClick={async () => {
+                    const t = myTransfers[0]
+                    if (!(await askConfirm(`هيتمسح نقل ${t.count} سمكة. العدد يرجع زي ما كان في الحوضين.`, { title: 'مسح النقل', danger: true, confirmLabel: 'امسح' }))) return
+                    try { await deleteTransfer(t.id); const fresh = await bootstrap({ force: true }); setD(fresh); showToast('اتمسح النقل') } catch (e) { showToast(e?.message || 'ما اتمسحش', 'error') }
+                  }}
+                    className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">امسح الأخير</button>
                 ) : null}
               </div>
             </Card>

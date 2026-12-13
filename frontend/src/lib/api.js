@@ -218,6 +218,14 @@ function adapt(raw) {
     workers: (raw.workers || []).map((w) => ({ ...w, payments: w.payments || [] })),
     fishTypes: raw.fishTypes || raw.species || [],
     water: raw.water || [],
+    // نقل السمك بين الأحواض: حركة على الحوضين، مش بيعة ولا نافق
+    transfers: (raw.transfers || []).map((t) => ({
+      id: Number(t.id), fromPondId: Number(t.from_pond_id), toPondId: Number(t.to_pond_id),
+      species: t.species || '', count: Number(t.fish_count) || 0,
+      avgG: t.avg_g === null || t.avg_g === undefined ? null : Number(t.avg_g),
+      kg: t.kg === null || t.kg === undefined ? null : Number(t.kg),
+      date: t.transfer_date, note: t.note || '',
+    })),
     waterTurns: raw.waterTurns || [],
     dryings: raw.dryings || [],
     emptyPonds: raw.emptyPonds || [],
@@ -488,6 +496,16 @@ export async function deleteEntry(id) {
 
 // تقرير تقفيل أي دورة مقفولة، مش آخر واحدة بس: بيجيب الدورة من السيرفر
 // ويرجّع نفس شكل الأرقام اللي شاشة التقفيل بتقراه.
+export async function addTransfer(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('transfers', { method: 'POST', body: payload })
+}
+
+export async function deleteTransfer(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`transfers/${id}`, { method: 'DELETE' })
+}
+
 export async function fetchClosedCycle(cycleId) {
   if (MOCK) { await wait(); return null }
   const payload = await call(`cycles/${cycleId}`)

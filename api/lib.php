@@ -297,7 +297,25 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         $byCat['تجهيز الحوض'] = ($byCat['تجهيز الحوض'] ?? 0) + $prepCost;
     }
     $avgW = (float)($cycle['last_sample_weight_g'] ?? 0);
-    $inPondCount = max(0, (int)$cycle['stocked_count'] - $died - $soldCount);
+    // نقل السمك من حوض لحوض: اللي خرج بيقل من الحوض ده، واللي دخل بيزيد فيه.
+    // ده مش بيع ولا نافق، فمفيش فلوس بتتحرك: التكلفة فضلت على الدورة اللي دفعت.
+    $trOut = ['count' => 0, 'kg' => 0.0];
+    $trIn = ['count' => 0, 'kg' => 0.0];
+    if (!empty($cycle['id'])) {
+        $trSt = $pdo->prepare("SELECT from_cycle_id, to_cycle_id, fish_count, kg FROM pond_transfers WHERE from_cycle_id = ? OR to_cycle_id = ?");
+        $trSt->execute([(int)$cycle['id'], (int)$cycle['id']]);
+        foreach ($trSt->fetchAll(PDO::FETCH_ASSOC) as $tr) {
+            if ((int)$tr['from_cycle_id'] === (int)$cycle['id']) {
+                $trOut['count'] += (int)$tr['fish_count'];
+                $trOut['kg'] += (float)($tr['kg'] ?? 0);
+            }
+            if ((int)$tr['to_cycle_id'] === (int)$cycle['id']) {
+                $trIn['count'] += (int)$tr['fish_count'];
+                $trIn['kg'] += (float)($tr['kg'] ?? 0);
+            }
+        }
+    }
+    $inPondCount = max(0, (int)$cycle['stocked_count'] - $died - $soldCount - $trOut['count'] + $trIn['count']);
     // عدد اللي في الحوض أصلاً مستبعد منه المبيع، فما ينفعش نطرح وزن المبيع تاني.
     // الدورة المقفولة مفيش فيها سمك في الحوض خلاص.
     $closedCycle = ($cycle['status'] ?? 'running') === 'closed';
@@ -305,7 +323,10 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     // الدورة المقفولة كمان: بنحسب اللي فيها زي ما هو، لأن تكلفة الكيلو على الإنتاج
     // = اللي اتباع + اللي كان لسه في الحوض وقت القفل.
     $inPondKnown = (int)$cycle['stocked_count'] > 0 && $avgW > 0;
-    $inPondKg = $inPondKnown ? max(0, (int)round($inPondCount * $avgW / 1000)) : null;
+    // اللي دخل بالتنقيل جاي بوزنه هو، واللي فضل من الدورة بوزنها
+    $inPondKg = $inPondKnown
+        ? max(0, round((max(0, (int)$cycle['stocked_count'] - $died - $soldCount - $trOut['count']) * $avgW / 1000) + $trIn['kg'], 2))
+        : ($trIn['kg'] > 0 ? round($trIn['kg'], 2) : null);
     // معامل التحويل: العلف على النمو (المبيع + اللي في الحوض - وزن الإصبعية وقت التسكين)
     $stockedKg = ((float)($cycle['stocked_avg_g'] ?? 0) * (int)$cycle['stocked_count']) / 1000;
     $gainKg = $inPondKg === null ? null : round($kgSold + $inPondKg - $stockedKg, 2);
@@ -325,7 +346,8 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         }
         $deathKg += $kgD;
     }
-    $producedKg = $kgSold + ($inPondKg === null ? 0 : (float)$inPondKg);
+    // الإنتاج = اللي اتباع + اللي لسه في الحوض + اللي اتنقل لحوض تاني (الفلوس اتصرفت عليه هنا)
+    $producedKg = $kgSold + ($inPondKg === null ? 0 : (float)$inPondKg) + (float)$trOut['kg'];
     // الفلوس اللي في السمكة الميتة متسجلة أصلاً في الزريعة والعلف، فما تتحملش تاني
     // على التكلفة: بتتحسب لوحدها كقيمة خسارة، والربح والتعادل ما يتأثروش بيها.
     // من غير كيلو إنتاج يتقسم عليه (دورة مقفولة من غير بيع، أو عينة وزن ناقصة)
@@ -394,6 +416,8 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         'disasterCost' => round($disaster, 2),
         'inPondCount' => $inPondCount,
         'inPondKg' => $inPondKg,
+        'transferredOutKg' => round((float)$trOut['kg'], 2),
+        'transferredInKg' => round((float)$trIn['kg'], 2),
         'inPondKgKnown' => $inPondKnown,
         'owedToYou' => round($owedToYou, 2),
         'owedByYou' => round($owedByYou, 2),

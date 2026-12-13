@@ -1044,6 +1044,8 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed, ?array $running = null)
         'partner' => ff_partner($pdo, $farmId, $closed),
         'partnerSetting' => ff_partner_setting($pdo, $farmId),
         'workers' => ff_workers($pdo, $farmId),
+        // نقل السمك بين الأحواض: بيظهر في تاريخ الحوضين
+        'transfers' => $pdo->query('SELECT * FROM pond_transfers WHERE farm_id = ' . (int)$farmId . ' ORDER BY transfer_date DESC, id DESC')->fetchAll(PDO::FETCH_ASSOC),
         'water' => ff_water($pdo, $farmId),
         'waterTurns' => ff_water_turns($pdo, $farmId),
         'dryings' => $dryings,
