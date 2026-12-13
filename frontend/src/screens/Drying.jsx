@@ -64,8 +64,12 @@ export default function Drying() {
           cost: v.cost ? +v.cost : 0,
           note: v.note || '',
         }
-        if (isNew) await addDrying({ ...body, pond_id: +v.pond_id })
-        else await updateDrying(rec.id, body)
+        // الرد نفسه فيه القايمة الجديدة: بنحطه على الشاشة على طول، لأن الشاشة كانت
+        // بتفضل تقول «مفيش تجفيف مسجّل» لحد ما التحديث يرجع، والناس تسجل تاني.
+        const out = isNew ? await addDrying({ ...body, pond_id: +v.pond_id }) : await updateDrying(rec.id, body)
+        if (out && Array.isArray(out.dryings)) {
+          setD((prev) => (prev ? { ...prev, dryings: out.dryings, emptyPonds: out.emptyPonds || prev.emptyPonds } : prev))
+        }
         return v
       },
     })

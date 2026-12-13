@@ -236,6 +236,15 @@ export default function Pond({ pondId, onTab }) {
                   <div className="text-[1rem] font-extrabold"><Num>{one(live.totals.costPerKg)}</Num></div>
                 </div>
               </div>
+              {/* قيمة النافق: خسارة معروضة لوحدها. الفلوس اللي فيها متسجلة أصلاً في
+                  الزريعة والعلف، فما بتتضافش على التكلفة تاني */}
+              {live.totals.deathValue > 0 ? (
+                <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">
+                  قيمة النافق <b className="text-ink"><Num>{money(live.totals.deathValue)}</Num> جنيه</b>
+                  {live.totals.deathKg > 0 ? <> · <Num>{one(live.totals.deathKg)}</Num> كجم</> : null}
+                  {' '}— خسارة، ومش محسوبة في التكلفة
+                </p>
+              ) : null}
             </Card>
           </div>
           <SectionHead title="قراءات المية" note={(d.water || []).filter((w) => w.pondId === pond?.id).length ? countedText((d.water || []).filter((w) => w.pondId === pond?.id).length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' }) : 'مفيش قراءات'} />

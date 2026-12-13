@@ -314,8 +314,9 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     // معامل التحويل: العلف على النمو (المبيع + اللي في الحوض - وزن الإصبعية وقت التسكين)
     $stockedKg = ((float)($cycle['stocked_avg_g'] ?? 0) * (int)$cycle['stocked_count']) / 1000;
     $gainKg = $inPondKg === null ? null : round($kgSold + $inPondKg - $stockedKg, 2);
-    // نافق: السمكة اللي ماتت كلفت الدورة زي ما كلفت اللي اتباعت، فبتتحمل بنفس سعر الكيلو
-    // اللي الدورة وصلت له. الوزن من الحركة لو مكتوب، وإلا من عدد السمك × متوسط العينة.
+    // قيمة النافق: السمكة اللي ماتت كان فيها فلوس اتصلت في الدورة (زريعة وعلف)،
+    // فبتتقوّم بتكلفة الكيلو اللي الدورة وصلت له، وتتعرض كخسارة لوحدها.
+    // الوزن من الحركة لو مكتوب، وإلا من عدد السمك × متوسط آخر عينة.
     // من غير عدد ولا وزن ولا عينة، الرقم مش معروف — وبنقول كده بدل ما نحسبه صفر.
     $deathKg = 0.0;
     $deathKnown = true;
@@ -331,10 +332,10 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     }
     $producedKg = $kgSold + ($inPondKg === null ? 0 : (float)$inPondKg);
     $deathValue = 0.0;
+    // الفلوس اللي في السمكة الميتة متسجلة أصلاً في الزريعة والعلف، فما تتحملش تاني
+    // على التكلفة: بتتحسب لوحدها كقيمة خسارة، والربح والتعادل ما يتأثروش بيها.
     if ($deathKg > 0 && $producedKg > 0 && $cost > 0) {
         $deathValue = round($deathKg * ($cost / $producedKg), 2);
-        $cost += $deathValue;
-        $byCat['نافق'] = ($byCat['نافق'] ?? 0) + $deathValue;
     }
 
     // عمولته هو دخل تاني: بيدخل الربح، ومش جزء من إيراد البيع (ما يتعدش مرتين)

@@ -528,6 +528,14 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // والاختيار ده بيغيّر الأرقام اللي بتتعرض، فبيتخزن على المزرعة نفسها.
     try { $pdo->exec("ALTER TABLE farms ADD COLUMN accounting_mode VARCHAR(16) NOT NULL DEFAULT 'per_pond'"); } catch (Throwable $e) { /* موجود بالفعل */ }
 
+    // كونة: علف الزريعة في الحضانة. مرحلته ونسبة البروتين وحجم الحبيبة بيفرقوا عن
+    // العلف العادي، وبيتغذى بنسبة من وزن السمك مش بعدد شوالات.
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN feed_stage VARCHAR(40)'); } catch (Throwable $e) { /* موجود */ }
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN protein_pct REAL'); } catch (Throwable $e) { /* موجود */ }
+    try { $pdo->exec('ALTER TABLE entries ADD COLUMN pellet_mm REAL'); } catch (Throwable $e) { /* موجود */ }
+    // الحضانة بتخلص لما الحوض ينتقل للعلف العادي
+    try { $pdo->exec('ALTER TABLE cycles ADD COLUMN nursery_closed_on VARCHAR(10)'); } catch (Throwable $e) { /* موجود */ }
+
     // يوم صيام: يوم ما فيهوش علف خالص. لازم يتسجل، وإلا اليوم يختفي والمعدل اليومي يغلط
     try { $pdo->exec('ALTER TABLE entries ADD COLUMN fasting INTEGER NOT NULL DEFAULT 0'); } catch (Throwable $e) { /* موجود بالفعل */ }
 
