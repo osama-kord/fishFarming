@@ -535,6 +535,22 @@ function ff_migrate(PDO $pdo, string $driver): void {
         try { $pdo->exec("ALTER TABLE `$tbl` MODIFY pond_id INT NULL"); } catch (Throwable $e) { /* عدّلها قبل كده */ }
     }
 
+    // «مفتوح مع اللي بعده؟»: كل حوض بيقول هل هو متوصل بالحوض اللي بعده،
+    // والمتوصلين مع بعض بيكوّنوا جسم مية واحد: عدده ووزنه وعلفه وفلوسه على المجموعة.
+    $hadOpenNext = true;
+    try { $pdo->query('SELECT open_next FROM ponds LIMIT 1'); } catch (Throwable $e) { $hadOpenNext = false; }
+    try { $pdo->exec('ALTER TABLE ponds ADD COLUMN open_next TINYINT(1) NOT NULL DEFAULT 0'); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // مزرعة كانت مفتوحة على بعضها كلها: كل الأحواض بتتوصل باللي بعدها ما عدا الأخير
+    if (!$hadOpenNext) {
+        try {
+            $pdo->exec("UPDATE ponds p JOIN (SELECT farm_id, MAX(id) AS last_id FROM ponds GROUP BY farm_id) m ON m.farm_id = p.farm_id
+                SET p.open_next = 1
+                WHERE p.id <> m.last_id AND p.farm_id IN (SELECT id FROM farms WHERE pond_mode = 'open')");
+        } catch (Throwable $e) { /* لو فشلت، الوضع هيتظبط من الإعدادات */ }
+    }
+    // الدورة بتتعلّق بالمجموعة اللي اتفتحت عليها. مفتاح المجموعة = أول حوض فيها.
+    try { $pdo->exec('ALTER TABLE cycles ADD COLUMN group_key INT NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
+
     // التجهيز بيتحمل مرة واحدة على الدورة اللي بعديه: بنربطه بالدورة وقت بدايتها،
     // لأن بالتاريخ مينفعش نفرّق بين تجفيف النهاردة وتجفيف الدورة اللي قبلها في نفس اليوم.
     try { $pdo->exec('ALTER TABLE pond_dryings ADD COLUMN cycle_id INTEGER'); } catch (Throwable $e) { /* موجود */ }

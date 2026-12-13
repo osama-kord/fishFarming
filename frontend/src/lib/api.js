@@ -100,6 +100,14 @@ function adapt(raw) {
   } : null
 
   const pondOf = (cy) => (cy ? ponds.find((p) => Number(p.id) === Number(cy.cycle.pond_id)) || null : null)
+  // اسم جسم المية اللي الدورة عليه: أحواض المجموعة لو دورة مجموعة، ولا اسم الحوض
+  const unitOf = (cy) => {
+    if (!cy) return null
+    const gk = cy.cycle.group_key
+    if (gk === null || gk === undefined) return pondOf(cy)
+    const g = (raw.groups || []).find((x) => Number(x.key) === Number(gk))
+    return g ? { id: null, name: (g.names || []).join(' + '), feddan: null, species: '', isGroup: true } : { id: null, name: 'المجموعة', feddan: null, species: '', isGroup: true }
+  }
 
   return {
     ...raw,
@@ -111,14 +119,34 @@ function adapt(raw) {
       // وضع الأحواض: مستقلة ولا مفتوحة على بعضها (السمك والفلوس على المزرعة)
       pondMode: raw.farm?.pond_mode === 'open' ? 'open' : 'separate' },
     farmPool: raw.farmPool || null,
+    // كل مجموعة أحواض متوصلة مع بعض: جسم مية واحد
+    groups: (raw.groups || []).map((g) => ({
+      key: Number(g.key),
+      ids: (g.ids || []).map(Number),
+      names: g.names || [],
+      size: Number(g.size) || 1,
+      label: (g.names || []).join(' + '),
+      runningCycleId: g.running_cycle_id ? Number(g.running_cycle_id) : null,
+      runningCycleName: g.running_cycle_name || null,
+    })),
     ponds: ponds.map((p) => {
-      const mine = cycles.filter((c) => Number(c.cycle.pond_id) === Number(p.id))
+      // جسم المية اللي الحوض بيتحاسب عليه: حوض لوحده، ولا مجموعة أحواض متوصلة مع بعض
+      const groupKey = p.group_key === null || p.group_key === undefined ? Number(p.id) : Number(p.group_key)
+      const groupSize = Number(p.group_size) || 1
+      const groupNames = Array.isArray(p.group_names) && p.group_names.length ? p.group_names : [p.name]
+      const mine = cycles.filter((c) => (groupSize > 1
+        ? Number(c.cycle.group_key) === groupKey
+        : Number(c.cycle.pond_id) === Number(p.id)))
       const cy = mine.filter((c) => c.cycle.status === 'running').pop()
         || mine.slice().sort((a, b) => String(a.cycle.start_date || '').localeCompare(String(b.cycle.start_date || ''))).pop()
         || null
       const isClosed = cy?.cycle.status === 'closed'
       return {
         id: p.id, name: p.name, feddan: Number(p.feddan) || 0, species: p.species || '',
+        // الوصل بالحوض اللي بعده، والمجموعة اللي الحوض فيها
+        openNext: Number(p.open_next) === 1,
+        groupKey, groupSize, groupNames,
+        unitLabel: groupNames.join(' + '),
         // حوض من غير دورة مش «شغالة»: مالوش حالة دورة أصلاً
         status: cy ? (isClosed ? 'closed' : 'running') : 'none',
         cycle: cy?.cycle.name || 'مفيش دورة',
@@ -201,6 +229,8 @@ function adapt(raw) {
       id: c.cycle.id,
       name: c.cycle.name,
       status: c.cycle.status,
+      groupKey: c.cycle.group_key === null || c.cycle.group_key === undefined ? null : Number(c.cycle.group_key),
+      unitLabel: (unitOf(c) || {}).name || '',
       // الحقول دي شاشة الحوض محتاجاها: الحوض والتواريخ والإجماليات
       pond_id: c.cycle.pond_id,
       start_date: c.cycle.start_date,

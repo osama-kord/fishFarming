@@ -52,9 +52,13 @@ export default function Home({ onOpen, onTab }) {
   const runningCycles = (d.cycles || []).filter((c) => c.status === 'running')
     .map((c) => {
       const pond = (d.ponds || []).find((p) => Number(p.id) === Number(c.pond_id)) || null
+      // جسم المية: مجموعة أحواض متوصلة مع بعض، ولا حوض لوحده
+      const grp = c.group_key ? (d.groups || []).find((g) => Number(g.key) === Number(c.group_key)) || null : null
+      const unitLabel = grp ? grp.label : (pond ? pond.name : c.name)
+      const isGroupUnit = Boolean(grp && grp.size > 1)
       const grade = pondGrade(pond, c)
       // المزرعة المفتوحة: آخر بيعة على المزرعة، مش على حوض
-      return { c, pond, grade, price: d.farm?.pondMode === 'open' ? lastFarmSale(d) : lastSaleForPondGrade(d, c.pond_id, grade) }
+      return { c, pond, grade, unitLabel, isGroupUnit, price: (d.farm?.pondMode !== 'separate') ? lastFarmSale(d) : lastSaleForPondGrade(d, c.pond_id, grade) }
     })
     .sort((a, b) => (Number(b.c.day) || 0) - (Number(a.c.day) || 0) || (Number(b.c.cost) || 0) - (Number(a.c.cost) || 0))
     .slice(0, 3)
@@ -144,7 +148,9 @@ export default function Home({ onOpen, onTab }) {
         note={runningCycles.length
           ? (openMode
             ? <>{d.farm.feddan > 0 ? <><Counted n={d.farm.feddan} forms={NOUN.feddan} /> · </> : null}الأحواض مفتوحة على بعضها</>
-            : <><Counted n={runningCycles.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan || 0} forms={NOUN.feddan} /></>)
+            : (d.farm.pondMode === 'mixed'
+              ? <>{d.farm.feddan > 0 ? <><Counted n={d.farm.feddan} forms={NOUN.feddan} /> · </> : null}{(d.groups || []).map((g) => g.label).join(' · ')}</>
+              : <><Counted n={runningCycles.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan || 0} forms={NOUN.feddan} /></>))
           // الفدادين جنب عدد الأحواض: حجم المزرعة يبان من غير ما يفتح شاشة الأحواض
           : <><Counted n={(d.ponds || []).length} forms={NOUN.pond} />{Number(d.farm?.feddan) > 0 ? <> · <Counted n={d.farm.feddan} forms={NOUN.feddan} /></> : null} · مفيش دورة شغالة</>}
         action={runningCycles.length ? 'كل الأحواض' : undefined}
@@ -196,20 +202,21 @@ export default function Home({ onOpen, onTab }) {
           // العمود التالت ما بيتكتبش «مفيش» والتحت كمان «لسه ما فيش سعر»: الحقيقة تقال مرة واحدة
           const stats = [
             ['صرفت', <Money key="c" value={c.cost} />],
-            [c.status === 'running' ? (openMode ? 'تكلفة الكيلو على وزن المزرعة' : 'تكلفة الكيلو على وزن الحوض') : 'تكلفة الكيلو الفعلية', cost === null ? costPerKgText(null, c.status === 'running' ? c.costPerKgPondWhy : c.costPerKgWhy) : <Num key="k">{one(cost)}</Num>],
+            [c.status === 'running' ? (openMode ? 'تكلفة الكيلو على وزن المزرعة' : (isGroupUnit ? 'تكلفة الكيلو على وزن الأحواض' : 'تكلفة الكيلو على وزن الحوض')) : 'تكلفة الكيلو الفعلية', cost === null ? costPerKgText(null, c.status === 'running' ? c.costPerKgPondWhy : c.costPerKgWhy) : <Num key="k">{one(cost)}</Num>],
           ]
           if (price) stats.push(['آخر بيعة', <Num key="p">{one(price.perKg)}</Num>])
           else if (grade === 'مخلوط') stats.push(['آخر بيعة', 'مخلوط'])
           return (
-            <Card key={c.id} as={openMode ? 'div' : 'button'} className="w-full p-3 text-start" onClick={openMode ? undefined : () => go(`pond:${c.pond_id}`)}>
+            <Card key={c.id} as="button" className="w-full p-3 text-start"
+              onClick={() => go(`pond:${(grp && grp.ids.length) ? grp.ids[0] : c.pond_id}`)}>
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <b className="text-[1rem] font-extrabold">{openMode ? 'دورة المزرعة' : (pond ? pond.name : c.name)}</b>
-                {openMode ? <Pill>أرقام المزرعة</Pill> : null}
+                <b className="text-[1rem] font-extrabold">{unitLabel}</b>
+                {isGroupUnit ? <Pill>{openMode ? 'أرقام المزرعة' : 'متوصلين مع بعض'}</Pill> : null}
                 <span className="shrink-0 text-[0.7778rem] font-semibold text-ink-3">
                   {c.day ? <>يوم <Num>{c.day}</Num></> : null}
                 </span>
                 <span className="ms-auto shrink-0 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">
-                  {openMode ? 'في المزرعة' : 'في الحوض'} <b className="text-ink">{c.totals && c.totals.inPondKg !== null && c.totals.inPondKg !== undefined ? <><Num>{money(c.totals.inPondKg)}</Num> كجم</> : 'مش معروف'}</b>
+                  {openMode ? 'في المزرعة' : (isGroupUnit ? 'في الأحواض' : 'في الحوض')} <b className="text-ink">{c.totals && c.totals.inPondKg !== null && c.totals.inPondKg !== undefined ? <><Num>{money(c.totals.inPondKg)}</Num> كجم</> : 'مش معروف'}</b>
                 </span>
               </div>
               <div className={`mt-2 grid gap-2 border-t border-line-2 pt-2 ${stats.length > 2 ? 'grid-cols-3 ff-grid3' : 'grid-cols-2 ff-grid2'}`}>

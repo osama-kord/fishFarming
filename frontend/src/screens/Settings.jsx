@@ -44,7 +44,7 @@ export default function Settings({ onTab }) {
   // وضع الأحواض: مستقل ولا مفتوح. ما بيتغيّرش وفيه دورة شغالة، والسبب بيتقال بالكلام
   const askPondMode = () => openSheet({
     title: 'الأحواض',
-    description: 'كل حوض لوحده: كل حوض ليه دورته وتسكينه وعلفه ومصاريفه وبيعه، والسمك ينفع يتنقل بينهم. مفتوحة على بعضها: المزرعة وحدة واحدة، والعدد والوزن والعلف والمصاريف والبيع على المزرعة مش على حوض حوض.',
+    description: 'الوصل بين الأحواض بيتحدد على الحوض نفسه («مفتوح مع اللي بعده؟» في شاشة الحوض). الاختيار هنا بيوصل كل الأحواض مرة واحدة أو يفصلها كلها. كل حوض لوحده: كل حوض ليه دورته وعدده وفلوسه. مفتوحة على بعضها: كلهم جسم مية واحد، والعدد والوزن والعلف والفلوس عليهم مع بعض، والمية والعلاج لكل حوض لوحده.',
     fields: [{
       name: 'mode', label: 'الأحواض', type: 'select', defaultValue: d?.farm?.pondMode === 'open' ? 'open' : 'separate',
       options: [{ value: 'separate', label: 'كل حوض لوحده' }, { value: 'open', label: 'مفتوحة على بعضها' }],
@@ -236,14 +236,16 @@ export default function Settings({ onTab }) {
           className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 text-start">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-paper-2 text-deep-ink"><Icon name="pond" size={16} /></span>
           <span className="min-w-0 flex-1 text-[0.8333rem] font-bold">
-            {d?.farm?.pondMode === 'open' ? 'مفتوحة على بعضها' : 'كل حوض لوحده'}
+            {d?.farm?.pondMode === 'open' ? 'مفتوحة على بعضها' : (d?.farm?.pondMode === 'mixed' ? 'مختلط' : 'كل حوض لوحده')}
           </span>
           <Icon name="back" size={15} className="text-ink-3" />
         </button>
         <p className="mt-1.5 px-1 text-[0.7778rem] font-semibold leading-5 text-ink-3">
           {d?.farm?.pondMode === 'open'
-            ? 'السمك والفلوس على المزرعة كلها. الأحواض للمية والعلاج والتجفيف والمواتير بس.'
-            : 'كل حوض ليه دورته وتسكينه ومصروفه وبيعه، والسمك ينفع يتنقل بينهم.'}
+            ? 'كل الأحواض جسم مية واحد: العدد والوزن والعلف والفلوس عليهم مع بعض. المية والعلاج والتجفيف والمواتير لكل حوض لوحده.'
+            : (d?.farm?.pondMode === 'mixed'
+              ? <>الأحواض مش زي بعضها: {(d.groups || []).map((g) => g.label).join(' · ')}. المتوصلين بيتحاسبوا مع بعض، والباقي كل واحد لوحده.</>
+              : 'كل حوض ليه دورته وتسكينه ومصروفه وبيعه. عايز توصل حوض باللي بعده؟ من تعديل الحوض.')}
         </p>
       </div>
 

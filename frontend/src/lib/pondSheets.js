@@ -11,6 +11,13 @@ export async function openPondSheet({ pond = null } = {}) {
       { name: 'name', label: 'اسم الحوض', required: true, placeholder: 'حوض 3', defaultValue: editing ? pond.name : '' },
       { name: 'feddan', label: 'المساحة (فدان)', type: 'number', required: true, defaultValue: editing ? String(pond.feddan) : '' },
       { name: 'species', label: 'النوع', placeholder: 'بلطي + بوري', defaultValue: editing ? (pond.species || '') : '' },
+      // وصل الحوض بالحوض اللي بعده: المتوصلين مع بعض جسم مية واحد
+      {
+        name: 'open_next', label: 'مفتوح مع اللي بعده؟', type: 'select',
+        options: [{ value: '1', label: 'نعم' }, { value: '0', label: 'لأ' }],
+        defaultValue: editing ? (pond.openNext ? '1' : '0') : '0',
+        hint: 'نعم: الحوض ده والحوض اللي بعده جسم مية واحد — العدد والوزن والعلف والفلوس بيتحسبوا عليهم مع بعض. لأ: الحوض لوحده. المية والعلاج بيتسجلوا على كل حوض لوحده في الحالتين.',
+      },
     ],
     submitLabel: editing ? 'احفظ' : 'ضيف',
     onSubmit: async (v) => {
@@ -18,8 +25,9 @@ export async function openPondSheet({ pond = null } = {}) {
       const feddan = Number(v.feddan)
       if (!name) throw Object.assign(new Error('اسم الحوض مطلوب'), { fieldErrors: { name: 'اكتب اسم الحوض' } })
       if (!Number.isFinite(feddan) || feddan <= 0) throw Object.assign(new Error('المساحة لازم تكون أكبر من صفر'), { fieldErrors: { feddan: 'اكتب مساحة أكبر من صفر' } })
-      if (editing) await updatePond(pond.id, { name, feddan, species: String(v.species || '').trim() })
-      else await addPond({ name, feddan, species: String(v.species || '').trim() })
+      const openNext = String(v.open_next) === '1'
+      if (editing) await updatePond(pond.id, { name, feddan, species: String(v.species || '').trim(), open_next: openNext })
+      else await addPond({ name, feddan, species: String(v.species || '').trim(), open_next: openNext })
       return v
     },
   })

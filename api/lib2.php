@@ -132,6 +132,57 @@ function ff_farm_row(PDO $pdo): ?array {
     return $f ?: null;
 }
 
+// المتوصلين مع بعض جسم مية واحد: كل حوض بيقول «مفتوح مع اللي بعده؟»،
+// والمتوصلين ورا بعض بيكوّنوا مجموعة واحدة، ومفتاحها أول حوض فيها.
+function ff_chains_from_rows(array $rows): array {
+    $chains = []; $cur = null; $n = count($rows);
+    foreach ($rows as $i => $p) {
+        if ($cur === null) $cur = ['key' => (int)$p['id'], 'ids' => [], 'names' => []];
+        $cur['ids'][] = (int)$p['id'];
+        $cur['names'][] = (string)$p['name'];
+        $linked = ((int)($p['open_next'] ?? 0) === 1) && ($i + 1 < $n);
+        if (!$linked) { $chains[$cur['key']] = $cur; $cur = null; }
+    }
+    $map = [];
+    foreach ($chains as $key => $c) {
+        foreach ($c['ids'] as $pid) {
+            $map[$pid] = ['key' => (int)$key, 'ids' => $c['ids'], 'names' => $c['names'], 'size' => count($c['ids'])];
+        }
+    }
+    return ['chains' => $chains, 'ponds' => $map];
+}
+
+function ff_pond_chains(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT id, name, open_next FROM ponds WHERE farm_id = ? ORDER BY id');
+    $st->execute([$farmId]);
+    return ff_chains_from_rows($st->fetchAll(PDO::FETCH_ASSOC));
+}
+
+// الوضع اللي بيبان من الأحواض نفسها: كلها لوحدها، كلها مفتوحة على بعضها، ولا مختلط
+function ff_pond_mode_of(array $chains, int $pondCount): string {
+    if ($pondCount <= 1) return 'separate';
+    if (count($chains) === 1) return 'open';
+    foreach ($chains as $c) { if (count($c['ids']) > 1) return 'mixed'; }
+    return 'separate';
+}
+
+// الدورة اللي بيتحاسب عليها الحوض: دورته هو لوحده، أو دورة المجموعة اللي هو متوصل معاها.
+// $status = null معناها آخر دورة أي كانت حالتها.
+function ff_unit_cycle(PDO $pdo, int $farmId, int $pondId, ?string $status = 'running'): ?array {
+    $chains = ff_pond_chains($pdo, $farmId);
+    $info = $chains['ponds'][$pondId] ?? null;
+    if ($info && $info['size'] > 1) { $col = 'group_key'; $key = (int)$info['key']; }
+    else { $col = 'pond_id'; $key = $pondId; }
+    $sql = "SELECT * FROM cycles WHERE farm_id = ? AND $col = ?";
+    $args = [$farmId, $key];
+    if ($status !== null) { $sql .= " AND status = ?"; $args[] = ($status === 'closed' ? 'closed' : 'running'); }
+    $sql .= ' ORDER BY id DESC LIMIT 1';
+    $st = $pdo->prepare($sql);
+    $st->execute($args);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    return $row ?: null;
+}
+
 function ff_days_left(?string $date): ?int {
     if (!$date) return null;
     $d = strtotime($date . ' 00:00:00');

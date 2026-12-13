@@ -13,7 +13,15 @@ export default function Pond({ pondId, onTab }) {
   if (error || !d) return <LoadState error={error} onRetry={reload} />
 
   const pond = d.ponds.find((p) => Number(p.id) === Number(pondId)) || d.ponds[0]
-  const cycles = (d.cycles || []).filter((c) => Number(c.pond_id) === Number(pond?.id))
+  // جسم المية: الحوض لوحده، ولا مجموعة أحواض متوصلة مع بعض.
+  // المية والعلاج والتجفيف على الحوض نفسه، والعدد والوزن والفلوس على الجسم كله.
+  const unitSize = Number(pond?.groupSize) || 1
+  const unitKey = pond?.groupKey ?? pond?.id
+  const unitLabel = pond?.unitLabel || pond?.name || ''
+  const isGroupUnit = unitSize > 1
+  const cycles = (d.cycles || []).filter((c) => (isGroupUnit
+    ? Number(c.groupKey) === Number(unitKey)
+    : Number(c.pond_id) === Number(pond?.id)))
   const live = cycles.find((c) => c.status === 'running') || null
   // النافق: الكيلو جاي من السيرفر، والعدد من حركات النافق على نفس الدورة.
   // الرقم المجهول بيتكتب «مش معروف»، ما يتقريش صفر.
@@ -138,14 +146,22 @@ export default function Pond({ pondId, onTab }) {
 
   const start = async () => {
     const r = await openSheet({
-      title: `ابدأ دورة في ${pond.name}`,
+      title: isGroupUnit ? `ابدأ دورة على ${unitLabel}` : `ابدأ دورة في ${pond.name}`,
+      description: isGroupUnit
+        ? `${unitLabel} متوصلين مع بعض، فالدورة على الجسم ده كله مش على حوض لوحده.`
+        : undefined,
       fields: [
         { name: 'name', label: 'اسم الدورة', required: true, placeholder: 'دورة مارس' },
         { name: 'stocked_count', label: 'عدد الإصبعية', type: 'number', required: true, hint: 'تقديري مقبول' },
         { name: 'start_date', label: 'تاريخ التسكين', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ],
       submitLabel: 'ابدأ',
-      onSubmit: async (v) => { await startCycle({ pond_id: pond.id, name: v.name, stocked_count: +v.stocked_count, start_date: v.start_date }); return v },
+      onSubmit: async (v) => {
+        await startCycle(isGroupUnit
+          ? { group_key: unitKey, name: v.name, stocked_count: +v.stocked_count, start_date: v.start_date }
+          : { pond_id: pond.id, name: v.name, stocked_count: +v.stocked_count, start_date: v.start_date })
+        return v
+      },
     })
     if (r) { showToast('بدأت الدورة'); const fresh = await bootstrap({ force: true }); setD(fresh) }
   }
@@ -369,6 +385,11 @@ export default function Pond({ pondId, onTab }) {
       {live ? (
         <>
           <SectionHead title="الدورة الشغالة" note={live.name} />
+          {isGroupUnit ? (
+            <p className="px-5 pb-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+              الأرقام تحت على <b className="text-ink">{unitLabel}</b> مع بعض — العدد والوزن والعلف والفلوس. المية والعلاج والتجفيف على {pond.name} لوحده.
+            </p>
+          ) : null}
           <div className="px-5">
             <Card className="p-4">
               <div className="flex items-center justify-between">
@@ -569,17 +590,19 @@ export default function Pond({ pondId, onTab }) {
         </>
       ) : (
         <div className="mt-3 px-5">
-          {d.farm?.pondMode === 'open' ? (
-            // المزرعة المفتوحة: الحوض مالوش دورة لوحده، وأرقام السمك على المزرعة
+          {isGroupUnit ? (
+            // الحوض متوصل مع أحواض تانية: جسم مية واحد، وأرقام السمك عليه كله
             <Card className="p-4">
-              <p className="text-[0.8333rem] font-extrabold">الأحواض مفتوحة على بعضها</p>
+              <p className="text-[0.8333rem] font-extrabold">{unitLabel} متوصلين مع بعض</p>
               <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
-                السمك والفلوس بيتسجلوا على المزرعة كلها مش على الحوض. الحوض هنا للمية والعلاج والتجفيف والمواتير.
+                العدد والوزن والعلف والفلوس بيتسجلوا على الجسم ده كله مش على حوض لوحده. {pond.name} بيفضل بماله: مية وعلاج وتجفيف ومواتير.
               </p>
-              <button type="button" onClick={() => onTab('home')}
-                className="mt-2 min-h-10 w-full rounded-xl border border-line text-[0.7778rem] font-extrabold text-deep-ink">
-                أرقام المزرعة في الرئيسية
-              </button>
+              <div className="mt-2 flex items-center gap-2">
+                <button type="button" onClick={start}
+                  className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">ابدأ دورة على {unitLabel}</button>
+                <button type="button" onClick={() => onTab('home')}
+                  className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-deep-ink">الرئيسية</button>
+              </div>
             </Card>
           ) : (
           <Card className="flex items-center justify-between p-4">

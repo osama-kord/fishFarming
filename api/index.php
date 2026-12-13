@@ -99,6 +99,21 @@ if ($r === 'bootstrap') {
     if (!$farm) ff_json(['farm' => null, 'farms' => $farmsList, 'ponds' => [], 'cycles' => [], 'obligations' => []]);
     $ponds = $pdo->prepare('SELECT * FROM ponds WHERE farm_id = ? ORDER BY id');
     $ponds->execute([$farm['id']]);
+    // المتوصلين مع بعض جسم مية واحد: المجموعات بتتحسب من الأحواض نفسها،
+    // ووضع المزرعة اللي بيظهر هو اللي الأحواض بتقوله مش العكس.
+    $pondRows = $ponds->fetchAll(PDO::FETCH_ASSOC);
+    $chainInfo = ff_pond_chains($pdo, (int)$farm['id']);
+    $farm['pond_mode'] = ff_pond_mode_of($chainInfo['chains'], count($pondRows));
+    $pondsOut = [];
+    foreach ($pondRows as $pr) {
+        $ci = $chainInfo['ponds'][(int)$pr['id']] ?? null;
+        $pr['group_key'] = $ci ? (int)$ci['key'] : null;
+        $pr['group_ids'] = $ci ? $ci['ids'] : [(int)$pr['id']];
+        $pr['group_names'] = $ci ? $ci['names'] : [(string)$pr['name']];
+        $pr['group_size'] = $ci ? (int)$ci['size'] : 1;
+        $pr['open_next'] = (int)($pr['open_next'] ?? 0);
+        $pondsOut[] = $pr;
+    }
     $cycles = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? ORDER BY id');
     $cycles->execute([$farm['id']]);
     $obs = $pdo->prepare('SELECT * FROM obligations WHERE farm_id = ? ORDER BY due_date');
@@ -111,6 +126,22 @@ if ($r === 'bootstrap') {
         $cyclesOut[] = $payload;
         if ($cy['status'] === 'closed') $closed = $payload;
         else $running = $payload;
+    }
+    // كل مجموعة: أحواضها، والدورة الشغالة عليها لو فيه
+    $groupsOut = [];
+    foreach ($chainInfo['chains'] as $ckey => $ch) {
+        $runCy = null;
+        foreach ($cyclesOut as $cp) {
+            $cy = $cp['cycle'] ?? [];
+            if (($cy['status'] ?? '') !== 'running') continue;
+            $byGroup = isset($cy['group_key']) && (int)$cy['group_key'] === (int)$ckey;
+            $byPond = count($ch['ids']) === 1 && isset($cy['pond_id']) && (int)$cy['pond_id'] === (int)$ch['ids'][0];
+            if ($byGroup || $byPond) $runCy = $cy;
+        }
+        $groupsOut[] = [
+            'key' => (int)$ckey, 'ids' => $ch['ids'], 'names' => $ch['names'], 'size' => count($ch['ids']),
+            'running_cycle_id' => $runCy['id'] ?? null, 'running_cycle_name' => $runCy['name'] ?? null,
+        ];
     }
     $obligations = $obs->fetchAll(PDO::FETCH_ASSOC);
     // المستحق: اتدفع منه كام فعلاً = مجموع الدفعات المربوطة بيه، والباقي = المبلغ ناقصهم
@@ -127,7 +158,8 @@ if ($r === 'bootstrap') {
         'farm' => $farm,
         'farms' => $farmsList,
         'me' => ff_current_user(),
-        'ponds' => $ponds->fetchAll(PDO::FETCH_ASSOC),
+        'ponds' => $pondsOut,
+        'groups' => $groupsOut,
         'cycles' => $cyclesOut,
         'closedCycleId' => $closed['cycle']['id'] ?? null,
         'obligations' => $obligations,
@@ -180,7 +212,11 @@ if ($r === 'farms' && $method === 'POST') {
                 $pdo->prepare('DELETE FROM farms WHERE id = ?')->execute([$newId]);
                 ff_fail('مساحة «' . $pname . '» لازم تكون أكبر من صفر فدان');
             }
-            $ins->execute([$newId, $pname, (float)$pfed, trim((string)($p['species'] ?? '')), null, ff_now()]);
+            $openNext = !empty($p['open_next']) ? 1 : 0;
+            // لو المزرعة اتفتحت «مفتوحة على بعضها» من الأول، كل حوض بيتوصل باللي بعده ما عدا الأخير
+            if ($pondMode === 'open' && $i < count($ponds) - 1) $openNext = 1;
+            $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, open_next, created_at) VALUES (?,?,?,?,?,?,?)')
+                ->execute([$newId, $pname, (float)$pfed, trim((string)($p['species'] ?? '')), null, $openNext, ff_now()]);
             $madePonds[] = ['id' => (int)$pdo->lastInsertId(), 'name' => $pname, 'feddan' => (float)$pfed, 'species' => trim((string)($p['species'] ?? ''))];
         }
     }
@@ -213,16 +249,34 @@ if ($r === 'farms' && $id && $method === 'PUT') {
     // طريقة الحساب: قيمتين بس، وأي حاجة تانية بترجع للافتراضي (كل حوض لوحده)
     $mode = array_key_exists('accounting_mode', $b) ? (string)$b['accounting_mode'] : (string)($farm['accounting_mode'] ?? 'per_pond');
     if (!in_array($mode, ['per_pond', 'pooled'], true)) $mode = 'per_pond';
-    // وضع الأحواض: ما يتغيّرش وفيه دورة شغالة — نص دورة على حوض ونصها على المزرعة أسوأ من مفيش
-    $pondMode = array_key_exists('pond_mode', $b) ? ((string)$b['pond_mode'] === 'open' ? 'open' : 'separate') : (string)($farm['pond_mode'] ?? 'separate');
-    if ($pondMode !== (string)($farm['pond_mode'] ?? 'separate')) {
+    // وصل الأحواض بيتحدد على الحوض نفسه («مفتوح مع اللي بعده؟»).
+    // الاختيار هنا اختصار بيوصّل كل الأحواض مرة واحدة أو يفصلها كلها.
+    $chainNow = ff_pond_chains($pdo, (int)$id);
+    $derivedNow = ff_pond_mode_of($chainNow['chains'], count($chainNow['ponds']));
+    $pondMode = array_key_exists('pond_mode', $b)
+        ? ((string)$b['pond_mode'] === 'open' ? 'open' : 'separate')
+        : (string)($farm['pond_mode'] ?? $derivedNow);
+    if ($pondMode !== $derivedNow) {
+        // ما ينفعش نغيّر الوصل وفيه دورة شغالة: أرقامها هتتقسم على جسمين
         $runSt = $pdo->prepare("SELECT name FROM cycles WHERE farm_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
         $runSt->execute([$id]);
         $runName = $runSt->fetchColumn();
-        if ($runName) ff_fail('فيه دورة شغالة (' . $runName . '). اقفلها الأول أو كمّل على الوضع الحالي.', 409);
+        if ($runName) ff_fail('فيه دورة شغالة (' . $runName . '). اقفلها الأول، وبعدها غيّر وصل الأحواض، أو كمّل على الوضع الحالي.', 409);
+        $rowsSt = $pdo->prepare('SELECT id, open_next FROM ponds WHERE farm_id = ? ORDER BY id');
+        $rowsSt->execute([$id]);
+        $rows = $rowsSt->fetchAll(PDO::FETCH_ASSOC);
+        $lastId = $rows ? (int)$rows[count($rows) - 1]['id'] : 0;
+        $upd = $pdo->prepare('UPDATE ponds SET open_next = ? WHERE id = ? AND farm_id = ?');
+        foreach ($rows as $r2) {
+            $want = ($pondMode === 'open' && (int)$r2['id'] !== $lastId) ? 1 : 0;
+            $upd->execute([$want, (int)$r2['id'], (int)$id]);
+        }
+        $chainNow = ff_pond_chains($pdo, (int)$id);
+        $derivedNow = ff_pond_mode_of($chainNow['chains'], count($chainNow['ponds']));
     }
     // المفتوح بيجبر حساب المزرعة يبقى مجموع: مفيش حوض تتقسم عليه الأرقام
     if ($pondMode === 'open') $mode = 'pooled';
+    $pondMode = $derivedNow;
     $pdo->prepare('UPDATE farms SET name = ?, place = ?, owner = ?, phone = ?, profit_target = ?, accounting_mode = ?, pond_mode = ? WHERE id = ?')
         ->execute([$name, $place, $owner, $phone, $target, $mode, $pondMode, $id]);
     $st = $pdo->prepare('SELECT * FROM farms WHERE id = ?');
@@ -296,38 +350,43 @@ if ($r === 'cycles' && $method === 'POST') {
     $farm = ff_farm_row($pdo);
     if (!$farm) ff_fail('مفيش مزرعة');
     $pondId = (int)($b['pond_id'] ?? 0);
-    $farmMode = (string)($farm['pond_mode'] ?? 'separate');
-    // المزرعة المفتوحة: دورة واحدة للمزرعة كلها، من غير حوض
-    if ($farmMode === 'open') {
-        $openFarm = $pdo->prepare("SELECT name FROM cycles WHERE farm_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
-        $openFarm->execute([(int)$farm['id']]);
-        $openFarmName = $openFarm->fetchColumn();
-        if ($openFarmName) ff_fail('المزرعة فيها دورة شغالة (' . $openFarmName . '). سجّل عليها لحد ما تقفلها.', 409);
-        $grade = isset($b['grade']) ? trim((string)$b['grade']) : '';
-        $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, name, start_date, status, stocked_count, grade, created_at) VALUES (?,?,?,?,?,?,?,?)');
-        $st->execute([$farm['id'], null, $b['name'] ?? 'دورة المزرعة', $b['start_date'] ?? ff_today(), 'running', (int)($b['stocked_count'] ?? 0), $grade !== '' ? $grade : null, ff_now()]);
-        $newId = (int)$pdo->lastInsertId();
-        $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
-        $st->execute([$newId]);
-        ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)), 201);
+    $groupKey = (int)($b['group_key'] ?? 0);
+    // جسم المية اللي الدورة بتتفتح عليه: حوض لوحده، ولا مجموعة أحواض متوصلة مع بعض
+    $chains = ff_pond_chains($pdo, (int)$farm['id']);
+    $chain = null;
+    if ($groupKey && isset($chains['chains'][$groupKey])) {
+        $chain = $chains['chains'][$groupKey];
+    } elseif ($pondId && isset($chains['ponds'][$pondId])) {
+        $chain = $chains['chains'][$chains['ponds'][$pondId]['key']];
     }
-    if (!$pondId) ff_fail('اختار الحوض');
-    // حوض واحد بيفتح موسم واحد. التسكين على مراحل (بوري في فبراير وبلطي في مارس)
-    // بيتسجل تسكينات جوّه نفس الدورة، عشان التقفيل يجمع كل الأنواع في تكلفة كيلو واحدة.
-    $openSt = $pdo->prepare("SELECT name FROM cycles WHERE pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
-    $openSt->execute([$pondId]);
+    if (!$chain) ff_fail('اختار الحوض');
+    $isGroup = count($chain['ids']) > 1;
+    $unitLabel = implode(' + ', $chain['names']);
+    // جسم مية واحد بيفتح موسم واحد. التسكين على مراحل بيتسجل جوّه نفس الدورة،
+    // عشان التقفيل يجمع كل الأنواع في تكلفة كيلو واحدة.
+    if ($isGroup) {
+        $openSt = $pdo->prepare("SELECT name FROM cycles WHERE farm_id = ? AND group_key = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+        $openSt->execute([(int)$farm['id'], (int)$chain['key']]);
+    } else {
+        $openSt = $pdo->prepare("SELECT name FROM cycles WHERE farm_id = ? AND pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+        $openSt->execute([(int)$farm['id'], (int)$chain['ids'][0]]);
+    }
     $openName = $openSt->fetchColumn();
     if ($openName !== false && $openName !== null) {
-        ff_fail('الحوض ده فيه دورة شغالة (' . $openName . '). سجّل التسكينة الجديدة من صفحة الحوض، عشان التقفيل يجمع كل الأنواع مع بعض.', 409);
+        ff_fail(($isGroup ? $unitLabel . ' متوصلين مع بعض، وفيهم' : 'الحوض ده فيه') . ' دورة شغالة (' . $openName . '). سجّل التسكينة الجديدة من صفحة الحوض، عشان التقفيل يجمع كل الأنواع مع بعض.', 409);
     }
     $grade = isset($b['grade']) ? trim((string)$b['grade']) : '';
-    $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, name, start_date, status, stocked_count, grade, created_at) VALUES (?,?,?,?,?,?,?,?)');
-    $st->execute([$farm['id'], $pondId, $b['name'] ?? 'دورة جديدة', $b['start_date'] ?? ff_today(), 'running', (int)($b['stocked_count'] ?? 0), $grade !== '' ? $grade : null, ff_now()]);
+    $defName = $isGroup ? 'دورة ' . $unitLabel : 'دورة جديدة';
+    $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, group_key, name, start_date, status, stocked_count, grade, created_at) VALUES (?,?,?,?,?,?,?,?,?)');
+    $st->execute([$farm['id'], $isGroup ? null : (int)$chain['ids'][0], $isGroup ? (int)$chain['key'] : null,
+        $b['name'] ?? $defName, $b['start_date'] ?? ff_today(), 'running', (int)($b['stocked_count'] ?? 0), $grade !== '' ? $grade : null, ff_now()]);
     $newId = (int)$pdo->lastInsertId();
     // تجهيز الحوض اللي لسه ما اتحملش على دورة: بيتحمل على الدورة الجديدة دي
-    foreach (['pond_dryings', 'pond_fills'] as $prepTbl) {
-        $pdo->prepare("UPDATE $prepTbl SET cycle_id = ? WHERE farm_id = ? AND pond_id = ? AND cycle_id IS NULL")
-            ->execute([$newId, (int)$farm['id'], $pondId]);
+    if (!$isGroup) {
+        foreach (['pond_dryings', 'pond_fills'] as $prepTbl) {
+            $pdo->prepare("UPDATE $prepTbl SET cycle_id = ? WHERE farm_id = ? AND pond_id = ? AND cycle_id IS NULL")
+                ->execute([$newId, (int)$farm['id'], (int)$chain['ids'][0]]);
+        }
     }
     $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
     $st->execute([$newId]);
@@ -699,8 +758,19 @@ if ($r === 'ponds' && !$id && $method === 'POST') {
     // المساحة لازم تكون رقم أكبر من صفر: حوض بصفر فدان بيلخبط كل الأرقام اللي بعد كده
     $feddan = $b['feddan'] ?? null;
     if ($feddan === null || $feddan === '' || !is_numeric($feddan) || (float)$feddan <= 0) ff_fail('مساحة الحوض لازم تكون أكبر من صفر فدان');
-    $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, created_at) VALUES (?,?,?,?,?,?)')
-        ->execute([$farm['id'], trim((string)$b['name']), (float)$feddan, (string)($b['species'] ?? ''), $b['notes'] ?? null, ff_now()]);
+    // «مفتوح مع اللي بعده؟»: الحوض الجديد بيتوصل بالحوض اللي قبله في الترتيب
+    $openNext = !empty($b['open_next']) ? 1 : 0;
+    if ($openNext) {
+        $lastSt = $pdo->prepare('SELECT id FROM ponds WHERE farm_id = ? ORDER BY id DESC LIMIT 1');
+        $lastSt->execute([(int)$farm['id']]);
+        $prevId = (int)($lastSt->fetchColumn() ?: 0);
+        if ($prevId) {
+            $prevCy = ff_unit_cycle($pdo, (int)$farm['id'], $prevId);
+            if ($prevCy) ff_fail('الحوض اللي قبله فيه دورة شغالة (' . (string)$prevCy['name'] . '). اقفلها الأول، وبعدها وصّله بالحوض الجديد.', 409);
+        }
+    }
+    $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, open_next, created_at) VALUES (?,?,?,?,?,?,?)')
+        ->execute([$farm['id'], trim((string)$b['name']), (float)$feddan, (string)($b['species'] ?? ''), $b['notes'] ?? null, $openNext, ff_now()]);
     ff_json(['id' => (int)$pdo->lastInsertId()], 201);
 }
 
@@ -716,8 +786,22 @@ if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
     if ($name === '') ff_fail('اسم الحوض مطلوب');
     $feddan = $b['feddan'] ?? $p['feddan'];
     if ($feddan === null || $feddan === '' || !is_numeric($feddan) || (float)$feddan <= 0) ff_fail('مساحة الحوض لازم تكون أكبر من صفر فدان');
-    $pdo->prepare('UPDATE ponds SET name = ?, feddan = ?, species = ?, notes = ? WHERE id = ?')
-        ->execute([$name, (float)$feddan, $b['species'] ?? $p['species'], $b['notes'] ?? $p['notes'], $id]);
+    // وصل الحوض باللي بعده: ما يتغيّرش وفيه دورة شغالة على الحوض أو على مجموعته
+    $openNext = array_key_exists('open_next', $b) ? (!empty($b['open_next']) ? 1 : 0) : (int)($p['open_next'] ?? 0);
+    if ($openNext !== (int)($p['open_next'] ?? 0)) {
+        $runCy = ff_unit_cycle($pdo, (int)$farmId, (int)$id);
+        if ($runCy) ff_fail('فيه دورة شغالة (' . (string)$runCy['name'] . '). اقفلها الأول، وبعدها غيّر وصل الحوض، أو سيبها زي ما هي لحد ما تقفل.', 409);
+        // الحوض اللي قبله كمان: وصله بيتغيّر لما ده يتوصل
+        $prevSt = $pdo->prepare('SELECT id FROM ponds WHERE farm_id = ? AND id < ? ORDER BY id DESC LIMIT 1');
+        $prevSt->execute([(int)$farmId, (int)$id]);
+        $prevId = (int)($prevSt->fetchColumn() ?: 0);
+        if ($prevId) {
+            $prevCy = ff_unit_cycle($pdo, (int)$farmId, $prevId);
+            if ($prevCy) ff_fail('الحوض اللي قبله (' . $prevId . ') فيه دورة شغالة (' . (string)$prevCy['name'] . '). اقفلها الأول، وبعدها غيّر الوصل.', 409);
+        }
+    }
+    $pdo->prepare('UPDATE ponds SET name = ?, feddan = ?, species = ?, notes = ?, open_next = ? WHERE id = ?')
+        ->execute([$name, (float)$feddan, $b['species'] ?? $p['species'], $b['notes'] ?? $p['notes'], $openNext, $id]);
     ff_json(['ok' => true]);
 }
 
@@ -730,6 +814,13 @@ if ($r === 'ponds' && $id && $method === 'DELETE') {
     $st->execute([$id, $farmId]);
     $p = $st->fetch(PDO::FETCH_ASSOC);
     if (!$p) ff_fail('الحوض مش موجود', 404);
+    $runCy = ff_unit_cycle($pdo, (int)$farmId, (int)$id);
+    if ($runCy) {
+        $chainsDel = ff_pond_chains($pdo, (int)$farmId);
+        $grp = $chainsDel['ponds'][(int)$id] ?? null;
+        $grpLabel = $grp && $grp['size'] > 1 ? implode(' + ', $grp['names']) : (string)$p['name'];
+        ff_fail($grpLabel . ' فيه دورة شغالة (' . (string)$runCy['name'] . '). اقفلها الأول، وبعدها امسح الحوض.', 409);
+    }
     $chk = $pdo->prepare('SELECT (SELECT COUNT(*) FROM cycles WHERE farm_id = ? AND pond_id = ?) + (SELECT COUNT(*) FROM entries WHERE farm_id = ? AND cycle_id IN (SELECT id FROM cycles WHERE farm_id = ? AND pond_id = ?))');
     $chk->execute([$farmId, $id, $farmId, $farmId, $id]);
     if ((int)$chk->fetchColumn() > 0) ff_fail('الحوض عليه بيانات، مينفعش يتمسح', 409);
@@ -1182,9 +1273,9 @@ if ($r === 'water' && !$id) {
             && $num($b['water_change_pct'] ?? null) === null && $num($b['aerator_hours'] ?? null) === null) {
             ff_fail('اكتب قراية واحدة على الأقل');
         }
-        $cs = $pdo->prepare("SELECT id FROM cycles WHERE farm_id = ? AND pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
-        $cs->execute([$farmId, $pondId]);
-        $cycleId = (int)($cs->fetchColumn() ?: 0) ?: null;
+        // القراية على الحوض، والفلوس على جسم المية اللي الحوض متوصل معاه
+        $unitCy = ff_unit_cycle($pdo, (int)$farmId, (int)$pondId);
+        $cycleId = $unitCy ? (int)$unitCy['id'] : null;
         // القراية ممكن تتعلّق بمناوبة المية، فالقراية الوحشة يبقى ليها سبب مكتوب
         $turnId = (int)($b['turn_id'] ?? 0) ?: null;
         if ($turnId) {
@@ -1407,9 +1498,8 @@ if ($r === 'treatments' && !$id && $method === 'POST') {
     if (!$st->fetchColumn()) ff_fail('الحوض مش موجود', 404);
     $cycleId = (int)($b['cycle_id'] ?? 0);
     if (!$cycleId) {
-        $st = $pdo->prepare("SELECT id FROM cycles WHERE pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
-        $st->execute([$pondId]);
-        $cycleId = (int)($st->fetchColumn() ?: 0);
+        $unitCy = ff_unit_cycle($pdo, (int)$farmId, (int)$pondId);
+        $cycleId = $unitCy ? (int)$unitCy['id'] : 0;
     }
     $date = (string)($b['treat_date'] ?? ff_today());
     $cost = (float)($b['cost'] ?? 0);
@@ -1448,10 +1538,12 @@ if ($r === 'lots' && !$id && $method === 'POST') {
     $species = trim((string)($b['species'] ?? ''));
     $count = (int)($b['fish_count'] ?? 0);
     // المزرعة المفتوحة: التسكين على المزرعة كلها، مفيش حوض
-    $farmRowLots = ff_farm_row($pdo);
-    $openFarmLots = ((string)($farmRowLots['pond_mode'] ?? 'separate')) === 'open';
-    if ($openFarmLots) $pondId = 0;
-    if (!$pondId && !$openFarmLots) ff_fail('اختار الحوض');
+    // التسكين على جسم المية: حوض لوحده، ولا مجموعة أحواض متوصلة مع بعض (مفيش حوض)
+    $chainsLots = ff_pond_chains($pdo, (int)$farmId);
+    $chainLots = $pondId ? ($chainsLots['ponds'][$pondId] ?? null) : null;
+    $isGroupLots = $chainLots && $chainLots['size'] > 1;
+    if ($isGroupLots) $pondId = 0;
+    if (!$pondId && !$isGroupLots && !(int)($b['cycle_id'] ?? 0)) ff_fail('اختار الحوض');
     if ($species === '') ff_fail('اكتب نوع السمك');
     if ($count <= 0) ff_fail('عدد الإصبعية لازم يكون أكبر من صفر');
     if ($pondId) {
@@ -1460,14 +1552,23 @@ if ($r === 'lots' && !$id && $method === 'POST') {
         if (!$st->fetchColumn()) ff_fail('الحوض مش موجود', 404);
     }
     $cycleId = (int)($b['cycle_id'] ?? 0);
-    if (!$cycleId) {
-        $st = $openFarmLots
-            ? $pdo->prepare("SELECT id FROM cycles WHERE farm_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1")
-            : $pdo->prepare("SELECT id FROM cycles WHERE pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
-        $st->execute([$openFarmLots ? $farmId : $pondId]);
+    if (!$cycleId && $isGroupLots) {
+        $st = $pdo->prepare("SELECT id FROM cycles WHERE farm_id = ? AND group_key = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+        $st->execute([(int)$farmId, (int)$chainLots['key']]);
         $cycleId = (int)($st->fetchColumn() ?: 0);
     }
-    if (!$cycleId) ff_fail($openFarmLots ? 'مفيش دورة مزرعة شغالة' : 'مفيش دورة شغالة على الحوض', 404);
+    if (!$cycleId && $pondId) {
+        $st = $pdo->prepare("SELECT id FROM cycles WHERE pond_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1");
+        $st->execute([$pondId]);
+        $cycleId = (int)($st->fetchColumn() ?: 0);
+    }
+    if (!$cycleId) ff_fail('مفيش دورة شغالة على ' . ($isGroupLots ? implode(' + ', $chainLots['names']) : 'الحوض'), 404);
+    // لو الدورة دورة مجموعة، التسكينة بتتسجل عليها من غير حوض
+    $cyLotsSt = $pdo->prepare('SELECT group_key, pond_id FROM cycles WHERE id = ? AND farm_id = ?');
+    $cyLotsSt->execute([$cycleId, (int)$farmId]);
+    $cyLotsRow = $cyLotsSt->fetch(PDO::FETCH_ASSOC);
+    if (!$cyLotsRow) ff_fail('الدورة مش موجودة', 404);
+    if (!empty($cyLotsRow['group_key']) || empty($cyLotsRow['pond_id'])) $pondId = 0;
     $avgG = isset($b['avg_g']) && (float)$b['avg_g'] > 0 ? (float)$b['avg_g'] : null;
     $perThousand = isset($b['unit_price']) && (float)$b['unit_price'] > 0 ? (float)$b['unit_price'] : null;
     // نوع التسكين: هبوش أو زريعة أو زريعة محضنة. أي حاجة تانية بترجع لزريعة
@@ -2614,9 +2715,11 @@ if ($r === 'harvests' && !$id && $method === 'POST') {
     $b = ff_body();
     $pondId = (int)($b['pond_id'] ?? 0);
     // المزرعة المفتوحة: الطلعة طلعة مزرعة، من غير حوض
-    $farmRowH = ff_farm_row($pdo);
-    $openFarmH = ((string)($farmRowH['pond_mode'] ?? 'separate')) === 'open';
-    if ($openFarmH) $pondId = 0;
+    // الطلعة على جسم المية: حوض لوحده، ولا مجموعة متوصلة مع بعض (من غير حوض)
+    $chainsH = ff_pond_chains($pdo, (int)$farmId);
+    $chainH = $pondId ? ($chainsH['ponds'][$pondId] ?? null) : null;
+    $isGroupH = $chainH && $chainH['size'] > 1;
+    if ($isGroupH) $pondId = 0;
     if ($pondId) {
         $st = $pdo->prepare('SELECT * FROM ponds WHERE id = ? AND farm_id = ?');
         $st->execute([$pondId, $farmId]);
@@ -2624,11 +2727,18 @@ if ($r === 'harvests' && !$id && $method === 'POST') {
     }
     $date = trim((string)($b['harvest_date'] ?? ''));
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = substr(ff_now(), 0, 10);
-    $cy = $openFarmH
-        ? $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? ORDER BY id DESC LIMIT 1')
-        : $pdo->prepare('SELECT * FROM cycles WHERE pond_id = ? ORDER BY id DESC LIMIT 1');
-    $cy->execute([$openFarmH ? $farmId : $pondId]);
+    if ($isGroupH) {
+        $cy = $pdo->prepare("SELECT * FROM cycles WHERE farm_id = ? AND group_key = ? ORDER BY id DESC LIMIT 1");
+        $cy->execute([$farmId, (int)$chainH['key']]);
+    } elseif ($pondId) {
+        $cy = $pdo->prepare('SELECT * FROM cycles WHERE pond_id = ? ORDER BY id DESC LIMIT 1');
+        $cy->execute([$pondId]);
+    } else {
+        $cy = $pdo->prepare("SELECT * FROM cycles WHERE farm_id = ? AND pond_id IS NULL AND group_key IS NULL ORDER BY id DESC LIMIT 1");
+        $cy->execute([$farmId]);
+    }
     $cycle = $cy->fetch(PDO::FETCH_ASSOC);
+    if ($cycle && !empty($cycle['group_key'])) $pondId = 0;
     $note = isset($b['note']) && trim((string)$b['note']) !== '' ? trim((string)$b['note']) : null;
     // وزن البوكسة الافتراضي للطلعة (25 كجم). السطر بياخده وبيقدر يغيّره لوحده.
     $boxKg = (isset($b['box_kg']) && $b['box_kg'] !== '' && $b['box_kg'] !== null && (float)$b['box_kg'] > 0) ? round((float)$b['box_kg'], 2) : 25.0;
