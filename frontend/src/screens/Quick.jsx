@@ -5,7 +5,7 @@ import { Num, money, one, today, arDate, NOUN, countedText } from '../lib/format
 import { useData } from '../lib/useData'
 import {
   addEntry, deleteEntry, addFeedMove, deleteFeedMove, addFuel, deleteFuel,
-  payWorker, addLot, deleteLot, activeCycleId, listNames, bootstrap,
+  payWorker, addLot, deleteLot, activeCycleId, listNames, bootstrap, addDue, deleteDue,
 } from '../lib/api'
 
 const INPUT = 'w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[1rem] font-semibold text-ink outline-none focus:border-gold'
@@ -19,6 +19,7 @@ const KINDS = [
   { key: 'fuel', label: 'جاز', icon: 'motor' },
   { key: 'wage', label: 'أجور', icon: 'user' },
   { key: 'fry', label: 'زريعة', icon: 'fish' },
+  { key: 'advance', label: 'سلفة', icon: 'wallet' },
 ]
 
 // الأرقام في الدفتر مكتوبة عربي، فبتتحول لرقم قبل أي حساب
@@ -41,6 +42,8 @@ const SPEC = {
   fuel: { name: 'الموتور (اختياري)', qty: 'اللترات (لو معروفة)', units: ['لتر'], amount: true },
   wage: { name: 'اسم العامل', item: 'ملاحظة (اختياري)', amount: true },
   fry: { name: 'المفرخ (اختياري)', item: 'نوع الزريعة', qty: 'العدد (لو معروف)', units: ['عدد'], amount: true },
+  // السلفة مش مصروف: الفلوس لسه بتاعته، فبتروح في «اللي ليك» على اسم اللي خدها
+  advance: { name: 'خدها مين؟', item: 'ملاحظة (اختياري)', amount: true },
 }
 
 const label = (k) => (KINDS.find((x) => x.key === k) || {}).label || k
@@ -79,6 +82,7 @@ export default function Quick() {
     if (!d) return []
     if (kind === 'fuel') return (d.machines || []).map((m) => m.name)
     if (kind === 'wage') return (d.workers || []).filter((w) => w.active !== 0).map((w) => w.name)
+    if (kind === 'advance') return [...(d.workers || []).map((w) => w.name), ...(d.suppliers || []).map((s) => s.name)]
     if (kind === 'store' || kind === 'fry') return (d.suppliers || []).map((s) => s.name)
     return []
   }, [d, kind])
@@ -166,6 +170,19 @@ export default function Quick() {
           const title = nm ? `أجر ${nm}${it ? ` · ${it}` : ''}` : (it || 'أجر')
           const r = await addEntry({ kind: 'expense', category: 'أجور', title, amount: amt, entry_date: date, cycle_id: cycleId })
           line = { text: title, amount: amt, undo: () => deleteEntry(r.entry_id) }
+        }
+      } else if (kind === 'advance') {
+        if (!nm) { setBusy(false); return fail('اكتب اسم اللي خد السلفة', 'name') }
+        if (!(amt > 0)) { setBusy(false); return fail('اكتب المبلغ', 'amount') }
+        // العامل اللي واخدها على حساب مرتبه: بتتكتب في الملاحظة عشان تتخصم بعدين
+        const isWorker = (d.workers || []).some((w) => w.name === nm)
+        const note = ['سلفة', it || null, isWorker ? 'على حساب المرتب' : null].filter(Boolean).join(' · ')
+        // مش مربوطة بدورة: السلفة فلوس لسه في إيد حد، مش تكلفة على دورة
+        const r = await addDue('receivables', { who: nm, amount: amt, note })
+        line = {
+          text: `سلفة لـ ${nm}${isWorker ? ' · على حساب المرتب' : ''}${it ? ` · ${it}` : ''}`,
+          amount: amt,
+          undo: () => deleteDue('receivables', r.id),
         }
       } else if (kind === 'fry') {
         const it2 = item2.trim()
@@ -385,7 +402,7 @@ export default function Quick() {
       <Card className="p-3.5">
         <p className="text-[0.7778rem] font-semibold leading-6 text-ink-2">
           {savedToday.length
-            ? <>دول الحركات اللي دخلت السجل على <DateLine d={date} />. العلف للمخزن والجاز والأجور والزريعة مكانهم شاشاتهم، وكلهم بيدخلوا حسابات الدورة زي بعض.</>
+            ? <>دول الحركات اللي دخلت السجل على <DateLine d={date} />. العلف للمخزن والجاز والأجور والزريعة مكانهم شاشاتهم، والسلفة مكانها «اللي ليك».</>
             : <>لسه مفيش حركة في السجل على <DateLine d={date} />. لو ضفت سطر وملقيتوش هنا، يبقى ما اتحفظش.</>}
         </p>
       </Card>

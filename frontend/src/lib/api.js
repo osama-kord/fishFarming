@@ -469,6 +469,11 @@ export async function addDue(side, payload) {
   return call(side, { method: 'POST', body: payload })
 }
 
+export async function deleteDue(side, id) {
+  if (MOCK) { await wait(); return null }
+  return call(`${side}/${id}`, { method: 'DELETE' })
+}
+
 export async function settleDue(side, id, paid) {
   if (MOCK) { await wait(); return null }
   return call(`${side}/${id}`, { method: 'POST', body: { paid_amount: paid } })

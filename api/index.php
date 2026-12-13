@@ -1910,6 +1910,7 @@ if ($r === 'receivables' || $r === 'payables') {
         $pdo->prepare("INSERT INTO $table (farm_id, who, amount, paid_amount, due_date, cycle_id, note, created_at) VALUES (?,?,?,?,?,?,?,?)")
             ->execute([$farmId, $b['who'], $amount, 0, $b['due_date'] ?? null,
                 !empty($b['cycle_id']) ? (int)$b['cycle_id'] : null, $b['note'] ?? null, ff_now()]);
+        $newDueId = (int)$pdo->lastInsertId();
     } elseif ($method === 'DELETE' && $id !== null) {
         // حساب اتسجل بالغلط لازم يتشال، وإلا بيفضل في قايمة الفلوس بصفّر ويكدب على اللي بيقراها
         $st = $pdo->prepare("SELECT id FROM $table WHERE id = ? AND farm_id = ?");
@@ -1926,7 +1927,7 @@ if ($r === 'receivables' || $r === 'payables') {
         $newPaid = min((float)$row['amount'], (float)$row['paid_amount'] + max(0, $pay));
         $pdo->prepare("UPDATE $table SET paid_amount = ? WHERE id = ?")->execute([$newPaid, $id]);
     }
-    ff_json([$table => ff_dues($pdo, $farmId, $table)]);
+    ff_json(array_merge([$table => ff_dues($pdo, $farmId, $table)], isset($newDueId) ? ['id' => $newDueId] : []));
 }
 
 // ---- partner ------------------------------------------------------------------
