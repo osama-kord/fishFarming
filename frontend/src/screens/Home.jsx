@@ -215,7 +215,7 @@ export default function Home({ onOpen, onTab }) {
                 <b className="text-[1rem] font-extrabold">{unitLabel}</b>
                 {isGroupUnit ? <Pill>{openMode ? 'أرقام المزرعة' : 'متوصلين مع بعض'}</Pill> : null}
                 <span className="shrink-0 text-[0.7778rem] font-semibold text-ink-3">
-                  {c.day ? <>يوم <Num>{c.day}</Num></> : null}
+                  {c.day === null || c.day === undefined ? null : <>يوم <Num>{c.day}</Num></>}
                 </span>
                 <span className="ms-auto shrink-0 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">
                   {openMode ? 'في المزرعة' : (isGroupUnit ? 'في الأحواض' : 'في الحوض')} <b className="text-ink">{c.totals && c.totals.inPondKg !== null && c.totals.inPondKg !== undefined ? <><Num>{money(c.totals.inPondKg)}</Num> كجم</> : 'مش معروف'}</b>

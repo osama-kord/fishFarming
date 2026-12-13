@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
 import { Card, SectionHead, Pill, EmptyState, showToast, LoadState, CostSources } from '../components/ui'
 import { Num, Money, money, one, costPerKgText, arDate, NOUN, countedText } from '../lib/format'
-import { bootstrap } from '../lib/api'
+import { bootstrap, fetchClosedCycle } from '../lib/api'
 import { useData } from '../lib/useData'
 import { shareSheet } from '../lib/share'
 
@@ -10,8 +10,23 @@ export default function CycleClose({ onTab } = {}) {
   const { d, error, reload, setD } = useData()
   const reportRef = useRef(null)
   const [busyShare, setBusyShare] = useState(false)
+  // أي دورة مقفولة، مش آخر واحدة بس: هو اللي بيختار يقرا تقرير أنهي واحدة
+  const [pickedId, setPickedId] = useState(null)
+  const [picked, setPicked] = useState(null)
+  const [pickBusy, setPickBusy] = useState(false)
+  useEffect(() => {
+    if (!pickedId) { setPicked(null); return }
+    let alive = true
+    setPickBusy(true)
+    fetchClosedCycle(pickedId)
+      .then((r) => { if (alive) setPicked(r) })
+      .catch(() => { if (alive) setPicked(null) })
+      .finally(() => { if (alive) setPickBusy(false) })
+    return () => { alive = false }
+  }, [pickedId])
   if (error || !d) return <LoadState error={error} onRetry={reload} />
-  const { closed, costBreakdown } = d
+  const { closed: lastClosed, costBreakdown } = d
+  const closed = picked || lastClosed
   if (!closed) {
     return (
       <div>
@@ -43,8 +58,23 @@ export default function CycleClose({ onTab } = {}) {
     setBusyShare(false)
   }
 
+  const closedCycles = (d.cycles || []).filter((c) => c.status === 'closed')
   return (
     <div className="pb-40">
+      {closedCycles.length > 1 ? (
+        <div className="no-print px-5 pt-2">
+          <label className="mb-1 block text-[0.7778rem] font-extrabold text-ink-3">تقرير أنهي دورة؟</label>
+          <select
+            value={pickedId || closed.cycle.id}
+            onChange={(e) => setPickedId(e.target.value ? Number(e.target.value) : null)}
+            className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-[0.9444rem] font-bold text-ink">
+            {closedCycles.map((c) => (
+              <option key={c.id} value={c.id}>{c.unitLabel || c.name} · {arDate(c.end_date || c.start_date)}</option>
+            ))}
+          </select>
+          {pickBusy ? <p className="mt-1 text-[0.7778rem] font-semibold text-ink-3">بيتحمّل…</p> : null}
+        </div>
+      ) : null}
       <div className="no-print sticky top-[65px] z-20 flex items-center gap-2 border-b border-line/70 bg-paper/92 px-5 py-2.5 backdrop-blur">
         <button type="button" aria-label="رجوع" onClick={() => onTab && onTab('home')} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface">
           <Icon name="back" size={17} className="-scale-x-100" />

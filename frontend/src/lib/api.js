@@ -484,6 +484,35 @@ export async function deleteEntry(id) {
   return call(`entries/${id}`, { method: 'DELETE' })
 }
 
+// تقرير تقفيل أي دورة مقفولة، مش آخر واحدة بس: بيجيب الدورة من السيرفر
+// ويرجّع نفس شكل الأرقام اللي شاشة التقفيل بتقراه.
+export async function fetchClosedCycle(cycleId) {
+  if (MOCK) { await wait(); return null }
+  const payload = await call(`cycles/${cycleId}`)
+  const cy = payload.cycle || {}
+  const t = payload.totals || {}
+  const pondId = cy.pond_id === null || cy.pond_id === undefined ? null : Number(cy.pond_id)
+  return {
+    cost: t.cost, revenue: t.revenue, profit: t.profit, kgSold: t.kgSold,
+    costPerKg: t.costPerKg ?? null,
+    costPerKgBasis: t.costPerKgBasis || null,
+    costPerKgWhy: t.costPerKgWhy || null,
+    avgPrice: t.avgPrice, fcr: t.fcr, fcrBasis: t.fcrBasis || null,
+    gainKg: t.gainKg, stockedKg: t.stockedKg, diedCount: t.diedCount, diedValue: t.disasterCost,
+    deathValue: t.deathValue ?? null, deathKg: t.deathKg ?? null, inPondKg: t.inPondKg,
+    owedToYou: t.owedToYou,
+    commissionSelf: t.commissionSelf || 0, commissionOther: t.commissionOther || 0,
+    entryCount: (payload.entries || []).length,
+    samples: payload.samples || [],
+    extras: { feedKg: t.feedStoreKg || 0, feedCost: t.feedStoreCost || 0, diesel: t.dieselCost || 0, rent: t.rentCost || 0 },
+    complete: t.complete !== false,
+    missing: t.missing || [],
+    fryCost: t.fryCost ?? null, feedCost: t.feedCost ?? null, otherCost: t.otherCost ?? null,
+    cycle: cy,
+    pond: pondId ? { id: pondId, name: '' } : null,
+  }
+}
+
 export async function startCycle(payload) {
   if (MOCK) { await wait(); return null }
   return call('cycles', { method: 'POST', body: payload })

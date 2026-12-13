@@ -407,6 +407,20 @@ if ($r === 'cycles' && $id) {
     $status = $b['status'] ?? $cycle['status'];
     $end = $b['end_date'] ?? $cycle['end_date'];
     if ($status === 'closed' && !$end) $end = ff_today();
+    // ما ينفعش تقفل وفيه سمك في الحوض: تكلفة الكيلو ساعتها بتتحسب على سمك محدش حاسبه.
+    // لازم يسجّل الطلعة الباقية، أو يقول إنهم نافق، وبعدها يقفل.
+    if ($status === 'closed' && ($cycle['status'] ?? '') !== 'closed') {
+        $cySt = $pdo->prepare('SELECT * FROM entries WHERE cycle_id = ? ORDER BY entry_date ASC, id ASC');
+        $cySt->execute([(int)$cycle['id']]);
+        $cyTotals = ff_totals($cycle, $cySt->fetchAll(PDO::FETCH_ASSOC), ff_cycle_extras($cycle));
+        $leftKg = $cyTotals['inPondKg'];
+        if ($leftKg === null) {
+            ff_fail('مش معروف كام كيلو لسه في الحوض. سجّل عينة وزن الأول، عشان التقفيل يبقى على رقم حقيقي مش على تخمين.', 409);
+        }
+        if ((float)$leftKg > 0) {
+            ff_fail('لسه فيه ' . rtrim(rtrim(number_format((float)$leftKg, 1, '.', ','), '0'), '.') . ' كجم في الحوض. سجّل الطلعة الباقية أو قول إنهم نافق، وبعدها اقفل الدورة — عشان تكلفة الكيلو تتحسب على اللي خرج فعلاً.', 409);
+        }
+    }
     // نصيب الشريك وقت التقفيل بيتحفظ على الدورة: دورة قفلت من غير شريك
     // ما بتورّثش نصيب لو اتضاف شريك بعدها
     $partnerPct = $cycle['partner_pct'];

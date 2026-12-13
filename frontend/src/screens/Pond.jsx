@@ -178,12 +178,28 @@ export default function Pond({ pondId, onTab }) {
     const gapLine = gaps.length
       ? `الدورة دي تكلفتها ناقصة: ${gaps.join('، ')}. الربح هيتحسب على اللي اتسجل بس وهيبقى أعلى من الحقيقة، والفرق مش هيتصلح بعد التقفيل. `
       : ''
+    // فيه سمك لسه في الماية؟ التقفيل بيقف هنا، والرقم بيتقال قبل أي حاجة
+    const leftKg = live.totals?.inPondKg
+    const leftLine = (leftKg === null || leftKg === undefined)
+      ? 'مش معروف كام كيلو لسه في الحوض — سجّل عينة وزن الأول عشان التقفيل يبقى على رقم حقيقي. '
+      : (Number(leftKg) > 0
+        ? `لسه فيه ${money(Number(leftKg))} كجم في ${isGroupUnit ? 'الأحواض' : 'الحوض'}. سجّل الطلعة الباقية أو قول إنهم نافق، وبعدها اقفل — عشان تكلفة الكيلو تتحسب على اللي خرج فعلاً. `
+        : '')
+    if (leftLine) {
+      await askConfirm(leftLine, { title: 'لسه فيه سمك في الماية', confirmLabel: 'تمام' })
+      return
+    }
     const ok = await askConfirm(
       `${gapLine}${lotsLine}هتقفل ${live.name}. الأرقام اللي هتتثبت: التكلفة ${money(t.cost)} جنيه، المبيعات ${money(t.revenue)} جنيه، الربح ${money(t.profit)} جنيه. وتكلفة الكيلو على وزن ${isGroupUnit ? 'الأحواض' : 'الحوض'} دلوقتي ${t.costPerKgPond === null || t.costPerKgPond === undefined ? costPerKgText(null, t.costPerKgPondWhy) : Number(t.costPerKgPond).toFixed(2) + ' جنيه'} — دي تقديرية على الوزن اللي في الحوض، وبعد القفل بتتحسب «تكلفة الكيلو الفعلية» على كيلو الإنتاج.`,
       { title: gaps.length ? 'تكلفة ناقصة' : 'اقفل الدورة', danger: true, confirmLabel: gaps.length ? 'اقفل برضه' : 'اقفل' },
     )
     if (!ok) return
-    await closeCycle(live.id)
+    try {
+      await closeCycle(live.id)
+    } catch (e) {
+      showToast(e?.message || 'الدورة ما اتقفلتش', 'error')
+      return
+    }
     showToast('اتقفلت الدورة')
     const fresh = await bootstrap({ force: true }); setD(fresh)
   }

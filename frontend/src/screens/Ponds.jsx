@@ -65,7 +65,7 @@ export default function Ponds({ onTab }) {
     const done = unitCycle(g, 'closed')
     const label = g.label || g.names.join(' + ')
     const stats = run
-      ? [['صرفت', <Money key="c" value={run.totals.cost} />], ['في الأحواض', run.totals.inPondKg === null || run.totals.inPondKg === undefined ? 'مش معروف' : <><Num key="k">{money(run.totals.inPondKg)}</Num> كجم</>], ['اليوم', run.day ? <Num key="d">{run.day}</Num> : 'مش معروف']]
+      ? [['صرفت', <Money key="c" value={run.totals.cost} />], ['في الأحواض', run.totals.inPondKg === null || run.totals.inPondKg === undefined ? 'مش معروف' : <><Num key="k">{money(run.totals.inPondKg)}</Num> كجم</>], ['اليوم', run.day === null || run.day === undefined ? 'مش معروف' : <Num key="d">{run.day}</Num>]]
       : done
         ? [['الربح', <Money key="p" value={done.totals.profit} />], ['تكلفة الكيلو الفعلية', (done.totals.costPerKg === null || done.totals.costPerKg === undefined) ? costPerKgText(null, done.totals.costPerKgWhy) : <Num key="k">{one(done.totals.costPerKg)}</Num>], ['خرج', <><Num key="s">{money(done.totals.kgSold)}</Num> كجم</>]]
         : null
@@ -137,7 +137,7 @@ export default function Ponds({ onTab }) {
         <div className="mt-3 ff-stats border-t border-line-2 pt-3">
           {(p.status === 'closed'
             ? [['الربح', p.closed ? p.closed.profit : 'مش معروف', p.closed ? 'جنيه' : ''], ['تكلفة الكيلو الفعلية', p.closed ? (p.closed.costPerKg === null || p.closed.costPerKg === undefined ? costPerKgText(null, p.closed.costPerKgWhy) : one(p.closed.costPerKg)) : 'مش معروف', ''], ['خرج', p.closed ? p.closed.kgSold : 'مش معروف', p.closed ? 'كجم' : '']]
-            : [['صرفت', p.running ? p.running.cost : 'مش معروف', p.running ? 'جنيه' : ''], ['في الحوض', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? p.running.inPondKg : 'مش معروف', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? 'كجم' : ''], ['اليوم', p.running && p.running.day ? p.running.day : 'مش معروف', '']]
+            : [['صرفت', p.running ? p.running.cost : 'مش معروف', p.running ? 'جنيه' : ''], ['في الحوض', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? p.running.inPondKg : 'مش معروف', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? 'كجم' : ''], ['اليوم', p.running && p.running.day !== null && p.running.day !== undefined ? p.running.day : 'مش معروف', '']]
           ).map(([l, v, u]) => (
             <div key={l} className="min-w-0">
               <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>

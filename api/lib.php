@@ -301,9 +301,11 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
     // عدد اللي في الحوض أصلاً مستبعد منه المبيع، فما ينفعش نطرح وزن المبيع تاني.
     // الدورة المقفولة مفيش فيها سمك في الحوض خلاص.
     $closedCycle = ($cycle['status'] ?? 'running') === 'closed';
-    // لو مفيش تسكين ولا وزن عينة، الرقم ده مش معروف مش صفر
-    $inPondKnown = $closedCycle ? true : ((int)$cycle['stocked_count'] > 0 && $avgW > 0);
-    $inPondKg = $closedCycle ? 0 : ($inPondKnown ? max(0, (int)round($inPondCount * $avgW / 1000)) : null);
+    // لو مفيش تسكين ولا وزن عينة، الرقم ده مش معروف مش صفر.
+    // الدورة المقفولة كمان: بنحسب اللي فيها زي ما هو، لأن تكلفة الكيلو على الإنتاج
+    // = اللي اتباع + اللي كان لسه في الحوض وقت القفل.
+    $inPondKnown = (int)$cycle['stocked_count'] > 0 && $avgW > 0;
+    $inPondKg = $inPondKnown ? max(0, (int)round($inPondCount * $avgW / 1000)) : null;
     // معامل التحويل: العلف على النمو (المبيع + اللي في الحوض - وزن الإصبعية وقت التسكين)
     $stockedKg = ((float)($cycle['stocked_avg_g'] ?? 0) * (int)$cycle['stocked_count']) / 1000;
     $gainKg = $inPondKg === null ? null : round($kgSold + $inPondKg - $stockedKg, 2);
@@ -372,9 +374,12 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         // الصفر بيقرا «الكيلو ببلاش»، واللي مش مسجّل مش صفر.
         'costPerKgSold' => ($cost > 0 && $kgSold > 0) ? round($cost / $kgSold, 2) : null,
         'costPerKgPond' => ($cost > 0 && $inPondKg > 0) ? round($cost / $inPondKg, 2) : null,
-        'costPerKg' => ($cost > 0 && $kgSold > 0) ? round($cost / $kgSold, 2)
+        // تكلفة الكيلو = التكلفة ÷ كيلو الإنتاج (اللي اتباع + اللي كان في الحوض وقت القفل).
+        // الدورة الشغالة لسه مالهاش «إنتاج» نهائي، فبتقري على وزن الحوض لوحدها.
+        'costPerKg' => ($cost > 0 && $producedKg > 0) ? round($cost / $producedKg, 2)
             : (($cost > 0 && $inPondKg > 0) ? round($cost / $inPondKg, 2) : null),
-        'costPerKgBasis' => ($cost > 0 && $kgSold > 0) ? 'sold' : (($cost > 0 && $inPondKg > 0) ? 'pond' : null),
+        'costPerKgBasis' => ($cost > 0 && $producedKg > 0) ? 'produced' : (($cost > 0 && $inPondKg > 0) ? 'pond' : null),
+        'producedKg' => round($producedKg, 2),
         // سبب إن الرقم مش موجود: مفيش مصروف مسجّل، ولا مفيش كيلو يتقسم عليه
         'costPerKgWhy' => ($cost <= 0) ? 'no_cost' : 'no_weight',
         // على وزن الحوض: ده رقم الدورة الشغالة، وسببه غير سبب الرقم الفعلي
