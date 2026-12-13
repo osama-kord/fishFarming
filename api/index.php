@@ -248,6 +248,11 @@ if ($r === 'cycles' && $method === 'POST') {
     $st = $pdo->prepare('INSERT INTO cycles (farm_id, pond_id, name, start_date, status, stocked_count, grade, created_at) VALUES (?,?,?,?,?,?,?,?)');
     $st->execute([$farm['id'], $pondId, $b['name'] ?? 'دورة جديدة', $b['start_date'] ?? ff_today(), 'running', (int)($b['stocked_count'] ?? 0), $grade !== '' ? $grade : null, ff_now()]);
     $newId = (int)$pdo->lastInsertId();
+    // تجهيز الحوض اللي لسه ما اتحملش على دورة: بيتحمل على الدورة الجديدة دي
+    foreach (['pond_dryings', 'pond_fills'] as $prepTbl) {
+        $pdo->prepare("UPDATE $prepTbl SET cycle_id = ? WHERE farm_id = ? AND pond_id = ? AND cycle_id IS NULL")
+            ->execute([$newId, (int)$farm['id'], $pondId]);
+    }
     $st = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
     $st->execute([$newId]);
     ff_json(ff_cycle_payload($st->fetch(PDO::FETCH_ASSOC)), 201);

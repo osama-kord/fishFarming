@@ -97,19 +97,12 @@ function ff_feed_rates(PDO $pdo, int $farmId, string $until): array {
 // عشان ما نوزّعش فلوسه على دورة غلط. السولار المربوط بحوض بيتحسب لحوضه دايماً.
 // مصاريف تجهيز الحوض اللي بتتحمل الدورة: بعد آخر دورة قفلت على الحوض، وقبل بداية الدورة دي.
 // بالتاريخ مش بالربط، عشان ما يحتاجش خطوة زيادة من الفلاح وقت التسكين.
-function ff_prep_cost(PDO $pdo, int $farmId, int $pondId, string $start): array {
+function ff_prep_cost(PDO $pdo, int $farmId, int $pondId, string $start, int $cycleId = 0): array {
     $out = ['cost' => 0.0, 'parts' => []];
-    if ($start === '' || $pondId <= 0) return $out;
-    $p = $pdo->prepare("SELECT MAX(end_date) FROM cycles WHERE farm_id = ? AND pond_id = ? AND status = 'closed' AND end_date IS NOT NULL AND end_date <> '' AND end_date < ?");
-    $p->execute([$farmId, $pondId, $start]);
-    $after = (string)($p->fetchColumn() ?: '');
-    $take = function (string $table, string $dateCol, string $label) use ($pdo, $farmId, $pondId, $start, $after, &$out) {
-        $sql = "SELECT $dateCol AS d, cost FROM $table WHERE farm_id = ? AND pond_id = ? AND $dateCol <= ?"
-            . ($after !== '' ? " AND $dateCol > ?" : "");
-        $args = [$farmId, $pondId, $start];
-        if ($after !== '') $args[] = $after;
-        $st = $pdo->prepare($sql);
-        $st->execute($args);
+    if ($cycleId <= 0) return $out;
+    $take = function (string $table, string $dateCol, string $label) use ($pdo, $cycleId, &$out) {
+        $st = $pdo->prepare("SELECT $dateCol AS d, cost FROM $table WHERE cycle_id = ?");
+        $st->execute([$cycleId]);
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $c = (float)$r['cost'];
             if ($c <= 0) continue;
@@ -137,7 +130,7 @@ function ff_cycle_extras(array $cycle): array {
 
     // تجهيز الحوض قبل الدورة: التجفيف والجير وتعبئة المية بيحصلوا والحوض فاضي،
     // وكانوا بيتكتبوا في مكان وما بيتحملوش على أي دورة. بيتحملوا الدورة اللي بعدهم.
-    $prep = ff_prep_cost($pdo, $farmId, $pondId, $start);
+    $prep = ff_prep_cost($pdo, $farmId, $pondId, $start, (int)($cycle['id'] ?? 0));
     $out = ['feedKg' => 0.0, 'feedCost' => 0.0, 'diesel' => 0.0, 'rent' => 0.0, 'shared' => $shared,
         'prep' => $prep['cost'], 'prepParts' => $prep['parts']];
 

@@ -528,6 +528,11 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // والاختيار ده بيغيّر الأرقام اللي بتتعرض، فبيتخزن على المزرعة نفسها.
     try { $pdo->exec("ALTER TABLE farms ADD COLUMN accounting_mode VARCHAR(16) NOT NULL DEFAULT 'per_pond'"); } catch (Throwable $e) { /* موجود بالفعل */ }
 
+    // التجهيز بيتحمل مرة واحدة على الدورة اللي بعديه: بنربطه بالدورة وقت بدايتها،
+    // لأن بالتاريخ مينفعش نفرّق بين تجفيف النهاردة وتجفيف الدورة اللي قبلها في نفس اليوم.
+    try { $pdo->exec('ALTER TABLE pond_dryings ADD COLUMN cycle_id INTEGER'); } catch (Throwable $e) { /* موجود */ }
+    try { $pdo->exec('ALTER TABLE pond_fills ADD COLUMN cycle_id INTEGER'); } catch (Throwable $e) { /* موجود */ }
+
     // كونة: علف الزريعة في الحضانة. مرحلته ونسبة البروتين وحجم الحبيبة بيفرقوا عن
     // العلف العادي، وبيتغذى بنسبة من وزن السمك مش بعدد شوالات.
     try { $pdo->exec('ALTER TABLE entries ADD COLUMN feed_stage VARCHAR(40)'); } catch (Throwable $e) { /* موجود */ }
