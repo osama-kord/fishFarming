@@ -49,6 +49,7 @@ function ff_farm_counts(PDO $pdo, int $farmId): array {
         'samples' => $q('SELECT COUNT(*) FROM samples WHERE cycle_id IN (' . $cy . ')', [$farmId]),
         'treatments' => $q('SELECT COUNT(*) FROM treatments WHERE farm_id = ?', [$farmId]),
         'lots' => $q('SELECT COUNT(*) FROM stocking_lots WHERE farm_id = ?', [$farmId]),
+        'transfers' => $q('SELECT COUNT(*) FROM pond_transfers WHERE farm_id = ?', [$farmId]),
         'harvests' => $q('SELECT COUNT(*) FROM harvests WHERE farm_id = ?', [$farmId]),
         'payments' => $q('SELECT COUNT(*) FROM payments WHERE farm_id = ?', [$farmId]),
         'suppliers' => $q('SELECT COUNT(*) FROM suppliers WHERE farm_id = ?', [$farmId]),
@@ -83,6 +84,8 @@ function ff_farm_purge(PDO $pdo, int $farmId): int {
         ['DELETE FROM entries WHERE cycle_id ' . $cy, [$farmId]],
         ['DELETE FROM samples WHERE cycle_id ' . $cy, [$farmId]],
         ['DELETE FROM water_readings WHERE farm_id = ?', [$farmId]],
+        // نقل السمك بين الأحواض
+        ['DELETE FROM pond_transfers WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM fuel_logs WHERE machine_id IN (SELECT id FROM machines WHERE farm_id = ?)', [$farmId]],
         ['DELETE FROM services WHERE machine_id IN (SELECT id FROM machines WHERE farm_id = ?)', [$farmId]],
         ['DELETE FROM settlements WHERE cycle_id ' . $cy . ' OR partner_id IN (SELECT id FROM partners WHERE farm_id = ?)', [$farmId, $farmId]],
