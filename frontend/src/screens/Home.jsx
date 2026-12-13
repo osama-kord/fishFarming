@@ -73,7 +73,8 @@ export default function Home({ onOpen, onTab }) {
   const quick = async (q) => {
     const cycleId = await pickRunningCycle(d)
     if (!cycleId) return null
-    const runC = (d.cycles || []).find((c) => c?.status === 'running') || null
+    // جسم المية اللي اتختار فوق، مش أول دورة في القايمة
+    const runC = (d.cycles || []).find((c) => Number(c?.id) === Number(cycleId)) || null
     if (q.key === 'stock') {
       if (!runC) { showToast('مفيش دورة شغالة تتسجل عليها التسكينة', 'error'); return null }
       const lot = await openLotSheet({ pondId: runC.pond_id, cycleId: runC.id, fishTypes: d.fishTypes })
