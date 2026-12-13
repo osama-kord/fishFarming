@@ -53,7 +53,7 @@ export default function Home({ onOpen, onTab }) {
     .map((c) => {
       const pond = (d.ponds || []).find((p) => Number(p.id) === Number(c.pond_id)) || null
       // جسم المية: مجموعة أحواض متوصلة مع بعض، ولا حوض لوحده
-      const grp = c.group_key ? (d.groups || []).find((g) => Number(g.key) === Number(c.group_key)) || null : null
+      const grp = c.groupKey ? (d.groups || []).find((g) => Number(g.key) === Number(c.groupKey)) || null : null
       const unitLabel = grp ? grp.label : (pond ? pond.name : c.name)
       const isGroupUnit = Boolean(grp && grp.size > 1)
       const grade = pondGrade(pond, c)

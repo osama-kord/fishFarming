@@ -117,7 +117,8 @@ function adapt(raw) {
       // طريقة حساب المزرعة: كل حوض لوحده، أو المزرعة كلها في بعضها
       accountingMode: raw.farm?.accounting_mode === 'pooled' ? 'pooled' : 'per_pond',
       // وضع الأحواض: مستقلة ولا مفتوحة على بعضها (السمك والفلوس على المزرعة)
-      pondMode: raw.farm?.pond_mode === 'open' ? 'open' : 'separate' },
+      // وضع الأحواض بيتقرا من وصل الأحواض نفسه: كلها لوحدها، كلها مفتوحة، ولا مختلط
+      pondMode: raw.farm?.pond_mode === 'open' ? 'open' : (raw.farm?.pond_mode === 'mixed' ? 'mixed' : 'separate') },
     farmPool: raw.farmPool || null,
     // كل مجموعة أحواض متوصلة مع بعض: جسم مية واحد
     groups: (raw.groups || []).map((g) => ({
