@@ -25,6 +25,30 @@ function ff_farm_id(PDO $pdo): int {
     return $f ? (int)$f['id'] : 0;
 }
 
+// متوسط وزن السمكة اللي بيتحسب عليه عدد السمك في الحوض: آخر عينة، وإلا وزن وقت التسكين.
+function ff_avg_weight_g(PDO $pdo, int $cycleId): float {
+    $st = $pdo->prepare('SELECT last_sample_weight_g, stocked_avg_g FROM cycles WHERE id = ?');
+    $st->execute([$cycleId]);
+    $r = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$r) return 0.0;
+    $s = (float)($r['last_sample_weight_g'] ?? 0);
+    if ($s > 0) return $s;
+    return (float)($r['stocked_avg_g'] ?? 0);
+}
+
+// البيعة سمك خارج من الحوض: الكيلو المبيع بيتحوّل عدد سمك بمتوسط الوزن.
+// من غير متوسط وزن معروف مفيش عدد — والعدد الغلط بيخلي الحوض يقول سمك مش موجود،
+// أو يفضل فيه سمك اتباع. بنوقف ونطلب عينة وزن بدل ما نخمّن.
+function ff_sold_fish_count(PDO $pdo, int $cycleId, float $kg, int $given = 0): int {
+    if ($given > 0) return $given;
+    if ($kg <= 0) return 0;
+    $avg = ff_avg_weight_g($pdo, $cycleId);
+    if ($avg <= 0) {
+        ff_fail('البيعة بتشيل سمك من الحوض، ومتوسط الوزن لسه مش معروف. سجّل عينة وزن الأول (وزن السمكة بالجرام)، وبعدها البيعة تتسجل بعددها.', 409);
+    }
+    return (int)round($kg * 1000 / $avg);
+}
+
 // كل تغيير في وصل الأحواض بيتسجل: أنهي حوض، من كام لكام، مين، وامتى.
 // من غير السجل ده أي وصل غلط بيبقى بلا مصدر، ومحدش يقدر يعرف مين كتبه.
 function ff_chain_log(PDO $pdo, int $farmId, int $pondId, int $old, int $new): void {
@@ -1758,14 +1782,29 @@ function ff_harvest_close(PDO $pdo, int $farmId, int $harvestId): array {
     foreach (ff_harvests($pdo, $farmId) as $d) {
         if ((int)$d['id'] === $harvestId) { $day = $d; break; }
     }
+    // كل عربية محمّلة بتشيل سمك من الحوض: الكيلو ÷ متوسط الوزن. بنحسبهم كلهم
+    // قبل أي كتابة، عشان لو الوزن مش معروف نوقف قبل ما نصّف الطلعة.
+    $truckFish = [];
+    $avgHarvest = ff_avg_weight_g($pdo, $cycleId);
+    foreach (($day['trucks'] ?? []) as $t) {
+        if (!empty($t['empty']) || (float)$t['amount'] <= 0) continue;
+        if (!empty($t['saleEntryId'])) continue;
+        $kgT = (float)($t['kg'] ?? 0);
+        if ($kgT <= 0) continue;
+        if ($avgHarvest <= 0) {
+            ff_fail('سجّل عينة وزن الأول: الطلعة بتشيل سمك من الحوض، ومن غير وزن السمكة مفيش عدد يتخصم من عدد الحوض.', 409);
+        }
+        $truckFish[(int)$t['id']] = (int)round($kgT * 1000 / $avgHarvest);
+    }
     $sales = [];
     foreach (($day['trucks'] ?? []) as $t) {
         if (!empty($t['empty']) || (float)$t['amount'] <= 0) continue;
         if (!empty($t['saleEntryId'])) continue;
         $title = 'طلعة ' . $day['date'] . ' · ' . (string)$t['owner'];
-        $ins = $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, credit, party, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+        $ins = $pdo->prepare('INSERT INTO entries (cycle_id, kind, category, title, amount, kg, unit_price, fish_count, credit, party, entry_date, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
         $ins->execute([$cycleId, 'sale', 'بيع', $title, (float)$t['amount'], (float)$t['kg'],
             (float)$t['kg'] > 0 ? round((float)$t['amount'] / (float)$t['kg'], 2) : null,
+            $truckFish[(int)$t['id']] ?? null,
             0, (string)$t['owner'], $day['date'], ff_now()]);
         $eid = (int)$pdo->lastInsertId();
         $pdo->prepare('UPDATE harvest_trucks SET sale_entry_id = ? WHERE id = ?')->execute([$eid, (int)$t['id']]);

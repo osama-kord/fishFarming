@@ -543,6 +543,11 @@ if ($r === 'entries' && $method === 'POST') {
     if ($unit === 'بوكسة' && $qty && $boxKg) $kg = round($qty * $boxKg, 2);
     if ($unit === 'بوكسة' && $qty && $perBox) $fishCount = (int)round($qty * $perBox);
     else $fishCount = isset($b['fish_count']) ? (int)$b['fish_count'] : null;
+    // البيعة = سمك خارج من الحوض. لو العدد مش مكتوب، بيتحسب من الكيلو ÷ متوسط الوزن.
+    // من غير متوسط وزن معروف بنطلب عينة وزن بدل ما نخمّن عدد.
+    if ($kind === 'sale' && empty($fishCount) && $kg !== null && (float)$kg > 0) {
+        $fishCount = ff_sold_fish_count($pdo, (int)$cycleId, (float)$kg);
+    }
     // المخزن: مينفعش نسحب علف أكتر من اللي فيه. الرصيد السالب معناه سمك اتغذّى على
     // علف مش موجود، وده بيطلع تكلفة غلط على الدورة.
     if ($kind === 'feed' && $kg !== null && $kg > 0) {
@@ -710,12 +715,18 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
                 }
             }
         }
+        // تعديل كيلو بيعة بيغيّر عدد السمك اللي خرج معاها: نفس قاعدة الإضافة
+        $fishNew = array_key_exists('fish_count', $b) ? $b['fish_count'] : $entry['fish_count'];
+        if ((string)$entry['kind'] === 'sale' && !array_key_exists('fish_count', $b)
+            && array_key_exists('kg', $b) && (float)$b['kg'] !== (float)($entry['kg'] ?? 0)) {
+            $fishNew = (float)$b['kg'] > 0 ? ff_sold_fish_count($pdo, (int)$entry['cycle_id'], (float)$b['kg']) : null;
+        }
         $pdo->prepare('UPDATE entries SET title = ?, category = ?, amount = ?, kg = ?, unit_price = ?, fish_count = ?, credit = ?, transport = ?, note = ?, entry_date = ?, commission = ?, commission_to = ? WHERE id = ?')
             ->execute([
                 $b['title'] ?? $entry['title'], $b['category'] ?? $entry['category'],
                 round((float)($b['amount'] ?? $entry['amount']), 2),
                 $b['kg'] ?? $entry['kg'], $b['unit_price'] ?? $entry['unit_price'],
-                $b['fish_count'] ?? $entry['fish_count'],
+                $fishNew,
                 // الآجل بيتغير بس لو الطلب قاله صريح. التعديل العادي (مبلغ/تاريخ) ما يلغيش آجل حركة
                 // كانت آجل، وإلا الحساب المفتوح يفضل معلق والحركة تبقى كاش — رقمين بيتناقضوا.
                 array_key_exists('credit', $b) ? (!empty($b['credit']) ? 1 : 0) : (int)($entry['credit'] ?? 0),
