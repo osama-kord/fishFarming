@@ -45,7 +45,7 @@ export default function Ponds({ onTab }) {
             </div>
             <div className="mt-3 ff-stats border-t border-line-2 pt-3">
               {(p.status === 'closed'
-                ? [['الربح', p.closed ? p.closed.profit : 'مش معروف', p.closed ? 'جنيه' : ''], ['تكلفة الكيلو', p.closed ? (p.closed.costPerKg === null || p.closed.costPerKg === undefined ? costPerKgText(null, p.closed.costPerKgWhy) : one(p.closed.costPerKg)) : 'مش معروف', ''], ['خرج', p.closed ? p.closed.kgSold : 'مش معروف', p.closed ? 'كجم' : '']]
+                ? [['الربح', p.closed ? p.closed.profit : 'مش معروف', p.closed ? 'جنيه' : ''], ['تكلفة الكيلو الفعلية', p.closed ? (p.closed.costPerKg === null || p.closed.costPerKg === undefined ? costPerKgText(null, p.closed.costPerKgWhy) : one(p.closed.costPerKg)) : 'مش معروف', ''], ['خرج', p.closed ? p.closed.kgSold : 'مش معروف', p.closed ? 'كجم' : '']]
                 : [['صرفت', p.running ? p.running.cost : 'مش معروف', p.running ? 'جنيه' : ''], ['في الحوض', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? p.running.inPondKg : 'مش معروف', p.running && p.running.inPondKg !== null && p.running.inPondKg !== undefined ? 'كجم' : ''], ['اليوم', p.running && p.running.day ? p.running.day : 'مش معروف', '']]
               ).map(([l, v, u]) => (
                 <div key={l} className="min-w-0">

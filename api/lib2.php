@@ -107,6 +107,11 @@ function ff_farm_purge(PDO $pdo, int $farmId): int {
         ['DELETE FROM partners WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM fish_types WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM obligations WHERE farm_id = ?', [$farmId]],
+        // القوايم والتحضير والمنوابات مربوطة بالمزرعة كمان: من غيرهم بيفضلوا معلقين بعد المسح
+        ['DELETE FROM farm_lists WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM pond_dryings WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM pond_fills WHERE farm_id = ?', [$farmId]],
+        ['DELETE FROM water_turns WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM ponds WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM cycles WHERE farm_id = ?', [$farmId]],
         ['DELETE FROM farms WHERE id = ?', [$farmId]],

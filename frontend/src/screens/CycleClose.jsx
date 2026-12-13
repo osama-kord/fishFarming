@@ -95,10 +95,14 @@ export default function CycleClose({ onTab } = {}) {
             </span>
           </div>
           <p className="text-[0.8333rem] font-semibold text-white/75">
+            تكلفة الكيلو الفعلية{' '}
             {closed.costPerKg === null || closed.costPerKg === undefined
-              ? <>كل كيلو: <b className="text-white">{costPerKgText(null, closed.costPerKgWhy)}</b></>
-              : <>كل كيلو طلع بـ <Num>{one(closed.costPerKg)}</Num> جنيه</>}
-            {' '}واتبيع بـ <Num>{closed.avgPrice === null || closed.avgPrice === undefined ? '—' : one(closed.avgPrice)}</Num> جنيه
+              ? <b className="text-white">{costPerKgText(null, closed.costPerKgWhy)}</b>
+              : <><Num>{one(closed.costPerKg)}</Num> جنيه</>}
+            {' '}· اتباع بـ <Num>{closed.avgPrice === null || closed.avgPrice === undefined ? '—' : one(closed.avgPrice)}</Num> جنيه
+            {closed.costPerKg === null || closed.costPerKg === undefined
+              ? <span className="block text-white/60">مفيش كيلو إنتاج يتقسم عليه، فالتكلفة الفعلية للكيلو مش معروفة.</span>
+              : null}
           </p>
         </div>
       </div>

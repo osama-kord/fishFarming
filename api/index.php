@@ -229,6 +229,19 @@ if ($r === 'farms' && $id && $method === 'DELETE') {
     ff_json(['ok' => true, 'photosRemoved' => $removedFiles]);
 }
 
+// تصفير النظام: مسح كل مزارع وكل اللي تحتها، والحساب بيفضل زي ما هو.
+// صاحب المزرعة بس، ومحتاج تأكيد بكلمة مكتوبة عشان ما يحصلش بالغلط.
+if ($r === 'reset' && $method === 'POST') {
+    $me = ff_require_user();
+    if (($me['role'] ?? '') !== 'owner') ff_fail('الحساب ده مش صاحب المزرعة', 403);
+    $b = ff_body();
+    if (trim((string)($b['confirm'] ?? '')) !== 'امسح كل حاجة') ff_fail('اكتب «امسح كل حاجة» عشان تتأكد');
+    $ids = $pdo->query('SELECT id FROM farms')->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($ids as $fid) ff_farm_purge($pdo, (int)$fid);
+    $pdo->exec('UPDATE sessions SET farm_id = NULL');
+    ff_json(['ok' => true, 'farms_removed' => array_map('intval', $ids)]);
+}
+
 if ($r === 'cycles' && $method === 'POST') {
     ff_require_user();
     $b = ff_body();
@@ -2291,11 +2304,13 @@ if ($r === 'reports') {
             $t = ff_cycle_payload($c)['totals'];
             $rows[] = [$c['name'], $c['status'] === 'closed' ? 'مقفولة' : 'شغالة', $c['start_date'], $c['end_date'] ?? '',
                 $t['cost'], $t['revenue'], $t['profit'], $t['kgSold'],
+                // الرقم الشغال على وزن الحوض، والفعلي على كيلو الإنتاج. عمودين عشان ما يتلخبطوش
+                $t['costPerKgPond'] ?? (($t['costPerKgPondWhy'] ?? '') === 'no_cost' ? 'لسه مفيش مصروف' : 'مش معروف'),
                 $t['costPerKg'] ?? (($t['costPerKgWhy'] ?? '') === 'no_cost' ? 'لسه مفيش مصروف' : 'مش معروف'),
                 $t['fcr'] ?? ''];
         }
         $doc = ['file' => 'cycles.csv', 'title' => 'كل الدورات مع بعض',
-            'columns' => ['الدورة', 'الحالة', 'البداية', 'النهاية', 'التكلفة', 'المبيعات', 'الربح', 'كيلو مباع', 'تكلفة الكيلو', 'معامل التحويل'],
+            'columns' => ['الدورة', 'الحالة', 'البداية', 'النهاية', 'التكلفة', 'المبيعات', 'الربح', 'كيلو مباع', 'تكلفة الكيلو على وزن الحوض', 'تكلفة الكيلو الفعلية', 'معامل التحويل'],
             'rows' => $rows, 'totals' => []];
     } elseif ($key === 'dues') {
         $rows = [];
@@ -2368,7 +2383,11 @@ if ($r === 'reports') {
             $rows = [
                 ['المبيعات', $t['revenue']], ['التكلفة', $t['cost']], ['الربح', $t['profit']],
                 ['الكيلو اللي اتباع', $t['kgSold']],
-                ['تكلفة الكيلو', $t['costPerKg'] ?? (($t['costPerKgWhy'] ?? '') === 'no_cost' ? 'لسه مفيش مصروف' : 'مش معروف')],
+                // الدورة الشغالة رقمها على وزن الحوض، والمقفولة رقمها الفعلي على كيلو الإنتاج
+                [($cy['status'] ?? 'running') === 'closed' ? 'تكلفة الكيلو الفعلية' : 'تكلفة الكيلو على وزن الحوض',
+                    (($cy['status'] ?? 'running') === 'closed'
+                        ? ($t['costPerKg'] ?? (($t['costPerKgWhy'] ?? '') === 'no_cost' ? 'لسه مفيش مصروف' : 'مش معروف'))
+                        : ($t['costPerKgPond'] ?? (($t['costPerKgPondWhy'] ?? '') === 'no_cost' ? 'لسه مفيش مصروف' : 'مش معروف')))],
                 ['متوسط سعر البيع', $t['avgPrice']], ['معامل التحويل', $t['fcr']],
                 ['نافق (عدد)', $t['diedCount']], ['قيمة الخساير', $t['disasterCost']],
             ];

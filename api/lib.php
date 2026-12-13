@@ -377,6 +377,8 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         'costPerKgBasis' => ($cost > 0 && $kgSold > 0) ? 'sold' : (($cost > 0 && $inPondKg > 0) ? 'pond' : null),
         // سبب إن الرقم مش موجود: مفيش مصروف مسجّل، ولا مفيش كيلو يتقسم عليه
         'costPerKgWhy' => ($cost <= 0) ? 'no_cost' : 'no_weight',
+        // على وزن الحوض: ده رقم الدورة الشغالة، وسببه غير سبب الرقم الفعلي
+        'costPerKgPondWhy' => ($cost <= 0) ? 'no_cost' : 'no_weight',
         'avgPrice' => $kgSold > 0 ? round($revenue / $kgSold, 2) : null,
         'profitPerKg' => $kgSold > 0 ? round($profit / $kgSold, 2) : null,
         'fcr' => $gainKg > 0 ? round($kgFeed / $gainKg, 2) : null,

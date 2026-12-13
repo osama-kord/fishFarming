@@ -172,7 +172,9 @@ export default function Home({ onOpen, onTab }) {
         {runningCycles.length === 0 ? (
           <EmptyState icon="pond" title="مفيش دورة شغالة" line="ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا." />
         ) : runningCycles.map(({ c, pond, grade, price }) => {
-          const cost = c.costPerKg === null || c.costPerKg === undefined ? null : Number(c.costPerKg)
+          // الشغالة رقمها على وزن الحوض، والمقفولة رقمها الفعلي على كيلو الإنتاج
+          const costRaw = c.status === 'running' ? c.costPerKgPond : c.costPerKg
+          const cost = costRaw === null || costRaw === undefined ? null : Number(costRaw)
           // المطابقة معروفة بس لما الدرجة اللي في الحوض معروفة وآخر بيعة مسجّلة بنفس الدرجة
           const perKg = price ? price.perKg : null
           const diff = cost !== null && perKg !== null ? perKg - cost : null
@@ -186,7 +188,7 @@ export default function Home({ onOpen, onTab }) {
           // العمود التالت ما بيتكتبش «مفيش» والتحت كمان «لسه ما فيش سعر»: الحقيقة تقال مرة واحدة
           const stats = [
             ['صرفت', <Money key="c" value={c.cost} />],
-            [c.costPerKgBasis === 'pond' ? 'تكلفة كيلو الحوض' : 'تكلفة الكيلو', cost === null ? costPerKgText(null, c.costPerKgWhy) : <Num key="k">{one(cost)}</Num>],
+            [c.status === 'running' ? 'تكلفة الكيلو على وزن الحوض' : 'تكلفة الكيلو الفعلية', cost === null ? costPerKgText(null, c.status === 'running' ? c.costPerKgPondWhy : c.costPerKgWhy) : <Num key="k">{one(cost)}</Num>],
           ]
           if (price) stats.push(['آخر بيعة', <Num key="p">{one(price.perKg)}</Num>])
           else if (grade === 'مخلوط') stats.push(['آخر بيعة', 'مخلوط'])
