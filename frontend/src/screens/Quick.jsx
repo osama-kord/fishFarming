@@ -36,11 +36,11 @@ function num(v) {
 // كل نوع: الخانات اللي بيطلبها، والوحدة اللي بيكتب بيها
 const SPEC = {
   expense: { name: 'الجهة (اختياري)', item: 'البند', amount: true },
-  store: { name: 'من عند مين', item: 'نوع العلف', qty: 'الكمية', units: ['شكارة', 'كجم', 'طن'], amount: true, credit: true },
+  store: { name: 'من عند مين', item: 'نوع العلف', qty: 'الكمية (لو معروفة)', units: ['شكارة', 'كجم', 'طن'], amount: true, credit: true },
   daily: { name: '', item: 'نوع العلف', qty: 'الكمية', units: ['كجم', 'شكارة'] },
-  fuel: { name: 'الموتور (اختياري)', qty: 'اللترات', units: ['لتر'], amount: true },
+  fuel: { name: 'الموتور (اختياري)', qty: 'اللترات (لو معروفة)', units: ['لتر'], amount: true },
   wage: { name: 'اسم العامل', item: 'ملاحظة (اختياري)', amount: true },
-  fry: { name: 'المفرخ (اختياري)', item: 'نوع الزريعة', qty: 'العدد', units: ['عدد'], amount: true },
+  fry: { name: 'المفرخ (اختياري)', item: 'نوع الزريعة', qty: 'العدد (لو معروف)', units: ['عدد'], amount: true },
 }
 
 const label = (k) => (KINDS.find((x) => x.key === k) || {}).label || k
@@ -57,6 +57,9 @@ export default function Quick() {
   const [amount, setAmount] = useState('')
   const [credit, setCredit] = useState(false)
   const [pondId, setPondId] = useState('')
+  // سطر الزريعة في الدفتر بيحمل نوعين ومبلغ واحد: بنقسم المبلغ على عدد كل نوع
+  const [item2, setItem2] = useState('')
+  const [qty2, setQty2] = useState('')
   const [busy, setBusy] = useState(false)
   const [lines, setLines] = useState([])
   const nameRef = useRef(null)
@@ -95,7 +98,7 @@ export default function Quick() {
     if (el) el.focus()
   }
 
-  const clear = () => { setName(''); setItem(''); setQty(''); setAmount('') }
+  const clear = () => { setName(''); setItem(''); setQty(''); setAmount(''); setItem2(''); setQty2('') }
 
   const fail = (msg, which) => {
     showToast(msg, 'error')
@@ -122,11 +125,19 @@ export default function Quick() {
         const r = await addEntry({ kind: 'expense', category: it || 'مصروف', title, amount: amt, entry_date: date, cycle_id: cycleId })
         line = { text: title, amount: amt, undo: () => deleteEntry(r.entry_id) }
       } else if (kind === 'store') {
-        if (!(q > 0)) { setBusy(false); return fail('اكتب الكمية', 'qty') }
-        const sacks = unit === 'شكارة' ? q : 0
-        const kg = unit === 'شكارة' ? q * SACK_KG : (unit === 'طن' ? q * 1000 : q)
-        const r = await addFeedMove({ kind: 'in', feed_kind: 'feed', feed: it || 'علف', sacks, sack_kg: SACK_KG, kg, price: amt, credit, who: nm, date })
-        line = { text: `${it || 'علف'} ${one(kg)} كجم${nm ? ` · ${nm}` : ''}`, amount: amt, undo: () => deleteFeedMove(r.move_id) }
+        if (!(q > 0)) {
+          // الدفتر كتير بيكتب «علف» والمبلغ بس، من غير وزن. الفلوس بتتسجل على الدورة
+          // كعلف، والكيلو يتحسب لما يتوزن — أحسن من إن السطر ما يتسجلش خالص.
+          if (!(amt > 0)) { setBusy(false); return fail('اكتب الكمية أو المبلغ', 'qty') }
+          const title = `علف ${it || ''}${nm ? ` — ${nm}` : ''}`.replace(/\s+/g, ' ').trim()
+          const r = await addEntry({ kind: 'feed', category: it || 'علف', title, amount: amt, entry_date: date, cycle_id: cycleId, party: nm || null })
+          line = { text: `${title} · الوزن مش متسجل`, amount: amt, undo: () => deleteEntry(r.entry_id) }
+        } else {
+          const sacks = unit === 'شكارة' ? q : 0
+          const kg = unit === 'شكارة' ? q * SACK_KG : (unit === 'طن' ? q * 1000 : q)
+          const r = await addFeedMove({ kind: 'in', feed_kind: 'feed', feed: it || 'علف', sacks, sack_kg: SACK_KG, kg, price: amt, credit, who: nm, date })
+          line = { text: `${it || 'علف'} ${one(kg)} كجم${nm ? ` · ${nm}` : ''}`, amount: amt, undo: () => deleteFeedMove(r.move_id) }
+        }
       } else if (kind === 'daily') {
         if (!(q > 0)) { setBusy(false); return fail('اكتب الكمية', 'qty') }
         const kg = unit === 'شكارة' ? q * SACK_KG : q
@@ -134,14 +145,13 @@ export default function Quick() {
         const r = await addEntry({ kind: 'feed', feed_kind: 'feed', category: it || 'علف', title, amount: 0, kg, qty: q, unit, sack_kg: unit === 'شكارة' ? SACK_KG : null, entry_date: date, cycle_id: cycleId })
         line = { text: title, amount: 0, undo: () => deleteEntry(r.entry_id) }
       } else if (kind === 'fuel') {
-        if (!(q > 0)) { setBusy(false); return fail('اكتب اللترات', 'qty') }
         if (!(amt > 0)) { setBusy(false); return fail('اكتب المبلغ', 'amount') }
-        const machine = (d.machines || []).find((m) => m.name === nm)
+        const machine = q > 0 ? (d.machines || []).find((m) => m.name === nm) : null
         if (machine) {
           const r = await addFuel({ machine_id: machine.id, liters: q, price_per_liter: Math.round((amt / q) * 100) / 100, entry_date: date })
           line = { text: `جاز ${one(q)} لتر · ${machine.name}`, amount: amt, undo: () => deleteFuel(r.fuel_id) }
         } else {
-          const title = `سولار ${one(q)} لتر${nm ? ` — ${nm}` : ''}`
+          const title = q > 0 ? `سولار ${one(q)} لتر${nm ? ` — ${nm}` : ''}` : `سولار${nm ? ` — ${nm}` : ''}`
           const r = await addEntry({ kind: 'expense', category: 'سولار', title, amount: amt, kg: q, entry_date: date, cycle_id: cycleId })
           line = { text: title, amount: amt, undo: () => deleteEntry(r.entry_id) }
         }
@@ -152,19 +162,44 @@ export default function Quick() {
           const r = await payWorker(w.id, { amount: amt, entry_date: date, note: it || null })
           line = { text: `أجر ${w.name}${it ? ` · ${it}` : ''}`, amount: amt, undo: () => deleteEntry(r.entry_id) }
         } else {
-          if (!nm) { setBusy(false); return fail('اكتب اسم اللي خد الفلوس', 'name') }
-          const title = `أجر ${nm}${it ? ` · ${it}` : ''}`
+          // «المرتب» أو «أجور» من غير اسم: الفلوس بتتسجل، والاسم يتكتب لما يتعرف
+          const title = nm ? `أجر ${nm}${it ? ` · ${it}` : ''}` : (it || 'أجر')
           const r = await addEntry({ kind: 'expense', category: 'أجور', title, amount: amt, entry_date: date, cycle_id: cycleId })
           line = { text: title, amount: amt, undo: () => deleteEntry(r.entry_id) }
         }
       } else if (kind === 'fry') {
+        const it2 = item2.trim()
+        const q2 = num(qty2)
         if (!it) { setBusy(false); return fail('اكتب نوع الزريعة', 'item') }
-        if (!(q > 0)) { setBusy(false); return fail('اكتب عدد الإصبعية', 'qty') }
         if (!(amt > 0)) { setBusy(false); return fail('اكتب المبلغ', 'amount') }
         if (!cycle) { setBusy(false); return showToast('الزريعة بتتسجل جوه دورة شغالة، ومفيش دورة شغالة دلوقتي', 'error') }
-        const perThousand = Math.round((amt / q) * 1000 * 100) / 100
-        const r = await addLot({ pond_id: cycle.pond_id, cycle_id: cycle.id, species: it, fish_count: q, unit_price: perThousand, supplier: nm || null, lot_date: date })
-        line = { text: `زريعة ${it} ${q.toLocaleString('en-US')} · ${money(perThousand)} للألف`, amount: amt, undo: () => deleteLot(r.lot_id) }
+        // الدفتر بيكتب «زريعة بوري وطوبار» والمبلغ، والعدد بيتكتب وقت التسكين.
+        // المبلغ بيتسجل على الدورة كزريعة من غير ما نخترع عدد، والتسكين بيفضل للعدد.
+        if (!(q > 0)) {
+          const title = `زريعة ${it}${it2 ? ` و${it2}` : ''}`
+          const r = await addEntry({ kind: 'stock', category: 'زريعة', title, amount: amt, entry_date: date, cycle_id: cycleId, species: it })
+          line = { text: `${title} · العدد مش متسجل`, amount: amt, undo: () => deleteEntry(r.entry_id) }
+        } else {
+        if (it2 && !(q2 > 0)) { setBusy(false); return fail('اكتب عدد النوع التاني', 'qty2') }
+        // المبلغ واحد في السطر، فبيتقسم على الأنواع بعدد السمك: النوع اللي عدده أكبر
+        // بياخد حصة أكبر. ده اللي بيخلي سطر «بوري وجوڤار بمبلغ واحد» يدخل من غير اختراع سعر.
+        const totalCount = q + (it2 ? q2 : 0)
+        const lots = [{ species: it, count: q }, ...(it2 ? [{ species: it2, count: q2 }] : [])]
+        const ids = []
+        const parts = []
+        for (const l of lots) {
+          const share = Math.round((amt * l.count / totalCount) * 100) / 100
+          const perThousand = Math.round((share / l.count) * 1000 * 100) / 100
+          const r = await addLot({ pond_id: cycle.pond_id, cycle_id: cycle.id, species: l.species, fish_count: l.count, unit_price: perThousand, supplier: nm || null, lot_date: date })
+          if (r?.lot_id) ids.push(r.lot_id)
+          parts.push(`${l.species} ${l.count.toLocaleString('en-US')} · ${money(share)} جنيه`)
+        }
+        line = {
+          text: parts.join(' + '),
+          amount: amt,
+          undo: async () => { for (const id of ids) await deleteLot(id) },
+        }
+        }
       }
       if (line) {
         setLines((ls) => [{ id: `${Date.now()}-${ls.length}`, kind, text: line.text, amount: line.amount, undo: line.undo }, ...ls])
@@ -208,7 +243,16 @@ export default function Quick() {
   const q = num(qty)
   const preview = kind === 'store' && q > 0
     ? `${one(unit === 'شكارة' ? q * SACK_KG : unit === 'طن' ? q * 1000 : q)} كجم${num(amount) > 0 ? ` · ${money(num(amount))} جنيه` : ''}`
-    : (kind === 'fry' && q > 0 && num(amount) > 0 ? `${money(Math.round((num(amount) / q) * 1000 * 100) / 100)} جنيه للألف` : '')
+    : (kind === 'fry' && q > 0 && num(amount) > 0
+      ? (() => {
+        const q2n = num(qty2)
+        const it2 = item2.trim()
+        const tot = q + (it2 ? q2n : 0)
+        const rows = [{ n: item.trim() || 'النوع الأول', c: q }, ...(it2 ? [{ n: it2, c: q2n }] : [])]
+        if (!tot) return ''
+        return rows.map((r) => `${r.n} ${money(Math.round((num(amount) * r.c / tot) * 100) / 100)} جنيه`).join(' + ') + ` · الإجمالي ${money(num(amount))}`
+      })()
+      : '')
 
   return (
     <div className="px-[13px] pb-6 pt-3">
@@ -285,6 +329,19 @@ export default function Quick() {
                 <input type="checkbox" checked={credit} onChange={(e) => setCredit(e.target.checked)} className="h-4 w-4" />
                 عليها حساب (ما دفعتش)
               </label>
+            ) : null}
+
+            {kind === 'fry' ? (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor="q-item2" className="mb-1 block text-[0.7778rem] font-extrabold text-ink-3">نوع تاني (اختياري)</label>
+                  <input id="q-item2" value={item2} onChange={(e) => setItem2(e.target.value)} list={items.length ? 'q-items' : undefined} className={INPUT} autoComplete="off" />
+                </div>
+                <div>
+                  <label htmlFor="q-qty2" className="mb-1 block text-[0.7778rem] font-extrabold text-ink-3">عدده</label>
+                  <input id="q-qty2" value={qty2} onChange={(e) => setQty2(e.target.value)} inputMode="decimal" className={INPUT} autoComplete="off" />
+                </div>
+              </div>
             ) : null}
 
             {kind === 'fry' && running.length > 1 ? (

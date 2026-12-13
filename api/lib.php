@@ -215,8 +215,13 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
             if ($kind === 'feed') {
                 $kgF = (float)($e['kg'] ?? 0);
                 $kgFeed += $kgF;
-                // النقلة جزء من اللي ادفع في العلف، فبتتحسب في سعر الكيلو الحقيقي
-                if ($kgF > 0 && $amount > 0) { $feedBuyKg += $kgF; $feedBuyCost += $amount + $transport; }
+                // النقلة جزء من اللي ادفع في العلف، فبتتحسب في سعر الكيلو الحقيقي.
+                // والدفتر بيكتب «علف» والمبلغ من غير وزن: الفلوس بتتحسب علف برضه،
+                // والكيلو ما بيتزودش لأنه مش معروف — الفلوس متسجلة، والوزن لأ.
+                if ($amount > 0) {
+                    $feedBuyCost += $amount + $transport;
+                    if ($kgF > 0) $feedBuyKg += $kgF;
+                }
             }
             if ($kind === 'stock') $stockCost += $amount + $transport;
             if ($kind === 'loss') {
