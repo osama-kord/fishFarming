@@ -548,6 +548,40 @@ function ff_migrate(PDO $pdo, string $driver): void {
                 WHERE p.id <> m.last_id AND p.farm_id IN (SELECT id FROM farms WHERE pond_mode = 'open')");
         } catch (Throwable $e) { /* لو فشلت، الوضع هيتظبط من الإعدادات */ }
     }
+    // نوع الحوض بقى قايمة من أنواع المزرعة مش نص حر: النص القديم («بلطي وبوري وطوبار»)
+    // بيتفصل لأنواع، وكل نوع بيتضاف لقايمة المزرعة، والحوض بيتكتب بالشكل الموحد.
+    // مرة واحدة بس، وبعدها الأحواض بتتكتب من القايمة على طول.
+    $hadSpeciesSplit = true;
+    try { $pdo->query('SELECT 1 FROM pond_species_migrated LIMIT 1'); } catch (Throwable $e) { $hadSpeciesSplit = false; }
+    if (!$hadSpeciesSplit) {
+        try {
+            $pdo->exec('CREATE TABLE IF NOT EXISTS pond_species_migrated (id INT PRIMARY KEY)');
+            $rows = $pdo->query('SELECT id, farm_id, species FROM ponds')->fetchAll(PDO::FETCH_ASSOC);
+            $seen = [];
+            $ins = $pdo->prepare('INSERT INTO fish_types (farm_id, name, created_at) VALUES (?,?,?)');
+            $has = $pdo->prepare('SELECT COUNT(*) FROM fish_types WHERE farm_id = ? AND name = ?');
+            $upd = $pdo->prepare('UPDATE ponds SET species = ? WHERE id = ?');
+            foreach ($rows as $pr) {
+                $raw = trim((string)$pr['species']);
+                if ($raw === '') continue;
+                $parts = preg_split('/\s*\+\s*|\s+و\s*|,|،|\n|\//u', $raw) ?: [];
+                $names = [];
+                foreach ($parts as $part) {
+                    $n = trim((string)$part);
+                    if ($n === '' || in_array($n, $names, true)) continue;
+                    $names[] = $n;
+                    $key = (int)$pr['farm_id'] . '|' . $n;
+                    if (isset($seen[$key])) continue;
+                    $seen[$key] = true;
+                    $has->execute([(int)$pr['farm_id'], $n]);
+                    if ((int)$has->fetchColumn() === 0) $ins->execute([(int)$pr['farm_id'], $n, gmdate('c')]);
+                }
+                if ($names) $upd->execute([implode(' + ', $names), (int)$pr['id']]);
+            }
+            $pdo->exec('INSERT INTO pond_species_migrated (id) VALUES (1)');
+        } catch (Throwable $e) { /* لو فشلت، بندها هيتعمل من الشاشة */ }
+    }
+
     // الدورة بتتعلّق بالمجموعة اللي اتفتحت عليها. مفتاح المجموعة = أول حوض فيها.
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN group_key INT NULL'); } catch (Throwable $e) { /* موجود بالفعل */ }
 

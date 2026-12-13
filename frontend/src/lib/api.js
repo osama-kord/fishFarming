@@ -146,6 +146,8 @@ function adapt(raw) {
         id: p.id, name: p.name, feddan: Number(p.feddan) || 0, species: p.species || '',
         // الوصل بالحوض اللي بعده، والمجموعة اللي الحوض فيها
         openNext: Number(p.open_next) === 1,
+        // النوع كقايمة، مش نص
+        speciesList: Array.isArray(p.species_list) && p.species_list.length ? p.species_list : (p.species ? String(p.species).split('+').map((x) => x.trim()).filter(Boolean) : []),
         groupKey, groupSize, groupNames,
         unitLabel: groupNames.join(' + '),
         // حوض من غير دورة مش «شغالة»: مالوش حالة دورة أصلاً

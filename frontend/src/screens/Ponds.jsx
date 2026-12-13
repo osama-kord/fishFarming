@@ -46,11 +46,11 @@ export default function Ponds({ onTab }) {
   }
 
   const addNewPond = async () => {
-    const r = await openPondSheet({})
+    const r = await openPondSheet({ fishTypes: d.fishTypes })
     if (r) await refresh()
   }
   const editPond = async (pond) => {
-    const r = await openPondSheet({ pond })
+    const r = await openPondSheet({ pond, fishTypes: d.fishTypes })
     if (r) await refresh()
   }
   const dropPond = async (pond) => {

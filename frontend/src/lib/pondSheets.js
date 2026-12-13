@@ -1,8 +1,8 @@
 import { askConfirm, openSheet, showToast } from '../components/ui'
-import { addPond, updatePond, deletePond, bootstrap } from './api'
+import { addPond, updatePond, deletePond, bootstrap, addFishType } from './api'
 
 // إضافة حوض أو تعديله: نفس التحقق في الاتنين، والمساحة لازم أكبر من صفر
-export async function openPondSheet({ pond = null } = {}) {
+export async function openPondSheet({ pond = null, fishTypes = [] } = {}) {
   const editing = Boolean(pond)
   const r = await openSheet({
     title: editing ? 'تعديل الحوض' : 'ضيف حوض',
@@ -10,7 +10,14 @@ export async function openPondSheet({ pond = null } = {}) {
     fields: [
       { name: 'name', label: 'اسم الحوض', required: true, placeholder: 'حوض 3', defaultValue: editing ? pond.name : '' },
       { name: 'feddan', label: 'المساحة (فدان)', type: 'number', required: true, defaultValue: editing ? String(pond.feddan) : '' },
-      { name: 'species', label: 'النوع', placeholder: 'بلطي + بوري', defaultValue: editing ? (pond.species || '') : '' },
+      // النوع من قايمة المزرعة: بيتختار شرائح، والحوض ممكن يكون فيه أكتر من نوع
+      {
+        name: 'species', label: 'النوع', type: 'chips', allowNew: true,
+        options: (fishTypes || []).map((t) => (typeof t === 'string' ? t : t.name)).filter(Boolean),
+        defaultValue: editing ? (pond.speciesList || []) : [],
+        hint: 'اختار نوع واحد أو أكتر. مش لاقي النوع؟ اكتبه في الخانة اللي جنب «+ ضيف» وهيتضاف لقايمة المزرعة.',
+        onNew: async (name) => { await addFishType(name) },
+      },
       // وصل الحوض بالحوض اللي بعده: المتوصلين مع بعض جسم مية واحد
       {
         name: 'open_next', label: 'مفتوح مع اللي بعده؟', type: 'select',
@@ -26,8 +33,9 @@ export async function openPondSheet({ pond = null } = {}) {
       if (!name) throw Object.assign(new Error('اسم الحوض مطلوب'), { fieldErrors: { name: 'اكتب اسم الحوض' } })
       if (!Number.isFinite(feddan) || feddan <= 0) throw Object.assign(new Error('المساحة لازم تكون أكبر من صفر'), { fieldErrors: { feddan: 'اكتب مساحة أكبر من صفر' } })
       const openNext = String(v.open_next) === '1'
-      if (editing) await updatePond(pond.id, { name, feddan, species: String(v.species || '').trim(), open_next: openNext })
-      else await addPond({ name, feddan, species: String(v.species || '').trim(), open_next: openNext })
+      const species = Array.isArray(v.species) ? v.species : []
+      if (editing) await updatePond(pond.id, { name, feddan, species, open_next: openNext })
+      else await addPond({ name, feddan, species, open_next: openNext })
       return v
     },
   })

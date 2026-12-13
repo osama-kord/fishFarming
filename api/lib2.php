@@ -607,6 +607,33 @@ function ff_workers(PDO $pdo, int $farmId): array {
 }
 
 // أنواع السمك بيكتبها هو، مش قايمة ثابتة
+// نوع الحوض قايمة من أنواع المزرعة: الاسم اللي مش موجود بيتضاف، والحوض بيتخزن
+// بالشكل الموحد «بلطي + بوري»، عشان كل الشاشات تقرا نفس الأنواع.
+if (!function_exists('ff_pond_species_in')) {
+    function ff_pond_species_in(PDO $pdo, int $farmId, $raw): string {
+        $parts = [];
+        if (is_array($raw)) {
+            foreach ($raw as $x) $parts[] = trim((string)$x);
+        } else {
+            $txt = trim((string)$raw);
+            if ($txt !== '') {
+                foreach (preg_split('/\s*\+\s*|\s+و\s*|,|،|\n|\//u', $txt) ?: [] as $x) $parts[] = trim((string)$x);
+            }
+        }
+        $names = [];
+        foreach ($parts as $n) {
+            if ($n === '' || in_array($n, $names, true)) continue;
+            $names[] = $n;
+            $chk = $pdo->prepare('SELECT COUNT(*) FROM fish_types WHERE farm_id = ? AND name = ?');
+            $chk->execute([$farmId, $n]);
+            if ((int)$chk->fetchColumn() === 0) {
+                $pdo->prepare('INSERT INTO fish_types (farm_id, name, created_at) VALUES (?,?,?)')->execute([$farmId, $n, ff_now()]);
+            }
+        }
+        return implode(' + ', $names);
+    }
+}
+
 function ff_fish_types(PDO $pdo, int $farmId): array {
     $defaults = ['بلطي', 'طوبار', 'بوري', 'دنيس', 'لوت (قاروص بحري)', 'قاروص'];
     $st = $pdo->prepare('SELECT COUNT(*) FROM fish_types WHERE farm_id = ?');

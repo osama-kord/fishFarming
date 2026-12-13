@@ -281,6 +281,8 @@ export function SheetHost() {
   const [delArmed, setDelArmed] = useState(false)
   // القايمة المفتوحة على الشاشة: واحدة بس في المرة
   const [openPick, setOpenPick] = useState(null)
+  // اسم النوع الجديد اللي بيتكتب جوّه الشيت نفسه
+  const [newNames, setNewNames] = useState({})
   // الشيت بيفتح بأنيميشن نص ثانية تقريبًا. الزرار ما يشتغلش غير لما يستقر،
   // عشان دبلة سريعة على الموبايل ما تحصلش على "امسح" وهي لسه بتطلع.
   const [ready, setReady] = useState(false)
@@ -390,7 +392,55 @@ export function SheetHost() {
             {spec.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => (
               <div key={f.name}>
                 <label htmlFor={`s-${f.name}`} className="mb-1 block text-[0.8333rem] font-bold text-ink-2">{f.label}</label>
-                {f.type === 'select' ? (
+                {f.type === 'chips' ? (
+                  <div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(f.options || []).map((o) => {
+                        const val = typeof o === 'string' ? o : o.value
+                        const lab = typeof o === 'string' ? o : o.label
+                        const cur = Array.isArray(values[f.name]) ? values[f.name] : []
+                        const on = cur.includes(val)
+                        return (
+                          <button key={val} type="button" data-chip={val} aria-pressed={on ? 'true' : 'false'}
+                            onClick={() => {
+                              const next = on ? cur.filter((x) => x !== val) : [...cur, val]
+                              setValues({ ...values, [f.name]: next })
+                              if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined })
+                            }}
+                            className={`min-h-9 rounded-full border px-3 text-[0.8333rem] font-bold ${on ? 'border-pick bg-pick text-pick-ink' : 'border-line bg-paper text-ink-2'}`}>
+                            {on ? '✓ ' : ''}{lab}
+                          </button>
+                        )
+                      })}
+                      {f.allowNew ? (
+                        <span className="flex items-center gap-1.5">
+                          <input
+                            value={newNames[f.name] || ''}
+                            onChange={(e) => setNewNames({ ...newNames, [f.name]: e.target.value })}
+                            placeholder="نوع جديد"
+                            aria-label="نوع جديد"
+                            className="min-h-9 w-28 rounded-full border border-dashed border-line bg-paper px-3 text-[0.8333rem] font-bold text-ink outline-none focus:border-gold" />
+                          <button type="button" data-new-option={f.name}
+                            onClick={async () => {
+                              if (!f.onNew) return
+                              const clean = String(newNames[f.name] || '').trim()
+                              if (!clean) return
+                              try {
+                                await f.onNew(clean)
+                                const cur = Array.isArray(values[f.name]) ? values[f.name] : []
+                                setValues({ ...values, [f.name]: cur.includes(clean) ? cur : [...cur, clean] })
+                                setNewNames({ ...newNames, [f.name]: '' })
+                              } catch (e) { showToast(e?.message || 'النوع ما اتضافش', 'error') }
+                            }}
+                            className="min-h-9 rounded-full border border-line px-3 text-[0.8333rem] font-bold text-green">
+                            + ضيف
+                          </button>
+                        </span>
+                      ) : null}
+                    </div>
+                    {f.hint ? <p className="mt-1 text-[0.7778rem] font-semibold leading-5 text-ink-3">{f.hint}</p> : null}
+                  </div>
+                ) : f.type === 'select' ? (
                   <div>
                     <button type="button" id={`s-${f.name}`} data-field={f.name}
                       aria-haspopup="listbox" aria-expanded={openPick === f.name ? 'true' : 'false'}

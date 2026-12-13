@@ -112,6 +112,8 @@ if ($r === 'bootstrap') {
         $pr['group_names'] = $ci ? $ci['names'] : [(string)$pr['name']];
         $pr['group_size'] = $ci ? (int)$ci['size'] : 1;
         $pr['open_next'] = (int)($pr['open_next'] ?? 0);
+        // النوع كقايمة كمان، عشان الشاشة تعرضه شرائح مش نص
+        $pr['species_list'] = array_values(array_filter(array_map('trim', explode('+', (string)$pr['species'])), function ($x) { return $x !== ''; }));
         $pondsOut[] = $pr;
     }
     $cycles = $pdo->prepare('SELECT * FROM cycles WHERE farm_id = ? ORDER BY id');
@@ -212,11 +214,12 @@ if ($r === 'farms' && $method === 'POST') {
                 $pdo->prepare('DELETE FROM farms WHERE id = ?')->execute([$newId]);
                 ff_fail('مساحة «' . $pname . '» لازم تكون أكبر من صفر فدان');
             }
+            $speciesNew = ff_pond_species_in($pdo, (int)$newId, $p['species'] ?? '');
             $openNext = !empty($p['open_next']) ? 1 : 0;
             // لو المزرعة اتفتحت «مفتوحة على بعضها» من الأول، كل حوض بيتوصل باللي بعده ما عدا الأخير
             if ($pondMode === 'open' && $i < count($ponds) - 1) $openNext = 1;
             $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, open_next, created_at) VALUES (?,?,?,?,?,?,?)')
-                ->execute([$newId, $pname, (float)$pfed, trim((string)($p['species'] ?? '')), null, $openNext, ff_now()]);
+                ->execute([$newId, $pname, (float)$pfed, $speciesNew, null, $openNext, ff_now()]);
             $madePonds[] = ['id' => (int)$pdo->lastInsertId(), 'name' => $pname, 'feddan' => (float)$pfed, 'species' => trim((string)($p['species'] ?? ''))];
         }
     }
@@ -783,8 +786,9 @@ if ($r === 'ponds' && !$id && $method === 'POST') {
             if ($prevCy) ff_fail('الحوض اللي قبله فيه دورة شغالة (' . (string)$prevCy['name'] . '). اقفلها الأول، وبعدها وصّله بالحوض الجديد.', 409);
         }
     }
+    $speciesIn = ff_pond_species_in($pdo, (int)$farm['id'], $b['species'] ?? '');
     $pdo->prepare('INSERT INTO ponds (farm_id, name, feddan, species, notes, open_next, created_at) VALUES (?,?,?,?,?,?,?)')
-        ->execute([$farm['id'], trim((string)$b['name']), (float)$feddan, (string)($b['species'] ?? ''), $b['notes'] ?? null, $openNext, ff_now()]);
+        ->execute([$farm['id'], trim((string)$b['name']), (float)$feddan, $speciesIn, $b['notes'] ?? null, $openNext, ff_now()]);
     ff_json(['id' => (int)$pdo->lastInsertId()], 201);
 }
 
@@ -814,8 +818,9 @@ if ($r === 'ponds' && $id && ($method === 'PUT' || $method === 'POST')) {
             if ($prevCy) ff_fail('الحوض اللي قبله (' . $prevId . ') فيه دورة شغالة (' . (string)$prevCy['name'] . '). اقفلها الأول، وبعدها غيّر الوصل.', 409);
         }
     }
+    $speciesUpd = array_key_exists('species', $b) ? ff_pond_species_in($pdo, (int)$farmId, $b['species']) : (string)$p['species'];
     $pdo->prepare('UPDATE ponds SET name = ?, feddan = ?, species = ?, notes = ?, open_next = ? WHERE id = ?')
-        ->execute([$name, (float)$feddan, $b['species'] ?? $p['species'], $b['notes'] ?? $p['notes'], $openNext, $id]);
+        ->execute([$name, (float)$feddan, $speciesUpd, $b['notes'] ?? $p['notes'], $openNext, $id]);
     ff_json(['ok' => true]);
 }
 
