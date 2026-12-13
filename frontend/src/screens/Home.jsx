@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon'
-import { Card, SectionHead, EmptyState, showToast, openSheet, LoadState } from '../components/ui'
+import { Card, SectionHead, EmptyState, showToast, openSheet, LoadState, Pill } from '../components/ui'
 import { Num, Money, money, one, costPerKgText, arDate, Counted, NOUN, DateText, today } from '../lib/format'
 import { activeCycleId, bootstrap, addSample } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -48,6 +48,7 @@ export default function Home({ onOpen, onTab }) {
   const needs = buildNeeds(d, ro)
   const go = (k) => { if (k && onTab) onTab(k) }
 
+  const openMode = d.farm?.pondMode === 'open'
   const runningCycles = (d.cycles || []).filter((c) => c.status === 'running')
     .map((c) => {
       const pond = (d.ponds || []).find((p) => Number(p.id) === Number(c.pond_id)) || null
@@ -140,14 +141,16 @@ export default function Home({ onOpen, onTab }) {
       <SectionHead
         title="الدورات الشغالة"
         note={runningCycles.length
-          ? <><Counted n={runningCycles.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan || 0} forms={NOUN.feddan} /></>
+          ? (openMode
+            ? <>{d.farm.feddan > 0 ? <><Counted n={d.farm.feddan} forms={NOUN.feddan} /> · </> : null}الأحواض مفتوحة على بعضها</>
+            : <><Counted n={runningCycles.length} forms={NOUN.pond} /> · <Counted n={d.farm.feddan || 0} forms={NOUN.feddan} /></>)
           // الفدادين جنب عدد الأحواض: حجم المزرعة يبان من غير ما يفتح شاشة الأحواض
           : <><Counted n={(d.ponds || []).length} forms={NOUN.pond} />{Number(d.farm?.feddan) > 0 ? <> · <Counted n={d.farm.feddan} forms={NOUN.feddan} /></> : null} · مفيش دورة شغالة</>}
         action={runningCycles.length ? 'كل الأحواض' : undefined}
         onAction={() => go('ponds')}
       />
       <div className="grid grid-cols-1 gap-2 px-5">
-        {d.farm.accountingMode === 'pooled' && d.farmPool && runningCycles.length ? (
+        {d.farm.pondMode !== 'open' && d.farm.accountingMode === 'pooled' && d.farmPool && runningCycles.length ? (
           <Card className="w-full p-3">
             <div className="flex flex-wrap items-baseline gap-x-2">
               <b className="text-[1rem] font-extrabold">المزرعة كلها في بعضها</b>
@@ -171,7 +174,7 @@ export default function Home({ onOpen, onTab }) {
           </Card>
         ) : null}
         {runningCycles.length === 0 ? (
-          <EmptyState icon="pond" title="مفيش دورة شغالة" line="ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا." />
+          <EmptyState icon="pond" title="مفيش دورة شغالة" line={d.farm.pondMode === 'open' ? 'المزرعة مفتوحة على بعضها: ابدأ دورة المزرعة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا.' : 'ابدأ دورة من شاشة الأحواض، وبعدها تسجّل العلف والمصاريف والبيع هنا.'} />
         ) : runningCycles.map(({ c, pond, grade, price }) => {
           // الشغالة رقمها على وزن الحوض، والمقفولة رقمها الفعلي على كيلو الإنتاج
           const costRaw = c.status === 'running' ? c.costPerKgPond : c.costPerKg
@@ -194,9 +197,10 @@ export default function Home({ onOpen, onTab }) {
           if (price) stats.push(['آخر بيعة', <Num key="p">{one(price.perKg)}</Num>])
           else if (grade === 'مخلوط') stats.push(['آخر بيعة', 'مخلوط'])
           return (
-            <Card key={c.id} as="button" className="w-full p-3 text-start" onClick={() => go(`pond:${c.pond_id}`)}>
+            <Card key={c.id} as={openMode ? 'div' : 'button'} className="w-full p-3 text-start" onClick={openMode ? undefined : () => go(`pond:${c.pond_id}`)}>
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <b className="text-[1rem] font-extrabold">{pond ? pond.name : c.name}</b>
+                <b className="text-[1rem] font-extrabold">{openMode ? 'دورة المزرعة' : (pond ? pond.name : c.name)}</b>
+                {openMode ? <Pill>أرقام المزرعة</Pill> : null}
                 <span className="shrink-0 text-[0.7778rem] font-semibold text-ink-3">
                   {c.day ? <>يوم <Num>{c.day}</Num></> : null}
                 </span>

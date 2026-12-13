@@ -18,6 +18,8 @@ export default function StartFarm({ onDone, onCancel }) {
   const [phone, setPhone] = useState('')
   const [place, setPlace] = useState('')
   const [ponds, setPonds] = useState(() => [blankPond(1)])
+  // الأحواض مستقلة ولا مفتوحة على بعضها — ده بيغيّر فين بتتسجل أرقام السمك
+  const [pondMode, setPondMode] = useState('separate')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
@@ -38,6 +40,7 @@ export default function StartFarm({ onDone, onCancel }) {
     try {
       await startFarm({
         name: name.trim(), owner: owner.trim(), phone: phone.trim(), place: place.trim(),
+        pond_mode: pondMode,
         ponds: ponds.map((p) => ({ name: String(p.name).trim(), feddan: Number(p.feddan), species: String(p.species).trim() })),
       })
       showToast('المزرعة اتفتحت بأحواضها')
@@ -129,6 +132,27 @@ export default function StartFarm({ onDone, onCancel }) {
           className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[0.8333rem] font-extrabold text-deep-ink">
           <Icon name="plus" size={14} /> ضيف حوض
         </button>
+
+        <div className="mt-6">
+          <p className="text-[1rem] font-extrabold">الأحواض دي إيه؟</p>
+          <div className="mt-2 grid gap-2">
+            {[
+              { key: 'separate', title: 'كل حوض لوحده', line: 'كل حوض ليه دورته وتسكينه وعلفه ومصاريفه وبيعه، والسمك ينفع يتنقل بين حوض وحوض.' },
+              { key: 'open', title: 'مفتوحة على بعضها', line: 'المزرعة وحدة واحدة: العدد والوزن والعلف والمصاريف والبيع بيتسجلوا على المزرعة، مش على حوض حوض، لأن السمك بيتنقل بينهم.' },
+            ].map((o) => (
+              <button key={o.key} type="button" onClick={() => setPondMode(o.key)}
+                className={`rounded-2xl border p-3 text-start ${pondMode === o.key ? 'border-green bg-green-soft' : 'border-line bg-surface'}`}>
+                <span className="flex items-center gap-2">
+                  <span className={`grid h-5 w-5 place-items-center rounded-full border ${pondMode === o.key ? 'border-green bg-green text-white' : 'border-line'}`}>
+                    {pondMode === o.key ? <Icon name="check" size={12} /> : null}
+                  </span>
+                  <b className="text-[0.9444rem] font-extrabold">{o.title}</b>
+                </span>
+                <span className="mt-1 block text-[0.7778rem] font-semibold leading-6 text-ink-3">{o.line}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         {err ? <p className="mt-3 rounded-xl bg-clay-soft px-3 py-2 text-[0.8333rem] font-bold text-clay">{err}</p> : null}
       </div>

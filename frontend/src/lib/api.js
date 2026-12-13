@@ -107,7 +107,9 @@ function adapt(raw) {
       // هدف الربح اللي بيدخل في حساب سعر الكيلو المطلوب. فاضي معناه مفيش هدف
       profitTarget: (raw.farm?.profit_target === null || raw.farm?.profit_target === undefined || raw.farm?.profit_target === '') ? null : Number(raw.farm.profit_target),
       // طريقة حساب المزرعة: كل حوض لوحده، أو المزرعة كلها في بعضها
-      accountingMode: raw.farm?.accounting_mode === 'pooled' ? 'pooled' : 'per_pond' },
+      accountingMode: raw.farm?.accounting_mode === 'pooled' ? 'pooled' : 'per_pond',
+      // وضع الأحواض: مستقلة ولا مفتوحة على بعضها (السمك والفلوس على المزرعة)
+      pondMode: raw.farm?.pond_mode === 'open' ? 'open' : 'separate' },
     farmPool: raw.farmPool || null,
     ponds: ponds.map((p) => {
       const mine = cycles.filter((c) => Number(c.cycle.pond_id) === Number(p.id))

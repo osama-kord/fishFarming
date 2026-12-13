@@ -527,6 +527,13 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // طريقة الحساب: كل حوض لوحده، أو المزرعة كلها في بعضها. الفلاح بيدير الاتنين،
     // والاختيار ده بيغيّر الأرقام اللي بتتعرض، فبيتخزن على المزرعة نفسها.
     try { $pdo->exec("ALTER TABLE farms ADD COLUMN accounting_mode VARCHAR(16) NOT NULL DEFAULT 'per_pond'"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // الأحواض مستقلة ولا مفتوحة على بعضها: في المفتوح السمك والفلوس على المزرعة،
+    // والأحواض تفضل للمية والعلاج والتجفيف والمواتير.
+    try { $pdo->exec("ALTER TABLE farms ADD COLUMN pond_mode VARCHAR(12) NOT NULL DEFAULT 'separate'"); } catch (Throwable $e) { /* موجود بالفعل */ }
+    // في الوضع المفتوح الدورة والتسكين والعينة والطلعة مالهاش حوض
+    foreach (['cycles', 'samples', 'stocking_lots', 'harvests'] as $tbl) {
+        try { $pdo->exec("ALTER TABLE `$tbl` MODIFY pond_id INT NULL"); } catch (Throwable $e) { /* عدّلها قبل كده */ }
+    }
 
     // التجهيز بيتحمل مرة واحدة على الدورة اللي بعديه: بنربطه بالدورة وقت بدايتها،
     // لأن بالتاريخ مينفعش نفرّق بين تجفيف النهاردة وتجفيف الدورة اللي قبلها في نفس اليوم.

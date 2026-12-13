@@ -556,6 +556,19 @@ export default function Pond({ pondId, onTab }) {
         </>
       ) : (
         <div className="mt-3 px-5">
+          {d.farm?.pondMode === 'open' ? (
+            // المزرعة المفتوحة: الحوض مالوش دورة لوحده، وأرقام السمك على المزرعة
+            <Card className="p-4">
+              <p className="text-[0.8333rem] font-extrabold">الأحواض مفتوحة على بعضها</p>
+              <p className="mt-1 text-[0.7778rem] font-semibold leading-6 text-ink-3">
+                السمك والفلوس بيتسجلوا على المزرعة كلها مش على الحوض. الحوض هنا للمية والعلاج والتجفيف والمواتير.
+              </p>
+              <button type="button" onClick={() => onTab('home')}
+                className="mt-2 min-h-10 w-full rounded-xl border border-line text-[0.7778rem] font-extrabold text-deep-ink">
+                أرقام المزرعة في الرئيسية
+              </button>
+            </Card>
+          ) : (
           <Card className="flex items-center justify-between p-4">
             <div>
               <p className="text-[0.8333rem] font-extrabold">مفيش دورة شغالة في الحوض ده</p>
@@ -566,6 +579,7 @@ export default function Pond({ pondId, onTab }) {
               <Icon name="plus" size={14} className="text-gold" /> ابدأ
             </button>
           </Card>
+          )}
           {dryingSection}
         </div>
       )}

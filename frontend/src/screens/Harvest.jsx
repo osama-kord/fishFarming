@@ -91,13 +91,16 @@ export default function Harvest() {
       title: 'طلعة جديدة',
       description: 'يوم الحصاد. بعد كده بتضيف العربيات اللي جت، وكل عربية شالت إيه.',
       fields: [
-        { name: 'pond_id', label: 'الحوض', type: 'select', options: ponds.map((p) => ({ value: String(p.id), label: p.name })), defaultValue: String(ponds[0].id) },
+        ...(d.farm?.pondMode === 'open'
+          // المزرعة المفتوحة: الطلعة على المزرعة كلها مش على حوض
+          ? [{ name: 'pond_id', label: 'الحوض', type: 'select', hint: 'الأحواض مفتوحة على بعضها، فالحصاد بيتحسب على المزرعة.', options: [{ value: '', label: 'المزرعة كلها' }], defaultValue: '' }]
+          : [{ name: 'pond_id', label: 'الحوض', type: 'select', options: ponds.map((p) => ({ value: String(p.id), label: p.name })), defaultValue: String(ponds[0].id) }]),
         { name: 'harvest_date', label: 'تاريخ الطلعة', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
         { name: 'box_kg', label: 'وزن البوكسة (كجم)', type: 'number', defaultValue: '25', hint: 'غالبًا 25 كجم. البوكس اللي في آخر العربية بوزن مختلف بتغيّره على السطر بتاعه.' },
         { name: 'note', label: 'ملاحظة (اختياري)', placeholder: 'طلعة أولى من الحوض' },
       ],
       submitLabel: 'ابدأ الطلعة',
-      onSubmit: async (v) => { await addHarvest({ pond_id: +v.pond_id, harvest_date: v.harvest_date, box_kg: v.box_kg ? +v.box_kg : 25, note: v.note || null }); return v },
+      onSubmit: async (v) => { await addHarvest({ pond_id: v.pond_id ? +v.pond_id : null, harvest_date: v.harvest_date, box_kg: v.box_kg ? +v.box_kg : 25, note: v.note || null }); return v },
     })
     if (r) { showToast('الطلعة اتفتحت'); await refresh() }
   }
