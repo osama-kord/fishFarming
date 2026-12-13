@@ -164,6 +164,23 @@ export default function CycleClose({ onTab } = {}) {
           </Card>
         ))}
       </div>
+      {/* قيمة النافق على الدورة المقفولة: خسارة لوحدها بره التكلفة، ومش معروفة لو مفيش كيلو إنتاج */}
+      {Number(closed.deathKg) > 0 || Number(closed.diedCount) > 0 ? (
+        <div className="mt-2 px-5">
+          <p className="text-[0.7778rem] font-semibold leading-5 text-ink-3">
+            قيمة النافق{' '}
+            {closed.deathValue === null || closed.deathValue === undefined
+              ? <b className="text-ink">مش معروف</b>
+              : <b className="text-ink"><Num>{money(closed.deathValue)}</Num> جنيه</b>}
+            {Number(closed.deathKg) > 0 ? <> · <Num>{one(closed.deathKg)}</Num> كجم</> : null}
+            {' '}— خسارة، ومش محسوبة في التكلفة
+            {closed.deathValue === null || closed.deathValue === undefined
+              ? <> · القيمة مش معروفة لأن مفيش كيلو إنتاج يتقسم عليه</>
+              : null}
+          </p>
+        </div>
+      ) : null}
+
       <div className="mt-2 px-5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
         علف لكل كيلو نمو = العلف مقسوم على النمو: <Num>{money(closed.kgSold)}</Num> كجم اتباعوا + اللي في الحوض ناقص وزن الإصبعية وقت التسكين
         {closed.gainKg ? <> = <Num>{money(closed.gainKg)}</Num> كجم نمو</> : null}.

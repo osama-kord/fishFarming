@@ -15,6 +15,12 @@ export default function Pond({ pondId, onTab }) {
   const pond = d.ponds.find((p) => Number(p.id) === Number(pondId)) || d.ponds[0]
   const cycles = (d.cycles || []).filter((c) => Number(c.pond_id) === Number(pond?.id))
   const live = cycles.find((c) => c.status === 'running') || null
+  // النافق: الكيلو جاي من السيرفر، والعدد من حركات النافق على نفس الدورة.
+  // الرقم المجهول بيتكتب «مش معروف»، ما يتقريش صفر.
+  const deathKgNow = Number(live?.totals?.deathKg) || 0
+  const deathCountNow = (d.entries || [])
+    .filter((e) => e.kind === 'death' && Number(e.cycleId) === Number(live?.id))
+    .reduce((s, e) => s + (Number(e.fish_count) || 0), 0)
 
   // درجة الحوض: اختيارية. «مخلوط» معناها أكتر من درجة، وساعتها ما ينفعش نقارن بسعر واحد
   const gradeSheet = async () => {
@@ -260,11 +266,17 @@ export default function Pond({ pondId, onTab }) {
                   <span className="text-[0.7778rem] font-extrabold text-green">خلصت الحضانة</span>
                 </button>
               ) : null}
-              {live.totals.deathValue > 0 ? (
+              {deathKgNow > 0 || deathCountNow > 0 ? (
                 <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">
-                  قيمة النافق <b className="text-ink"><Num>{money(live.totals.deathValue)}</Num> جنيه</b>
-                  {live.totals.deathKg > 0 ? <> · <Num>{one(live.totals.deathKg)}</Num> كجم</> : null}
+                  قيمة النافق{' '}
+                  {live.totals.deathValue === null || live.totals.deathValue === undefined
+                    ? <b className="text-ink">مش معروف</b>
+                    : <b className="text-ink"><Num>{money(live.totals.deathValue)}</Num> جنيه</b>}
+                  {deathKgNow > 0 ? <> · <Num>{one(deathKgNow)}</Num> كجم</> : null}
                   {' '}— خسارة، ومش محسوبة في التكلفة
+                  {live.totals.deathValue === null || live.totals.deathValue === undefined
+                    ? <> · القيمة مش معروفة لأن مفيش كيلو إنتاج يتقسم عليه (مفيش بيعة ولا وزن في الحوض)</>
+                    : null}
                 </p>
               ) : null}
             </Card>

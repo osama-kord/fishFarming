@@ -63,6 +63,9 @@ function adapt(raw) {
     stockedKg: closed.totals.stockedKg,
     diedCount: closed.totals.diedCount,
     diedValue: closed.totals.disasterCost,
+    // قيمة النافق: null معناها مش معروفة (مفيش كيلو إنتاج يتقسم عليه)، مش صفر
+    deathValue: closed.totals.deathValue ?? null,
+    deathKg: closed.totals.deathKg ?? null,
     inPondKg: closed.totals.inPondKg,
     owedToYou: closed.totals.owedToYou,
     commissionSelf: closed.totals.commissionSelf || 0,

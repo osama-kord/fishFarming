@@ -324,11 +324,15 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         $deathKg += $kgD;
     }
     $producedKg = $kgSold + ($inPondKg === null ? 0 : (float)$inPondKg);
-    $deathValue = 0.0;
     // الفلوس اللي في السمكة الميتة متسجلة أصلاً في الزريعة والعلف، فما تتحملش تاني
     // على التكلفة: بتتحسب لوحدها كقيمة خسارة، والربح والتعادل ما يتأثروش بيها.
-    if ($deathKg > 0 && $producedKg > 0 && $cost > 0) {
-        $deathValue = round($deathKg * ($cost / $producedKg), 2);
+    // من غير كيلو إنتاج يتقسم عليه (دورة مقفولة من غير بيع، أو عينة وزن ناقصة)
+    // القيمة مش معروفة — والرقم المجهول ما يتقريش صفر.
+    $deathValue = 0.0;
+    if ($deathKg > 0) {
+        $deathValue = ($deathKnown && $producedKg > 0 && $cost > 0)
+            ? round($deathKg * ($cost / $producedKg), 2)
+            : null;
     }
 
     // عمولته هو دخل تاني: بيدخل الربح، ومش جزء من إيراد البيع (ما يتعدش مرتين)
@@ -407,7 +411,7 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         // تفصيل التكلفة: الزريعة والعلف سطرين لوحدهم عشان الناقص يبان من نظرة
         'fryCost' => round($stockCost, 2),
         'prepCost' => round((float)($extras['prep'] ?? 0), 2),
-        'deathValue' => round($deathValue, 2),
+        'deathValue' => $deathValue === null ? null : round($deathValue, 2),
         'deathKg' => round($deathKg, 2),
         'deathKnown' => $deathKnown,
         'prepParts' => $extras['prepParts'] ?? [],
