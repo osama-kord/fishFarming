@@ -210,81 +210,10 @@ export default function Pond({ pondId, onTab }) {
     </>
   )
 
-  return (
-    <div>
-      <div className="mt-2 flex items-center gap-2 px-5">
-        <button type="button" onClick={() => onTab('ponds')} aria-label="رجوع"
-          className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-2">
-          <Icon name="back" size={16} className="-scale-x-100" />
-        </button>
-        <div className="min-w-0">
-          <p className="truncate text-[1.1111rem] font-extrabold">{pond.name}</p>
-          <p className="text-[0.7778rem] font-semibold text-ink-3">
-            {Number(pond.feddan) > 0 ? <Counted n={pond.feddan} forms={NOUN.feddan} /> : 'المساحة مش متسجّلة'} · {pond.species || 'بدون نوع'}
-          </p>
-        </div>
-      </div>
-
-      {live ? (
-        <>
-          <SectionHead title="الدورة الشغالة" note={live.name} />
-          <div className="px-5">
-            <Card className="p-4">
-              <div className="flex items-center justify-between">
-                <Pill tone="sky">يوم <Num>{Math.max(0, Math.round((new Date(`${today()}T00:00:00`) - new Date(`${live.start_date}T00:00:00`)) / 86400000))}</Num></Pill>
-                <span className="text-[0.7778rem] font-semibold text-ink-3">اتسكنت <DateText>{arDate(live.start_date)}</DateText></span>
-              </div>
-              <button type="button" onClick={gradeSheet} className="mt-2 flex w-full items-center gap-2 rounded-xl border border-line-2 px-2.5 py-1.5 text-start">
-                <span className="text-[0.7778rem] font-semibold text-ink-3">درجة الحوض</span>
-                <span className="ms-auto text-[0.8333rem] font-extrabold">{live.grade || 'مش محددة'}</span>
-                <span className="text-[0.7778rem] font-bold text-green">غيّر</span>
-              </button>
-              <div className="mt-3 grid grid-cols-3 ff-grid3 gap-2">
-                <div>
-                  <div className="text-[0.7778rem] font-semibold text-ink-3">التكلفة لحد دلوقتي</div>
-                  <div className="text-[1rem] font-extrabold"><Money value={live.totals.cost} currency="" /></div>
-                </div>
-                <div className="border-s border-line-2 ps-2">
-                  <div className="text-[0.7778rem] font-semibold text-ink-3">في الحوض</div>
-                  <div className="text-[1rem] font-extrabold">{live.totals.inPondKg === null || live.totals.inPondKg === undefined ? 'مش معروف' : <Money value={live.totals.inPondKg} currency="كجم" />}</div>
-                </div>
-                <div className="border-s border-line-2 ps-2">
-                  <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة الكيلو على وزن الحوض</div>
-                  <div className="text-[1rem] font-extrabold">
-                    {live.totals.costPerKgPond === null || live.totals.costPerKgPond === undefined
-                      ? <span className="text-[0.8333rem]">{costPerKgText(null, live.totals.costPerKgPondWhy)}</span>
-                      : <Num>{one(live.totals.costPerKgPond)}</Num>}
-                  </div>
-                </div>
-              </div>
-              {/* قيمة النافق: خسارة معروضة لوحدها. الفلوس اللي فيها متسجلة أصلاً في
-                  الزريعة والعلف، فما بتتضافش على التكلفة تاني */}
-              {live.nurseryClosedOn ? (
-                <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">
-                  الحضانة خلصت <DateText>{arDate(live.nurseryClosedOn)}</DateText> — الحوض بقى على العلف العادي.
-                </p>
-              ) : (d.entries || []).some((e) => e.feedKind === 'kona' && Number(e.cycleId) === Number(live.id)) ? (
-                <button type="button" onClick={() => closeNursery(live)}
-                  className="mt-2 flex w-full items-center justify-between rounded-xl border border-line-2 px-2.5 py-2 text-start">
-                  <span className="text-[0.7778rem] font-semibold text-ink-3">الحوض لسه على الكونة</span>
-                  <span className="text-[0.7778rem] font-extrabold text-green">خلصت الحضانة</span>
-                </button>
-              ) : null}
-              {deathKgNow > 0 || deathCountNow > 0 ? (
-                <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">
-                  قيمة النافق{' '}
-                  {live.totals.deathValue === null || live.totals.deathValue === undefined
-                    ? <b className="text-ink">مش معروف</b>
-                    : <b className="text-ink"><Num>{money(live.totals.deathValue)}</Num> جنيه</b>}
-                  {deathKgNow > 0 ? <> · <Num>{one(deathKgNow)}</Num> كجم</> : null}
-                  {' '}— خسارة، ومش محسوبة في التكلفة
-                  {live.totals.deathValue === null || live.totals.deathValue === undefined
-                    ? <> · القيمة مش معروفة لأن مفيش كيلو إنتاج يتقسم عليه (مفيش بيعة ولا وزن في الحوض)</>
-                    : null}
-                </p>
-              ) : null}
-            </Card>
-          </div>
+  // المية والعلاج حاجات على الحوض نفسه، مش على دورة الحوض.
+  // عشان كده برّه بلوك الدورة: بيظهروا في الوضع المفتوح كمان، والحوض من غير دورة كمان.
+  const waterSection = (
+    <>
           <SectionHead title="قراءات المية" note={(d.water || []).filter((w) => w.pondId === pond?.id).length ? countedText((d.water || []).filter((w) => w.pondId === pond?.id).length, { one: 'قراية', two: 'قرايتين', few: 'قرايات', many: 'قراية' }) : 'مفيش قراءات'} />
           <div className="px-5">
             <Card className="p-3.5">
@@ -364,6 +293,137 @@ export default function Pond({ pondId, onTab }) {
                   </>
                 )
               })()}
+            </Card>
+          </div>
+    </>
+  )
+  const treatSection = (
+    <>
+          <SectionHead title="العلاج" note={(d.treatments || []).filter((t) => t.pondId === pond?.id).length ? 'متسجّل' : 'مفيش علاج مسجّل'} />
+          <div className="px-5">
+            <Card className="p-3.5">
+              {(() => {
+                const rows = (d.treatments || []).filter((t) => t.pondId === pond?.id)
+                const last = rows[0]
+                return (
+                  <>
+                    {last ? (
+                      <>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[1rem] font-extrabold">{last.product}</p>
+                            <p className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
+                              {last.dose ? <><Num>{last.dose}</Num> {last.unit || ''} · </> : null}
+                              <DateText>{arDate(last.date)}</DateText>
+                              {last.reason ? ` · ${last.reason}` : ''}
+                            </p>
+                          </div>
+                          {last.cost > 0 ? <Pill tone="gold"><Money value={last.cost} /></Pill> : null}
+                        </div>
+                        {rows.length > 1 ? (
+                          <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
+                            {rows.slice(1, 4).map((t) => (
+                              <p key={t.id} className="text-[0.7778rem] font-semibold text-ink-3">
+                                {t.product} · <DateText>{arDate(t.date)}</DateText>
+                              </p>
+                            ))}
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
+                        الدوا اللي بتحطه، وجرعته، والسبب. التكلفة لو كتبتها بتتحسب مصروف على الدورة.
+                      </p>
+                    )}
+                    <div className="mt-2 flex items-center gap-2">
+                      <button type="button" onClick={treatSheet}
+                        className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">سجّل علاج</button>
+                      {rows.length ? (
+                        <button type="button" onClick={() => removeTreat(rows[0])}
+                          className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">امسح الأخير</button>
+                      ) : null}
+                    </div>
+                  </>
+                )
+              })()}
+            </Card>
+          </div>
+    </>
+  )
+
+  return (
+    <div>
+      <div className="mt-2 flex items-center gap-2 px-5">
+        <button type="button" onClick={() => onTab('ponds')} aria-label="رجوع"
+          className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-2">
+          <Icon name="back" size={16} className="-scale-x-100" />
+        </button>
+        <div className="min-w-0">
+          <p className="truncate text-[1.1111rem] font-extrabold">{pond.name}</p>
+          <p className="text-[0.7778rem] font-semibold text-ink-3">
+            {Number(pond.feddan) > 0 ? <Counted n={pond.feddan} forms={NOUN.feddan} /> : 'المساحة مش متسجّلة'} · {pond.species || 'بدون نوع'}
+          </p>
+        </div>
+      </div>
+
+      {live ? (
+        <>
+          <SectionHead title="الدورة الشغالة" note={live.name} />
+          <div className="px-5">
+            <Card className="p-4">
+              <div className="flex items-center justify-between">
+                <Pill tone="sky">يوم <Num>{Math.max(0, Math.round((new Date(`${today()}T00:00:00`) - new Date(`${live.start_date}T00:00:00`)) / 86400000))}</Num></Pill>
+                <span className="text-[0.7778rem] font-semibold text-ink-3">اتسكنت <DateText>{arDate(live.start_date)}</DateText></span>
+              </div>
+              <button type="button" onClick={gradeSheet} className="mt-2 flex w-full items-center gap-2 rounded-xl border border-line-2 px-2.5 py-1.5 text-start">
+                <span className="text-[0.7778rem] font-semibold text-ink-3">درجة الحوض</span>
+                <span className="ms-auto text-[0.8333rem] font-extrabold">{live.grade || 'مش محددة'}</span>
+                <span className="text-[0.7778rem] font-bold text-green">غيّر</span>
+              </button>
+              <div className="mt-3 grid grid-cols-3 ff-grid3 gap-2">
+                <div>
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">التكلفة لحد دلوقتي</div>
+                  <div className="text-[1rem] font-extrabold"><Money value={live.totals.cost} currency="" /></div>
+                </div>
+                <div className="border-s border-line-2 ps-2">
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">في الحوض</div>
+                  <div className="text-[1rem] font-extrabold">{live.totals.inPondKg === null || live.totals.inPondKg === undefined ? 'مش معروف' : <Money value={live.totals.inPondKg} currency="كجم" />}</div>
+                </div>
+                <div className="border-s border-line-2 ps-2">
+                  <div className="text-[0.7778rem] font-semibold text-ink-3">تكلفة الكيلو على وزن الحوض</div>
+                  <div className="text-[1rem] font-extrabold">
+                    {live.totals.costPerKgPond === null || live.totals.costPerKgPond === undefined
+                      ? <span className="text-[0.8333rem]">{costPerKgText(null, live.totals.costPerKgPondWhy)}</span>
+                      : <Num>{one(live.totals.costPerKgPond)}</Num>}
+                  </div>
+                </div>
+              </div>
+              {/* قيمة النافق: خسارة معروضة لوحدها. الفلوس اللي فيها متسجلة أصلاً في
+                  الزريعة والعلف، فما بتتضافش على التكلفة تاني */}
+              {live.nurseryClosedOn ? (
+                <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">
+                  الحضانة خلصت <DateText>{arDate(live.nurseryClosedOn)}</DateText> — الحوض بقى على العلف العادي.
+                </p>
+              ) : (d.entries || []).some((e) => e.feedKind === 'kona' && Number(e.cycleId) === Number(live.id)) ? (
+                <button type="button" onClick={() => closeNursery(live)}
+                  className="mt-2 flex w-full items-center justify-between rounded-xl border border-line-2 px-2.5 py-2 text-start">
+                  <span className="text-[0.7778rem] font-semibold text-ink-3">الحوض لسه على الكونة</span>
+                  <span className="text-[0.7778rem] font-extrabold text-green">خلصت الحضانة</span>
+                </button>
+              ) : null}
+              {deathKgNow > 0 || deathCountNow > 0 ? (
+                <p className="mt-2 border-t border-line-2 pt-2 text-[0.7778rem] font-semibold text-ink-3">
+                  قيمة النافق{' '}
+                  {live.totals.deathValue === null || live.totals.deathValue === undefined
+                    ? <b className="text-ink">مش معروف</b>
+                    : <b className="text-ink"><Num>{money(live.totals.deathValue)}</Num> جنيه</b>}
+                  {deathKgNow > 0 ? <> · <Num>{one(deathKgNow)}</Num> كجم</> : null}
+                  {' '}— خسارة، ومش محسوبة في التكلفة
+                  {live.totals.deathValue === null || live.totals.deathValue === undefined
+                    ? <> · القيمة مش معروفة لأن مفيش كيلو إنتاج يتقسم عليه (مفيش بيعة ولا وزن في الحوض)</>
+                    : null}
+                </p>
+              ) : null}
             </Card>
           </div>
           <SectionHead title="التسكين" note={lots.length ? <Counted n={lots.length} forms={NOUN.lot} /> : 'مفيش تسكين مسجّل'} />
@@ -463,56 +523,9 @@ export default function Pond({ pondId, onTab }) {
               </div>
             </Card>
           </div>
+          {waterSection}
           {dryingSection}
-          <SectionHead title="العلاج" note={(d.treatments || []).filter((t) => t.pondId === pond?.id).length ? 'متسجّل' : 'مفيش علاج مسجّل'} />
-          <div className="px-5">
-            <Card className="p-3.5">
-              {(() => {
-                const rows = (d.treatments || []).filter((t) => t.pondId === pond?.id)
-                const last = rows[0]
-                return (
-                  <>
-                    {last ? (
-                      <>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-[1rem] font-extrabold">{last.product}</p>
-                            <p className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
-                              {last.dose ? <><Num>{last.dose}</Num> {last.unit || ''} · </> : null}
-                              <DateText>{arDate(last.date)}</DateText>
-                              {last.reason ? ` · ${last.reason}` : ''}
-                            </p>
-                          </div>
-                          {last.cost > 0 ? <Pill tone="gold"><Money value={last.cost} /></Pill> : null}
-                        </div>
-                        {rows.length > 1 ? (
-                          <div className="mt-2 grid gap-1 border-t border-line-2 pt-2">
-                            {rows.slice(1, 4).map((t) => (
-                              <p key={t.id} className="text-[0.7778rem] font-semibold text-ink-3">
-                                {t.product} · <DateText>{arDate(t.date)}</DateText>
-                              </p>
-                            ))}
-                          </div>
-                        ) : null}
-                      </>
-                    ) : (
-                      <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
-                        الدوا اللي بتحطه، وجرعته، والسبب. التكلفة لو كتبتها بتتحسب مصروف على الدورة.
-                      </p>
-                    )}
-                    <div className="mt-2 flex items-center gap-2">
-                      <button type="button" onClick={treatSheet}
-                        className="min-h-10 flex-1 rounded-xl bg-deep text-[0.7778rem] font-extrabold text-white">سجّل علاج</button>
-                      {rows.length ? (
-                        <button type="button" onClick={() => removeTreat(rows[0])}
-                          className="min-h-10 rounded-xl border border-line px-3 text-[0.7778rem] font-bold text-clay">امسح الأخير</button>
-                      ) : null}
-                    </div>
-                  </>
-                )
-              })()}
-            </Card>
-          </div>
+          {treatSection}
           <SectionHead title="عينات الوزن" note={(live.samples || []).length ? `${(live.samples || []).length} عينة` : 'مفيش عينات لسه'} />
           <div className="px-5">
             <Card className="p-3.5">
@@ -580,7 +593,9 @@ export default function Pond({ pondId, onTab }) {
             </button>
           </Card>
           )}
+          {waterSection}
           {dryingSection}
+          {treatSection}
         </div>
       )}
 

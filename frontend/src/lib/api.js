@@ -119,7 +119,8 @@ function adapt(raw) {
       const isClosed = cy?.cycle.status === 'closed'
       return {
         id: p.id, name: p.name, feddan: Number(p.feddan) || 0, species: p.species || '',
-        status: isClosed ? 'closed' : 'running',
+        // حوض من غير دورة مش «شغالة»: مالوش حالة دورة أصلاً
+        status: cy ? (isClosed ? 'closed' : 'running') : 'none',
         cycle: cy?.cycle.name || 'مفيش دورة',
         // أرقام الحوض نفسه: كل كارت بياخد دورته هو، مش دورة حوض تاني
         closed: isClosed ? {
