@@ -31,6 +31,17 @@ export function lastPriceFor(d, species) {
 }
 
 // آخر بيعة لنفس الحوض ونفس الدرجة. الحكم على «رابح ولا خسران» بيقف على المطابقة دي.
+// المزرعة المفتوحة: مفيش حوض، فآخر بيعة بتتاخد من حركات البيع نفسها (كل المزرعة)
+export function lastFarmSale(d) {
+  const sales = (d.entries || [])
+    .filter((e) => e.kind === 'sale' && Number(e.unit_price) > 0)
+    .slice()
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+  const e = sales[0]
+  if (!e) return null
+  return { perKg: Math.round(Number(e.unit_price) * 10) / 10, grade: e.species || '', date: e.date || null }
+}
+
 export function lastSaleForPondGrade(d, pondId, grade) {
   const g = String(grade || '').trim()
   if (!g || g === 'مخلوط') return null

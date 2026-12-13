@@ -73,7 +73,7 @@ export default function Ponds({ onTab }) {
                   <span className="block truncate text-[0.7778rem] font-semibold text-ink-3">{Number(p.feddan) > 0 ? `${p.feddan} فدان` : 'المساحة مش متسجّلة'} · {p.species}</span>
                 </span>
               </button>
-              <div className="shrink-0">{p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>}</div>
+              <div className="shrink-0">{open ? null : (p.status === 'running' ? <Pill tone="green">شغالة</Pill> : <Pill>مقفولة</Pill>)}</div>
             </div>
             <div className="mt-1.5 flex items-center gap-3">
               <button type="button" onClick={() => editPond(p)} className="text-[0.7778rem] font-bold text-green">تعديل</button>

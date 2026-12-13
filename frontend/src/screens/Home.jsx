@@ -5,7 +5,7 @@ import { Num, Money, money, one, costPerKgText, arDate, Counted, NOUN, DateText,
 import { activeCycleId, bootstrap, addSample } from '../lib/api'
 import { useData } from '../lib/useData'
 import { openEntrySheet, openLotSheet } from '../lib/entries'
-import { buildNeeds, useFeedRunout, lastSaleForPondGrade, pondGrade } from '../lib/needs'
+import { buildNeeds, useFeedRunout, lastSaleForPondGrade, lastFarmSale, pondGrade } from '../lib/needs'
 import { NeedRow, NeedsSheet } from '../components/NeedsList'
 
 // تسجيل سريع: 4 أنواع فوق، والباقي في شيت تاني عشان السطح يفضل قصير
@@ -53,7 +53,8 @@ export default function Home({ onOpen, onTab }) {
     .map((c) => {
       const pond = (d.ponds || []).find((p) => Number(p.id) === Number(c.pond_id)) || null
       const grade = pondGrade(pond, c)
-      return { c, pond, grade, price: lastSaleForPondGrade(d, c.pond_id, grade) }
+      // المزرعة المفتوحة: آخر بيعة على المزرعة، مش على حوض
+      return { c, pond, grade, price: d.farm?.pondMode === 'open' ? lastFarmSale(d) : lastSaleForPondGrade(d, c.pond_id, grade) }
     })
     .sort((a, b) => (Number(b.c.day) || 0) - (Number(a.c.day) || 0) || (Number(b.c.cost) || 0) - (Number(a.c.cost) || 0))
     .slice(0, 3)
@@ -192,7 +193,7 @@ export default function Home({ onOpen, onTab }) {
           // العمود التالت ما بيتكتبش «مفيش» والتحت كمان «لسه ما فيش سعر»: الحقيقة تقال مرة واحدة
           const stats = [
             ['صرفت', <Money key="c" value={c.cost} />],
-            [c.status === 'running' ? 'تكلفة الكيلو على وزن الحوض' : 'تكلفة الكيلو الفعلية', cost === null ? costPerKgText(null, c.status === 'running' ? c.costPerKgPondWhy : c.costPerKgWhy) : <Num key="k">{one(cost)}</Num>],
+            [c.status === 'running' ? (openMode ? 'تكلفة الكيلو على وزن المزرعة' : 'تكلفة الكيلو على وزن الحوض') : 'تكلفة الكيلو الفعلية', cost === null ? costPerKgText(null, c.status === 'running' ? c.costPerKgPondWhy : c.costPerKgWhy) : <Num key="k">{one(cost)}</Num>],
           ]
           if (price) stats.push(['آخر بيعة', <Num key="p">{one(price.perKg)}</Num>])
           else if (grade === 'مخلوط') stats.push(['آخر بيعة', 'مخلوط'])
@@ -205,7 +206,7 @@ export default function Home({ onOpen, onTab }) {
                   {c.day ? <>يوم <Num>{c.day}</Num></> : null}
                 </span>
                 <span className="ms-auto shrink-0 whitespace-nowrap text-[0.7778rem] font-semibold text-ink-3">
-                  في الحوض <b className="text-ink">{c.totals && c.totals.inPondKg !== null && c.totals.inPondKg !== undefined ? <><Num>{money(c.totals.inPondKg)}</Num> كجم</> : 'مش معروف'}</b>
+                  {openMode ? 'في المزرعة' : 'في الحوض'} <b className="text-ink">{c.totals && c.totals.inPondKg !== null && c.totals.inPondKg !== undefined ? <><Num>{money(c.totals.inPondKg)}</Num> كجم</> : 'مش معروف'}</b>
                 </span>
               </div>
               <div className={`mt-2 grid gap-2 border-t border-line-2 pt-2 ${stats.length > 2 ? 'grid-cols-3 ff-grid3' : 'grid-cols-2 ff-grid2'}`}>
