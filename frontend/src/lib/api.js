@@ -54,6 +54,9 @@ function adapt(raw) {
     revenue: closed.totals.revenue,
     profit: closed.totals.profit,
     kgSold: closed.totals.kgSold,
+    // اللي اتنقل لحوض تاني: خرج من الدورة دي ولسه عايش في حوض تاني
+    transferredOutKg: closed.totals.transferredOutKg ?? 0,
+    transferredInKg: closed.totals.transferredInKg ?? 0,
     costPerKg: closed.totals.costPerKg,
     costPerKgBasis: closed.totals.costPerKgBasis || null,
     costPerKgWhy: closed.totals.costPerKgWhy || null,
@@ -514,6 +517,7 @@ export async function fetchClosedCycle(cycleId) {
   const pondId = cy.pond_id === null || cy.pond_id === undefined ? null : Number(cy.pond_id)
   return {
     cost: t.cost, revenue: t.revenue, profit: t.profit, kgSold: t.kgSold,
+    transferredOutKg: t.transferredOutKg ?? 0, transferredInKg: t.transferredInKg ?? 0,
     costPerKg: t.costPerKg ?? null,
     costPerKgBasis: t.costPerKgBasis || null,
     costPerKgWhy: t.costPerKgWhy || null,

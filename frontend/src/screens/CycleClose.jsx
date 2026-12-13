@@ -193,6 +193,8 @@ export default function CycleClose({ onTab } = {}) {
           ['التكلفة كلها', closed.cost, 'جنيه'],
           ['المبيعات', closed.revenue, 'جنيه'],
           ['كيلو خرج للبيع', closed.kgSold, 'كجم'],
+          // اللي اتنقل لحوض تاني: خرج من الدورة دي ولسه عايش، مش بيعة ومش نافق
+          ...(Number(closed.transferredOutKg) > 0 ? [['اتنقل لحوض تاني', closed.transferredOutKg, 'كجم']] : []),
           ['علف لكل كيلو نمو', closed.fcr, 'كجم'],
         ].map(([l, v, u]) => {
           // صفر مبيعات معناها إن مفيش بيعة مسجّلة، مش إن البيعة ببلاش
