@@ -546,7 +546,7 @@ if ($r === 'entries' && $method === 'POST') {
     // البيعة = سمك خارج من الحوض. لو العدد مش مكتوب، بيتحسب من الكيلو ÷ متوسط الوزن.
     // من غير متوسط وزن معروف بنطلب عينة وزن بدل ما نخمّن عدد.
     if ($kind === 'sale' && empty($fishCount) && $kg !== null && (float)$kg > 0) {
-        $fishCount = ff_sold_fish_count($pdo, (int)$cycleId, (float)$kg);
+        $fishCount = ff_sold_fish_count($pdo, (int)$cycleId, (float)$kg, 0, (float)($b['avg_g'] ?? 0));
     }
     // المخزن: مينفعش نسحب علف أكتر من اللي فيه. الرصيد السالب معناه سمك اتغذّى على
     // علف مش موجود، وده بيطلع تكلفة غلط على الدورة.
@@ -719,7 +719,7 @@ if ($r === 'entries' && $id && ($method === 'DELETE' || $method === 'PUT')) {
         $fishNew = array_key_exists('fish_count', $b) ? $b['fish_count'] : $entry['fish_count'];
         if ((string)$entry['kind'] === 'sale' && !array_key_exists('fish_count', $b)
             && array_key_exists('kg', $b) && (float)$b['kg'] !== (float)($entry['kg'] ?? 0)) {
-            $fishNew = (float)$b['kg'] > 0 ? ff_sold_fish_count($pdo, (int)$entry['cycle_id'], (float)$b['kg']) : null;
+            $fishNew = (float)$b['kg'] > 0 ? ff_sold_fish_count($pdo, (int)$entry['cycle_id'], (float)$b['kg'], 0, (float)($b['avg_g'] ?? 0)) : null;
         }
         $pdo->prepare('UPDATE entries SET title = ?, category = ?, amount = ?, kg = ?, unit_price = ?, fish_count = ?, credit = ?, transport = ?, note = ?, entry_date = ?, commission = ?, commission_to = ? WHERE id = ?')
             ->execute([
@@ -2889,7 +2889,8 @@ if ($r === 'harvests' && $id && $method === 'DELETE') {
 if ($r === 'harvests' && $id && $method === 'POST') {
     ff_require_user();
     $farmId = ff_farm_id($pdo);
-    $res = ff_harvest_close($pdo, $farmId, (int)$id);
+    $hb = ff_body();
+    $res = ff_harvest_close($pdo, $farmId, (int)$id, (float)($hb['avg_g'] ?? 0));
     $cy = $pdo->prepare('SELECT * FROM cycles WHERE id = ? AND farm_id = ?');
     $cy->execute([(int)$res['cycle_id'], $farmId]);
     $row = $cy->fetch(PDO::FETCH_ASSOC);

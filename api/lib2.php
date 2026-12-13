@@ -39,14 +39,29 @@ function ff_avg_weight_g(PDO $pdo, int $cycleId): float {
 // البيعة سمك خارج من الحوض: الكيلو المبيع بيتحوّل عدد سمك بمتوسط الوزن.
 // من غير متوسط وزن معروف مفيش عدد — والعدد الغلط بيخلي الحوض يقول سمك مش موجود،
 // أو يفضل فيه سمك اتباع. بنوقف ونطلب عينة وزن بدل ما نخمّن.
-function ff_sold_fish_count(PDO $pdo, int $cycleId, float $kg, int $given = 0): int {
+function ff_sold_fish_count(PDO $pdo, int $cycleId, float $kg, int $given = 0, float $avgG = 0): int {
     if ($given > 0) return $given;
     if ($kg <= 0) return 0;
-    $avg = ff_avg_weight_g($pdo, $cycleId);
+    // لو الوزن اتكتب في نفس الشاشة، بنسجله عينة على الدورة: هو وزن سمكة فعلي،
+    // ومن غيره الحوض مش عارف كام كيلو فيه.
+    if ($avgG > 0) ff_record_sample($pdo, $cycleId, $avgG, 'وزن اتكتب مع البيعة');
+    $avg = $avgG > 0 ? $avgG : ff_avg_weight_g($pdo, $cycleId);
     if ($avg <= 0) {
-        ff_fail('البيعة بتشيل سمك من الحوض، ومتوسط الوزن لسه مش معروف. سجّل عينة وزن الأول (وزن السمكة بالجرام)، وبعدها البيعة تتسجل بعددها.', 409);
+        ff_fail('البيعة بتشيل سمك من الحوض، ومتوسط الوزن لسه مش معروف. اكتب متوسط وزن السمكة بالجرام في الخانة اللي في الشاشة، وبعدها البيعة تتسجل بعددها.', 409);
     }
     return (int)round($kg * 1000 / $avg);
+}
+
+// وزن سمكة اتكتب في شاشة البيعة أو الطلعة: بيتسجل عينة، عشان يبقى هو المرجع
+// لعدد السمك في الحوض وتكلفة الكيلو، مش رقم بيتحسب في مكان ويفضل غايب في مكان تاني.
+function ff_record_sample(PDO $pdo, int $cycleId, float $avgG, ?string $note = null): void {
+    if ($avgG <= 0 || $cycleId <= 0) return;
+    $st = $pdo->prepare('SELECT pond_id FROM cycles WHERE id = ?');
+    $st->execute([$cycleId]);
+    $pondId = $st->fetchColumn();
+    $pdo->prepare('INSERT INTO samples (cycle_id, pond_id, sample_date, avg_g, fish_count, note, created_at, user_id) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$cycleId, $pondId === false || $pondId === null ? null : (int)$pondId, ff_today(), round($avgG, 1), 0, $note, ff_now(), function_exists('ff_uid') ? ff_uid() : null]);
+    if (function_exists('ff_samples_sync')) ff_samples_sync($pdo, $cycleId);
 }
 
 // كل تغيير في وصل الأحواض بيتسجل: أنهي حوض، من كام لكام، مين، وامتى.
@@ -1755,7 +1770,7 @@ function ff_harvest_sync_sale(PDO $pdo, int $truckId): void {
 
 // قفل الطلعة: كل عربية محمّلة بتكتب بيعة على اسم مشتريها في دورة الحوض، فالفلوس تدخل
 // «مبيعات» بدل ما الطلعة تفضل بره الحساب. القفل بيتعمل مرة واحدة، وبعدها السطور بتتظبط معاه.
-function ff_harvest_close(PDO $pdo, int $farmId, int $harvestId): array {
+function ff_harvest_close(PDO $pdo, int $farmId, int $harvestId, float $avgG = 0): array {
     $st = $pdo->prepare('SELECT * FROM harvests WHERE id = ? AND farm_id = ?');
     $st->execute([$harvestId, $farmId]);
     $h = $st->fetch(PDO::FETCH_ASSOC);
@@ -1785,14 +1800,16 @@ function ff_harvest_close(PDO $pdo, int $farmId, int $harvestId): array {
     // كل عربية محمّلة بتشيل سمك من الحوض: الكيلو ÷ متوسط الوزن. بنحسبهم كلهم
     // قبل أي كتابة، عشان لو الوزن مش معروف نوقف قبل ما نصّف الطلعة.
     $truckFish = [];
-    $avgHarvest = ff_avg_weight_g($pdo, $cycleId);
+    // وزن اتكتب في شاشة قفل الطلعة: بيتسجل عينة قبل أي حساب
+    if ($avgG > 0) ff_record_sample($pdo, $cycleId, $avgG, 'وزن اتكتب مع قفل الطلعة');
+    $avgHarvest = $avgG > 0 ? $avgG : ff_avg_weight_g($pdo, $cycleId);
     foreach (($day['trucks'] ?? []) as $t) {
         if (!empty($t['empty']) || (float)$t['amount'] <= 0) continue;
         if (!empty($t['saleEntryId'])) continue;
         $kgT = (float)($t['kg'] ?? 0);
         if ($kgT <= 0) continue;
         if ($avgHarvest <= 0) {
-            ff_fail('سجّل عينة وزن الأول: الطلعة بتشيل سمك من الحوض، ومن غير وزن السمكة مفيش عدد يتخصم من عدد الحوض.', 409);
+            ff_fail('الطلعة بتشيل سمك من الحوض، ومتوسط الوزن لسه مش معروف. اكتب متوسط وزن السمكة بالجرام في الخانة اللي في الشاشة، وبعدها الطلعة تتقفل بعددها.', 409);
         }
         $truckFish[(int)$t['id']] = (int)round($kgT * 1000 / $avgHarvest);
     }

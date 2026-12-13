@@ -121,11 +121,29 @@ export default function Harvest() {
       { confirmLabel: 'اقفل وسجّل' },
     )
     if (!ok) return
-    try {
-      const r = await closeHarvest(h.id)
-      showToast(r?.already ? 'الطلعة دي كانت مقفولة خلاص' : `اتقفلت، واتسجلت ${(r?.sales || []).length} بيعة`)
-      await refresh()
-    } catch (e) { showToast(e?.message || 'مش قادر أقفل الطلعة', 'error') }
+    const closeWith = async (body) => {
+      try {
+        const r = await closeHarvest(h.id, body)
+        showToast(r?.already ? 'الطلعة دي كانت مقفولة خلاص' : `اتقفلت، واتسجلت ${(r?.sales || []).length} بيعة`)
+        await refresh()
+        return true
+      } catch (e) {
+        // الوزن ناقص: بنسأل هنا نفس المكان، مش بنبعته لشاشة تانية
+        if (String(e?.message || '').includes('متوسط وزن السمكة')) {
+          const w = await openSheet({
+            title: 'وزن السمكة',
+            description: 'الطلعة بتشيل سمك من الحوض، ومن غير وزن السمكة مفيش عدد يتخصم من عدد الحوض.',
+            fields: [{ name: 'avg_g', label: 'متوسط وزن السمكة بالجرام', type: 'number', required: true, placeholder: 'مثال 250' }],
+            submitLabel: 'كمّل التقفيل',
+          })
+          if (w && Number(w.avg_g) > 0) return closeWith({ avg_g: Number(w.avg_g) })
+          return false
+        }
+        showToast(e?.message || 'مش قادر أقفل الطلعة', 'error')
+        return false
+      }
+    }
+    await closeWith({})
   }
 
   const newTruck = async (h) => {
