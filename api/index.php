@@ -1173,10 +1173,43 @@ if ($r === 'dryings' && !$id) {
                 trim((string)($b['treatments'] ?? '')), $note !== '' ? $note : null,
                 isset($b['cost']) ? round((float)$b['cost'], 2) : 0.0, ff_now(), ff_uid()]);
         $dry = ff_dryings($pdo, $farmId);
-        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds($dry)], 201);
+        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds_all($pdo, $farmId, $dry)], 201);
     }
     $dry = ff_dryings($pdo, $farmId);
-    ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds($dry)]);
+    ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds_all($pdo, $farmId, $dry)]);
+}
+
+// ---- تعبئة الحوض: المية اللي بتدخل قبل الدورة، ومصاريفها ----------------------
+if ($r === 'fills' && !$id) {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    if ($method === 'POST') {
+        $b = ff_body();
+        $pondId = (int)($b['pond_id'] ?? 0);
+        if (!$pondId) ff_fail('اختار الحوض');
+        $ps = $pdo->prepare('SELECT id FROM ponds WHERE id = ? AND farm_id = ?');
+        $ps->execute([$pondId, $farmId]);
+        if (!$ps->fetchColumn()) ff_fail('الحوض مش موجود', 404);
+        $date = trim((string)($b['fill_date'] ?? ''));
+        if ($date === '') $date = ff_today();
+        $pdo->prepare('INSERT INTO pond_fills (farm_id, pond_id, fill_date, source, m3, hours, cost, note, user_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$farmId, $pondId, $date, trim((string)($b['source'] ?? '')),
+                (isset($b['m3']) && $b['m3'] !== '') ? (float)$b['m3'] : null,
+                (isset($b['hours']) && $b['hours'] !== '') ? (float)$b['hours'] : null,
+                round((float)($b['cost'] ?? 0), 2), $b['note'] ?? null, ff_uid(), ff_now()]);
+        ff_json(['fills' => ff_fills($pdo, $farmId), 'id' => (int)$pdo->lastInsertId()], 201);
+    }
+    ff_json(['fills' => ff_fills($pdo, $farmId)]);
+}
+
+if ($r === 'fills' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT id FROM pond_fills WHERE id = ? AND farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetchColumn()) ff_fail('التعبئة مش موجودة', 404);
+    $pdo->prepare('DELETE FROM pond_fills WHERE id = ?')->execute([$id]);
+    ff_json(['fills' => ff_fills($pdo, $farmId)]);
 }
 
 // القفلة المفتوحة بتتقفل بتاريخ جاهزية، أو بتتعدل، أو بتتشال. أي حقل مش مبعوت يفضل زي ما هو.
@@ -1191,7 +1224,7 @@ if ($r === 'dryings' && $id) {
         $pdo->prepare('UPDATE stocking_lots SET drying_id = NULL WHERE drying_id = ? AND farm_id = ?')->execute([$id, $farmId]);
         $pdo->prepare('DELETE FROM pond_dryings WHERE id = ? AND farm_id = ?')->execute([$id, $farmId]);
         $dry = ff_dryings($pdo, $farmId);
-        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds($dry), 'stockingLots' => ff_stocking_lots($pdo, $farmId)]);
+        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds_all($pdo, $farmId, $dry), 'stockingLots' => ff_stocking_lots($pdo, $farmId)]);
     }
     if ($method === 'POST' || $method === 'PUT') {
         $b = ff_body();
@@ -1211,7 +1244,7 @@ if ($r === 'dryings' && $id) {
                 $note !== '' ? $note : null,
                 array_key_exists('cost', $b) ? round((float)$b['cost'], 2) : (float)$row['cost'], $id, $farmId]);
         $dry = ff_dryings($pdo, $farmId);
-        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds($dry), 'stockingLots' => ff_stocking_lots($pdo, $farmId)]);
+        ff_json(['dryings' => $dry, 'emptyPonds' => ff_empty_ponds_all($pdo, $farmId, $dry), 'stockingLots' => ff_stocking_lots($pdo, $farmId)]);
     }
 }
 

@@ -1,7 +1,7 @@
 import { Card, SectionHead, Pill, EmptyState, showToast, openSheet, askConfirm, LoadState } from '../components/ui'
 import Icon from '../components/Icon'
 import { Num, money, Counted, NOUN, arDate, today, DateText } from '../lib/format'
-import { bootstrap, addDrying, updateDrying, deleteDrying } from '../lib/api'
+import { bootstrap, addDrying, updateDrying, deleteDrying, addFill, deleteFill } from '../lib/api'
 import { useData } from '../lib/useData'
 
 // التجفيف: الحوض بيفضل فاضي بين الحصاد والتسكينة اللي بعده. الفترة دي مش بتتحسب في أي دورة،
@@ -89,6 +89,41 @@ export default function Drying() {
     try { await deleteDrying(rec.id); showToast('اتمسح التجفيف'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
+  // تعبئة الحوض: مية وموتور ومصاريفها. بتتحصل قبل الدورة، وبتتحمل الدورة اللي بعدها.
+  const fillSheet = async () => {
+    const opts = ponds.map((p) => ({ value: String(p.id), label: p.name }))
+    const res = await openSheet({
+      title: 'تعبئة الحوض بالمياه',
+      description: 'المية اللي دخلت الحوض قبل الدورة. المصاريف دي بتتحمل على الدورة اللي بعدها.',
+      fields: [
+        { name: 'pond_id', label: 'الحوض', type: 'select', options: opts, required: true, defaultValue: String(ponds[0]?.id || '') },
+        { name: 'fill_date', label: 'يوم التعبئة', type: 'date', required: true, defaultValue: today() },
+        { name: 'source', label: 'المية منين', type: 'text', placeholder: 'ترعة، بئر، مياه حكومة' },
+        { name: 'hours', label: 'ساعات الموتور', type: 'number', hint: 'لو المية اترفعت بموتور' },
+        { name: 'm3', label: 'عدد الأمتار (اختياري)', type: 'number' },
+        { name: 'cost', label: 'اتصرف عليها (جنيه)', type: 'number', hint: 'سولار أو كهربا أو رسوم المية' },
+        { name: 'note', label: 'ملاحظة', placeholder: 'مش لازم' },
+      ],
+      submitLabel: 'احفظ',
+      onSubmit: async (v) => {
+        if (!v.fill_date) throw Object.assign(new Error('اكتب يوم التعبئة'), { fieldErrors: { fill_date: 'مطلوب' } })
+        await addFill({
+          pond_id: +v.pond_id, fill_date: v.fill_date, source: v.source || '',
+          hours: v.hours === '' ? null : +v.hours, m3: v.m3 === '' ? null : +v.m3,
+          cost: v.cost === '' ? 0 : +v.cost, note: v.note || '',
+        })
+        return v
+      },
+    })
+    if (res) { showToast('اتسجلت التعبئة'); await refresh() }
+  }
+
+  const removeFill = async (f) => {
+    const ok = await askConfirm(`هنمسح تعبئة ${f.pondName} يوم ${arDate(f.date)}.`, { danger: true, confirmLabel: 'امسح' })
+    if (!ok) return
+    try { await deleteFill(f.id); showToast('اتمسحت'); await refresh() } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
+  }
+
   return (
     <div className="fade-up">
       <div className="px-5 pt-3">
@@ -108,11 +143,13 @@ export default function Drying() {
                   <div className="min-w-0">
                     <p className="truncate text-[0.8333rem] font-extrabold">{e.pondName}</p>
                     <p className="text-[0.7778rem] font-semibold text-ink-3">
-                      قافل من <DateText>{arDate(e.since)}</DateText> · {e.ready ? 'جاهز ومستني التسكين' : 'لسه بيتجفف'}
+                      {e.neverStarted
+                        ? 'لسه ما اتعملتش فيه دورة'
+                        : <><>قافل من <DateText>{arDate(e.since)}</DateText> · {e.ready ? 'جاهز ومستني التسكين' : 'لسه بيتجفف'}</> </>}
                     </p>
                   </div>
                   <div className="ms-auto flex-none text-end">
-                    <p className="text-[1.1111rem] font-extrabold leading-5"><Num>{e.days}</Num></p>
+                    <p className="text-[1.1111rem] font-extrabold leading-5">{e.neverStarted ? '—' : <Num>{e.days}</Num>}</p>
                     <p className="text-[0.7778rem] font-semibold text-ink-3">يوم فاضي</p>
                   </div>
                 </div>
@@ -128,6 +165,41 @@ export default function Drying() {
           className="mt-2.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-deep text-[0.8333rem] font-extrabold text-white">
           <Icon name="plus" size={16} className="text-gold" /> سجّل تجفيف
         </button>
+      </div>
+
+      <SectionHead title="تعبئة الحوض" note={(d.fills || []).length ? <Counted n={d.fills.length} forms={NOUN.feedMove} /> : 'مفيش تعبئة مسجّلة'} />
+      <div className="px-5 pb-4">
+        <Card className="p-3.5">
+          {(d.fills || []).length ? (
+            <div className="grid gap-1.5">
+              {d.fills.map((f) => (
+                <div key={f.id} className="flex items-center gap-2 rounded-xl border border-line-2 px-2.5 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[0.8333rem] font-extrabold">{f.pondName}</p>
+                    <p className="text-[0.7778rem] font-semibold text-ink-3">
+                      <DateText>{arDate(f.date)}</DateText>
+                      {f.source ? ` · ${f.source}` : ''}
+                      {f.hours ? <> · <Num>{f.hours}</Num> ساعة موتور</> : null}
+                      {f.cost > 0 ? <> · <Num>{money(f.cost)}</Num> جنيه</> : null}
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => removeFill(f)} aria-label="امسح التعبئة"
+                    className="ms-auto grid h-9 w-9 flex-none place-items-center rounded-xl text-ink-3">
+                    <Icon name="x" size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[0.7778rem] font-semibold leading-6 text-ink-3">
+              المية اللي دخلت الحوض قبل ما تسكّن. سجّلها بمصاريفها، وبتتحمل على الدورة اللي بعدها.
+            </p>
+          )}
+          <button type="button" onClick={fillSheet}
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-deep text-[0.8333rem] font-extrabold text-white">
+            <Icon name="plus" size={16} /> سجّل تعبئة مية
+          </button>
+        </Card>
       </div>
 
       <SectionHead title="التجفيف المسجّل" note={dryings.length ? <Counted n={dryings.length} forms={NOUN.drying} /> : 'مفيش تجفيف مسجّل'} />

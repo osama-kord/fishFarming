@@ -875,6 +875,43 @@ function ff_empty_ponds(array $dryings): array {
     return $out;
 }
 
+// الحوض الفاضي: اللي عليه قفلة مفتوحة، واللي لسه ما بدأش دورة أصلاً.
+// الرسالة القديمة كانت بتقول «كل الأحواض شغالة» على حوض جديد ما اتعملش فيه دورة، وده كدب.
+function ff_empty_ponds_all(PDO $pdo, int $farmId, array $dryings): array {
+    $out = ff_empty_ponds($dryings);
+    $have = [];
+    foreach ($out as $e) $have[(int)$e['pondId']] = true;
+    $st = $pdo->prepare("SELECT p.id, p.name FROM ponds p WHERE p.farm_id = ? AND NOT EXISTS (SELECT 1 FROM cycles c WHERE c.pond_id = p.id AND c.status = 'running') ORDER BY p.id");
+    $st->execute([$farmId]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $p) {
+        $pid = (int)$p['id'];
+        if (isset($have[$pid])) continue;
+        $out[] = ['pondId' => $pid, 'pondName' => $p['name'], 'dryingId' => null, 'since' => '', 'days' => null, 'ready' => false, 'neverStarted' => true];
+    }
+    return $out;
+}
+
+// تعبئة الحوض: كل تعبئة بتاريخها ومصدرها وتكلفتها. بتتحمل الدورة اللي بعدها بالتاريخ.
+function ff_fills(PDO $pdo, int $farmId): array {
+    $st = $pdo->prepare('SELECT f.*, p.name AS pond_name FROM pond_fills f JOIN ponds p ON p.id = f.pond_id WHERE f.farm_id = ? ORDER BY f.fill_date DESC, f.id DESC LIMIT 200');
+    $st->execute([$farmId]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[] = [
+            'id' => (int)$r['id'],
+            'pondId' => (int)$r['pond_id'],
+            'pondName' => $r['pond_name'],
+            'date' => $r['fill_date'],
+            'source' => (string)$r['source'],
+            'm3' => $r['m3'] !== null ? (float)$r['m3'] : null,
+            'hours' => $r['hours'] !== null ? (float)$r['hours'] : null,
+            'cost' => round((float)$r['cost'], 2),
+            'note' => $r['note'],
+        ];
+    }
+    return $out;
+}
+
 // المزرعة كلها في بعضها: أرقام كل الدورات الشغالة بتتجمع في رقم واحد،
 // وسعر الكيلو يبقى تكلفة المزرعة ÷ اللي اتباع منها. الاختيار ده بيتحكم في اللي بيتعرض،
 // مش في اللي بيتحسب: كل دورة بتفضل مسجلة على حوضها، والحساب هو اللي بيتجمع.
@@ -916,6 +953,7 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed, ?array $running = null)
         'payables' => ff_dues($pdo, $farmId, 'payables'),
         // تجميع المزرعة: بيتحسب دايمًا، والعرض هو اللي بيتحكم فيه إعداد المزرعة
         'farmPool' => ff_farm_pool($pdo, $farmId),
+        'fills' => ff_fills($pdo, $farmId),
         'breakEven' => $closed ? ff_break_even($closed['totals'], ff_profit_target($pdo, $farmId)) : null,
         // التعادل على الدورة الشغالة كمان، قبل ما تبيع
         'breakEvenRunning' => $running ? ff_break_even_running($running['totals']) : null,
@@ -925,7 +963,7 @@ function ff_extra(PDO $pdo, int $farmId, ?array $closed, ?array $running = null)
         'water' => ff_water($pdo, $farmId),
         'waterTurns' => ff_water_turns($pdo, $farmId),
         'dryings' => $dryings,
-        'emptyPonds' => ff_empty_ponds($dryings),
+        'emptyPonds' => ff_empty_ponds_all($pdo, $farmId, $dryings),
         'gradePrices' => ff_grade_prices($pdo, $farmId),
         'brokers' => ff_brokers($pdo, $farmId),
         'buyers' => ff_buyers($pdo, $farmId),

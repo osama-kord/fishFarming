@@ -527,6 +527,21 @@ function ff_migrate(PDO $pdo, string $driver): void {
     // طريقة الحساب: كل حوض لوحده، أو المزرعة كلها في بعضها. الفلاح بيدير الاتنين،
     // والاختيار ده بيغيّر الأرقام اللي بتتعرض، فبيتخزن على المزرعة نفسها.
     try { $pdo->exec("ALTER TABLE farms ADD COLUMN accounting_mode VARCHAR(16) NOT NULL DEFAULT 'per_pond'"); } catch (Throwable $e) { /* موجود بالفعل */ }
+
+    // تعبئة الحوض: مية وموتور ومصاريفها. بتتحصل قبل الدورة، فبتتحمل الدورة اللي بعدها.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS pond_fills (
+        id $id,
+        farm_id INT NOT NULL,
+        pond_id INT NOT NULL,
+        fill_date VARCHAR(10) NOT NULL,
+        source VARCHAR(80) NOT NULL DEFAULT '',
+        m3 REAL,
+        hours REAL,
+        cost REAL NOT NULL DEFAULT 0,
+        note TEXT,
+        user_id INT,
+        created_at VARCHAR(32) NOT NULL
+    )");
     try { $pdo->exec('ALTER TABLE payments ADD COLUMN payable_id INT'); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN direction VARCHAR(4) NOT NULL DEFAULT 'in'"); } catch (Throwable $e) { /* موجود بالفعل */ }
     try { $pdo->exec('ALTER TABLE cycles ADD COLUMN partner_pct REAL'); } catch (Throwable $e) { /* موجود بالفعل */ }

@@ -95,6 +95,34 @@ function ff_feed_rates(PDO $pdo, int $farmId, string $until): array {
 // علف خرج من المخزن، سولار، وإيجار الأرض. من غيرهم الربح بيطلع أعلى من الحقيقة.
 // المشترك (المخزن والإيجار) بيتحسب بس لما يبقى فيه دورة واحدة بتغطي المدة،
 // عشان ما نوزّعش فلوسه على دورة غلط. السولار المربوط بحوض بيتحسب لحوضه دايماً.
+// مصاريف تجهيز الحوض اللي بتتحمل الدورة: بعد آخر دورة قفلت على الحوض، وقبل بداية الدورة دي.
+// بالتاريخ مش بالربط، عشان ما يحتاجش خطوة زيادة من الفلاح وقت التسكين.
+function ff_prep_cost(PDO $pdo, int $farmId, int $pondId, string $start): array {
+    $out = ['cost' => 0.0, 'parts' => []];
+    if ($start === '' || $pondId <= 0) return $out;
+    $p = $pdo->prepare("SELECT MAX(end_date) FROM cycles WHERE farm_id = ? AND pond_id = ? AND status = 'closed' AND end_date IS NOT NULL AND end_date <> '' AND end_date < ?");
+    $p->execute([$farmId, $pondId, $start]);
+    $after = (string)($p->fetchColumn() ?: '');
+    $take = function (string $table, string $dateCol, string $label) use ($pdo, $farmId, $pondId, $start, $after, &$out) {
+        $sql = "SELECT $dateCol AS d, cost FROM $table WHERE farm_id = ? AND pond_id = ? AND $dateCol <= ?"
+            . ($after !== '' ? " AND $dateCol > ?" : "");
+        $args = [$farmId, $pondId, $start];
+        if ($after !== '') $args[] = $after;
+        $st = $pdo->prepare($sql);
+        $st->execute($args);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $c = (float)$r['cost'];
+            if ($c <= 0) continue;
+            $out['cost'] += $c;
+            $out['parts'][] = $label . ' ' . $r['d'];
+        }
+    };
+    $take('pond_dryings', 'from_date', 'تجفيف');
+    $take('pond_fills', 'fill_date', 'تعبئة مية');
+    $out['cost'] = round($out['cost'], 2);
+    return $out;
+}
+
 function ff_cycle_extras(array $cycle): array {
     $pdo = ff_db();
     $farmId = (int)$cycle['farm_id'];
@@ -107,7 +135,11 @@ function ff_cycle_extras(array $cycle): array {
     $q->execute([$farmId, $end, $start]);
     $shared = (int)$q->fetchColumn() <= 1;
 
-    $out = ['feedKg' => 0.0, 'feedCost' => 0.0, 'diesel' => 0.0, 'rent' => 0.0, 'shared' => $shared];
+    // تجهيز الحوض قبل الدورة: التجفيف والجير وتعبئة المية بيحصلوا والحوض فاضي،
+    // وكانوا بيتكتبوا في مكان وما بيتحملوش على أي دورة. بيتحملوا الدورة اللي بعدهم.
+    $prep = ff_prep_cost($pdo, $farmId, $pondId, $start);
+    $out = ['feedKg' => 0.0, 'feedCost' => 0.0, 'diesel' => 0.0, 'rent' => 0.0, 'shared' => $shared,
+        'prep' => $prep['cost'], 'prepParts' => $prep['parts']];
 
     // علف المخزن: الكيلو اللي الأحواض أكلته في الدورة (حركات العلف اليومية) × تكلفة الكيلو من المشتريات
     $f = $pdo->prepare("SELECT COALESCE(NULLIF(feed_kind, ''), 'feed') AS fk, COALESCE(SUM(kg),0) AS kg
@@ -265,6 +297,12 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
         $cost += $rentCost;
         $byCat['إيجار'] = ($byCat['إيجار'] ?? 0) + $rentCost;
     }
+    // تجهيز الحوض (تجفيف وجير وتعبئة) بيتحمل على الدورة اللي بعدها
+    $prepCost = (float)($extras['prep'] ?? 0);
+    if ($prepCost > 0) {
+        $cost += $prepCost;
+        $byCat['تجهيز الحوض'] = ($byCat['تجهيز الحوض'] ?? 0) + $prepCost;
+    }
     $avgW = (float)($cycle['last_sample_weight_g'] ?? 0);
     $inPondCount = max(0, (int)$cycle['stocked_count'] - $died - $soldCount);
     // عدد اللي في الحوض أصلاً مستبعد منه المبيع، فما ينفعش نطرح وزن المبيع تاني.
@@ -351,6 +389,8 @@ function ff_totals(array $cycle, array $entries, array $extras = []): array {
             ? round(($feedBuyCost + $feedStoreCost) / ($feedStoreKg > 0 ? $feedStoreKg : $kgFeed) * 1000, 0) : null,
         // تفصيل التكلفة: الزريعة والعلف سطرين لوحدهم عشان الناقص يبان من نظرة
         'fryCost' => round($stockCost, 2),
+        'prepCost' => round((float)($extras['prep'] ?? 0), 2),
+        'prepParts' => $extras['prepParts'] ?? [],
         'feedCost' => round($feedCostAll, 2),
         'otherCost' => round(max(0, $cost - $stockCost - $feedCostAll), 2),
         'feedSharePct' => $cost > 0 ? (int)round($feedCostAll / $cost * 100) : null,

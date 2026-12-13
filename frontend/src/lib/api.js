@@ -180,6 +180,7 @@ function adapt(raw) {
     brokers: raw.brokers || [],
     buyers: raw.buyers || [],
     stockingLots: raw.stockingLots || [],
+    fills: raw.fills || [],
     waterRanges: raw.waterRanges || {},
     // كل الدورات سطر واحد لكل واحدة، عشان تتقارن تكلفة الكيلو جنب بعضها
     cycles: (raw.cycles || []).map((c) => ({
@@ -691,6 +692,16 @@ export async function deleteLot(id) {
 export async function updateLot(id, payload) {
   if (MOCK) { await wait(); return null }
   return call(`lots/${id}`, { method: 'PUT', body: payload })
+}
+
+export async function addFill(payload) {
+  if (MOCK) { await wait(); return null }
+  return call('fills', { method: 'POST', body: payload })
+}
+
+export async function deleteFill(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`fills/${id}`, { method: 'DELETE' })
 }
 
 export async function addDrying(payload) {
