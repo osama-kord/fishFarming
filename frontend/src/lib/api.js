@@ -448,6 +448,11 @@ export async function addFuel(payload) {
   return call('fuel', { method: 'POST', body: payload })
 }
 
+export async function deleteFuel(id) {
+  if (MOCK) { await wait(); return null }
+  return call(`fuel/${id}`, { method: 'DELETE' })
+}
+
 export async function addService(payload) {
   if (MOCK) { await wait(); return null }
   return call('services', { method: 'POST', body: payload })

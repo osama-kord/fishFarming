@@ -5,6 +5,16 @@ import { Num, money, one, count, Counted, NOUN, countedText, arDate, DateText, t
 import { getFeed, addFeedMove, updateFeedMove, deleteFeedMove } from '../lib/api'
 import AddButton from '../components/AddButton'
 
+// إجمالي فلوس النقلة من أي طريقة كتب بيها السعر: للشوال أو للطن.
+// الإجمالي هو اللي بيتحفظ، فالسعر يتحسب في مكان واحد بدل ما يتكرر في الحفظ والعرض.
+function moveTotal(v, kgAll) {
+  if (v.price_mode === 'ton') {
+    const perTon = Number(v.price_ton) || 0
+    return perTon > 0 && kgAll > 0 ? (perTon * kgAll) / 1000 : 0
+  }
+  return v.price ? Number(v.price) * Number(v.sacks) : 0
+}
+
 // مخزن العلف: علف مصنّع بالشوال، وسبلة بالعربية (نقلة). كل نوع ليه رصيده وسعره،
 // لأن السبلة أرخص بكتير ومتوسط واحد للاتنين بيخلي الرصيد يكذب على المزارع.
 export default function Feed() {
@@ -48,7 +58,9 @@ export default function Feed() {
         { name: 'sacks', label: 'عدد الشوالات', type: 'number', required: true, placeholder: 'مثال 40', defaultValue: m ? String(m.sacks ?? '') : '' },
         { name: 'sack_kg', label: 'وزن الشوال (كجم)', type: 'select', options: [{ value: '25', label: '25 كجم' }, { value: '12.5', label: '12.5 كجم' }, { value: 'custom', label: 'مقاس تاني' }], defaultValue: m ? (knownSize ? String(Number(m.sackKg)) : 'custom') : '25' },
         { name: 'sack_kg_custom', label: 'لو مقاس تاني، اكتب الوزن', type: 'number', placeholder: 'مثال 20', defaultValue: m && !knownSize ? String(m.sackKg ?? '') : '' },
-        { name: 'price', label: 'سعر الشوال (جنيه)', type: 'number', hint: 'اختياري، لو دافع', defaultValue: perSack === '' ? '' : String(perSack) },
+        { name: 'price_mode', label: 'السعر على إيه؟', type: 'select', options: [{ value: 'sack', label: 'سعر الشوال' }, { value: 'ton', label: 'سعر الطن' }], defaultValue: 'sack', hint: 'الطن أشهر في التعامل مع الموردين' },
+        { name: 'price', label: 'سعر الشوال (جنيه)', type: 'number', hint: 'اختياري، لو دافع', defaultValue: perSack === '' ? '' : String(perSack), showIf: (v) => v.price_mode !== 'ton' },
+        { name: 'price_ton', label: 'سعر الطن (جنيه)', type: 'number', hint: 'اختياري، لو دافع بالطن. الإجمالي وسعر الشوال بيتحسبوا لوحدهم', showIf: (v) => v.price_mode === 'ton' },
         { name: 'who', label: 'من عند مين (اختياري)', type: 'text', placeholder: 'اسم التاجر أو المورد', defaultValue: m && m.who ? m.who : '' },
         { name: 'credit', label: 'دفعت ولا عليها حساب؟', type: 'select', options: [{ value: 'no', label: 'دفعت' }, { value: 'yes', label: 'عليها حساب' }], defaultValue: m && m.credit ? 'yes' : 'no' },
         { name: 'date', label: 'التاريخ', type: 'date', defaultValue: m ? m.date : today(), hint: 'يوم / شهر / سنة' },
@@ -59,20 +71,22 @@ export default function Feed() {
         const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
         if (!w) return null
         const kg = Math.round(Number(v.sacks) * w * 100) / 100
-        const total = v.price ? Number(v.price) * Number(v.sacks) : 0
+        const total = moveTotal(v, kg)
         const totalTxt = total ? ` · الإجمالي ${money(total)} جنيه` : ''
         // سعر الكيلو بيتكتب جنب الإجمالي عشان الغلطة تبان قبل الحفظ مش بعده
         const perKg = total > 0 && kg > 0 ? ` · ${one(total / kg)} جنيه للكيلو` : ''
-        return `${v.sacks} شوال × ${w} كجم = ${kg} كجم${totalTxt}${perKg}`
+        const perSack = total > 0 && Number(v.sacks) > 0 ? ` · ${one(total / Number(v.sacks))} للشوال` : ''
+        return `${v.sacks} شوال × ${w} كجم = ${kg} كجم${totalTxt}${perSack}${perKg}`
       },
       onSubmit: async (v) => {
         const w = v.sack_kg === 'custom' ? Number(v.sack_kg_custom) : Number(v.sack_kg)
         // حماية: لو الرقم اللي في خانة سعر الشوال هو إجمالي النقلة، سعر الكيلو يطلع خرافي — بنوقف قبل ما يتسجل
         const kgAll = Number(v.sacks) * w
-        const totalAll = v.price ? Number(v.price) * Number(v.sacks) : 0
+        const totalAll = moveTotal(v, kgAll)
         if (kgAll > 0 && totalAll > 0 && totalAll / kgAll > 150) {
+          const field = v.price_mode === 'ton' ? 'price_ton' : 'price'
           throw Object.assign(new Error('السعر مش منطقي'), {
-            fieldErrors: { price: `الإجمالي ${money(totalAll)} جنيه على ${kgAll} كجم يعني ${one(totalAll / kgAll)} جنيه للكيلو. الخانة دي سعر الشوال الواحد، مش إجمالي النقلة.` },
+            fieldErrors: { [field]: `الإجمالي ${money(totalAll)} جنيه على ${kgAll} كجم يعني ${one(totalAll / kgAll)} جنيه للكيلو. راجع الخانة دي: هي سعر ${v.price_mode === 'ton' ? 'الطن' : 'الشوال الواحد'}، مش إجمالي النقلة.` },
           })
         }
         const payload = {
@@ -81,7 +95,8 @@ export default function Feed() {
           feed: v.feed || 'علف',
           sacks: Number(v.sacks),
           sack_kg: w,
-          price: v.price ? Math.round(Number(v.price) * Number(v.sacks) * 100) / 100 : 0,
+          // السيرفر بياخد إجمالي الفلوس، فوق أي طريقة كتب بيها السعر (شوال أو طن)
+          price: Math.round(moveTotal(v, kgAll) * 100) / 100,
           credit: v.credit === 'yes',
           who: v.who || '',
           date: v.date || today(),

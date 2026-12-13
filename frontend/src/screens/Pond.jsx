@@ -84,6 +84,25 @@ export default function Pond({ pondId, onTab }) {
     try { await deleteLot(l.id); showToast('اتمسحت التسكينة'); const fresh = await bootstrap({ force: true }); setD(fresh) } catch (e) { showToast(e?.message || 'مش قادر أمسح', 'error') }
   }
 
+  // سعر التسكينة: التسكين اللي اتسجل من غير سعر بيسيب تكلفة الدورة ناقصة،
+  // فالسعر بيتحدد هنا على نفس التسكينة، وحركة الإصبعية بتتظبط معاها.
+  const priceLot = async (l) => {
+    const r = await openSheet({
+      title: `سعر تسكينة ${l.species || 'الإصبعية'}`,
+      description: 'سعر الألف إصبعية زي ما هو في فاتورة المفرخ. التكلفة بتتحسب لوحدها.',
+      fields: [{ name: 'unit_price', label: 'السعر للألف (جنيه)', type: 'number', required: true, defaultValue: l.unitPrice ? String(l.unitPrice) : '' }],
+      submitLabel: 'احفظ السعر',
+      liveTotal: (v) => {
+        const n = Number(l.count) || 0
+        const p = Number(v.unit_price) || 0
+        if (!(p > 0) || !n) return ''
+        return `${n.toLocaleString('en-US')} إصبعية × ${p.toLocaleString('en-US')} جنيه للألف = ${money(Math.round((n / 1000) * p))} جنيه`
+      },
+      onSubmit: async (v) => { await updateLot(l.id, { unit_price: +v.unit_price }); return v },
+    })
+    if (r) { showToast('اتحفظ السعر'); const fresh = await bootstrap({ force: true }); setD(fresh) }
+  }
+
   const nameLot = async (l) => {
     const types = (d.fishTypes || []).map((t) => (typeof t === 'string' ? t : t.name)).filter(Boolean)
     const opts = (types.length ? types : ['بلطي', 'بوري', 'قراميط']).map((t) => ({ value: t, label: t }))
@@ -308,7 +327,7 @@ export default function Pond({ pondId, onTab }) {
                   <div className="rounded-xl border border-line-2 bg-paper-2/50 px-2.5 pb-2.5 pt-2">
                   <p className="mb-1.5 text-[0.7778rem] font-extrabold text-ink-3">إجمالي التسكين</p>
                   <div className="grid grid-cols-3 ff-grid3 gap-2">
-                    {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), lotAvg === null ? '' : 'جم'], ['تكلفة التسكين', money(lotCost), 'جنيه']].map(([l, v, u], i) => (
+                    {[['عدد الإصبعية', lotCount.toLocaleString('en-US'), 'سمكة'], ['وزن التسكين', lotAvg === null ? '—' : String(lotAvg), lotAvg === null ? '' : 'جم'], ['تكلفة التسكين', lotCost > 0 ? money(lotCost) : '—', lotCost > 0 ? 'جنيه' : '']].map(([l, v, u], i) => (
                       <div key={l} className={i ? 'border-s border-line-2 ps-2' : ''}>
                         <div className="text-[0.7778rem] font-semibold text-ink-3">{l}</div>
                         <div className="mt-0.5 text-[0.8333rem] font-extrabold"><Num>{v}</Num>{u ? <span className="text-[0.7em] font-semibold opacity-70"> {u}</span> : null}</div>
@@ -324,7 +343,9 @@ export default function Pond({ pondId, onTab }) {
                             <Num>{s.count.toLocaleString('en-US')}</Num> سمكة{s.avgG !== null ? <> · <Num>{s.avgG}</Num> جم</> : null}
                           </p>
                         </div>
-                        <span className="text-[0.7778rem] font-extrabold"><Num>{money(s.cost)}</Num> <span className="text-[0.8em] font-semibold opacity-70">جنيه</span></span>
+                        <span className="text-[0.7778rem] font-extrabold">
+                          {s.cost > 0 ? <><Num>{money(s.cost)}</Num> <span className="text-[0.8em] font-semibold opacity-70">جنيه</span></> : <span className="text-ink-3">من غير سعر</span>}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -359,12 +380,22 @@ export default function Pond({ pondId, onTab }) {
                           {l.nowAvgG !== null && l.nowAvgG !== undefined ? <> · دلوقتي <Num>{l.nowAvgG}</Num> جم</> : null}
                           {l.growthG !== null && l.growthG !== undefined ? <> · نمو <Num>{l.growthG}</Num> جم</> : null}
                         </p>
-                        <p className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
-                          إصبعية <Num>{money(l.cost)}</Num> جنيه
-                          {l.costPer1000 ? <> (<Num>{one(l.costPer1000)}</Num> للألف)</> : null}
-                          {l.runShare ? <> · نصيبه من تكاليف الحوض <Num>{money(l.runShare)}</Num> تقديري</> : null}
-                          {' '}· إجمالي <Num>{money(l.totalCost || l.cost)}</Num> جنيه
-                        </p>
+                        {l.cost > 0 ? (
+                          <p className="mt-0.5 text-[0.7778rem] font-semibold leading-5 text-ink-3">
+                            إصبعية <Num>{money(l.cost)}</Num> جنيه
+                            {l.costPer1000 ? <> (<Num>{one(l.costPer1000)}</Num> للألف)</> : null}
+                            {l.runShare ? <> · نصيبه من تكاليف الحوض <Num>{money(l.runShare)}</Num> تقديري</> : null}
+                            {' '}· إجمالي <Num>{money(l.totalCost || l.cost)}</Num> جنيه
+                          </p>
+                        ) : (
+                          <div className="mt-1 flex items-center justify-between gap-2 rounded-xl bg-clay-soft px-2.5 py-1.5">
+                            <p className="min-w-0 text-[0.7778rem] font-bold leading-5 text-clay">
+                              التسكينة دي من غير سعر، وتكلفة الدورة ناقصة بسببها
+                            </p>
+                            <button type="button" onClick={() => priceLot(l)}
+                              className="shrink-0 rounded-lg border border-clay px-2 py-1 text-[0.7778rem] font-extrabold text-clay">حدّد السعر</button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

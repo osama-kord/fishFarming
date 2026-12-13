@@ -14,6 +14,7 @@ import AddButton from './AddButton'
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
   { key: 'ponds', label: 'الأحواض', icon: 'pond' },
+  { key: 'quick', label: 'قيد', icon: 'plus' },
   { key: 'log', label: 'السجل', icon: 'log' },
   { key: 'money', label: 'الفلوس', icon: 'receipt' },
 ]
@@ -41,6 +42,7 @@ const GROUPS = [
   {
     title: 'الشغل اليومي',
     items: [
+      { key: 'quick', label: 'قيد سريع', icon: 'plus' },
       { key: 'log', label: 'السجل', icon: 'log' },
       { key: 'water', label: 'مناوبة المية', icon: 'drop' },
       { key: 'incidents', label: 'الكوارث والخساير', icon: 'alert' },

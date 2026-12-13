@@ -3,6 +3,7 @@ import AppShell from './components/AppShell'
 import Home from './screens/Home'
 import CycleClose from './screens/CycleClose'
 import Log from './screens/Log'
+import Quick from './screens/Quick'
 import Ponds from './screens/Ponds'
 import Machines from './screens/Machines'
 import Workers from './screens/Workers'
@@ -52,7 +53,7 @@ function ChallengeScreen({ onReload }) {
 
 const SCREENS = {
   lists: Lists,
-  home: Home, log: Log, close: CycleClose, ponds: Ponds,
+  home: Home, log: Log, quick: Quick, close: CycleClose, ponds: Ponds,
   machines: Machines, workers: Workers, incidents: Incidents, money: Money,
   dues: Obligations, farmexp: FarmExpenses, breakeven: BreakEven, riskmap: RiskMap, reports: Reports, partner: Partner, users: Users, settings: Settings, feed: Feed, papers: Papers,
   harvest: Harvest, cash: Cash, people: People, suppliers: Suppliers, water: Water, prices: Prices, dryings: Drying,

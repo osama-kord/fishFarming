@@ -926,7 +926,7 @@ if ($r === 'feed' && !$id) {
             $pid = (int)$pdo->lastInsertId();
             $pdo->prepare('UPDATE feed_moves SET payable_id = ?, supplier_id = ? WHERE id = ?')->execute([$pid, $sid, $moveId]);
         }
-        ff_json(['feed' => ff_feed($pdo, $farmId), 'suppliers' => (function () use ($pdo, $farmId) { ff_suppliers_sync($pdo, $farmId); return ff_suppliers($pdo, $farmId); })()], 201);
+        ff_json(['feed' => ff_feed($pdo, $farmId), 'move_id' => $moveId, 'suppliers' => (function () use ($pdo, $farmId) { ff_suppliers_sync($pdo, $farmId); return ff_suppliers($pdo, $farmId); })()], 201);
     }
     ff_json(ff_feed($pdo, $farmId));
 }
@@ -1337,7 +1337,7 @@ if ($r === 'lots' && !$id && $method === 'POST') {
     $pdo->prepare('INSERT INTO stocking_lots (farm_id, pond_id, cycle_id, species, fish_count, avg_g, unit_price, cost, supplier, lot_date, note, entry_id, created_at, user_id, drying_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$farmId, $pondId, $cycleId, $species, $count, $avgG, $perThousand, $cost, $supplier, $date, $b['note'] ?? null, $entryId, ff_now(), ff_uid(), $dryingId ?: null]);
     ff_cycle_stock_sync($pdo, $cycleId);
-    ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)], 201);
+    ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId), 'lot_id' => (int)$pdo->lastInsertId()], 201);
 }
 
 if ($r === 'lots' && $id && ($method === 'PUT' || $method === 'DELETE')) {
@@ -1357,6 +1357,21 @@ if ($r === 'lots' && $id && ($method === 'PUT' || $method === 'DELETE')) {
         if (!empty($lot['entry_id'])) {
             $pdo->prepare('UPDATE entries SET species = ?, category = ?, title = ? WHERE id = ?')
                 ->execute([$species !== '' ? $species : null, 'إصبعية', $species !== '' ? 'إصبعية ' . $species : 'إصبعية', (int)$lot['entry_id']]);
+        }
+        // السعر: التسكينة اللي اتسجلت من غير سعر بتسيب تكلفة الدورة ناقصة، فالسعر
+        // يتحدد بعدين على نفس التسكينة، وحركة الإصبعية المربوطة بيها تتظبط معاها،
+        // وإلا كان السعر هيتكتب في مكان والتكلفة تتقرأ من مكان تاني.
+        if (array_key_exists('unit_price', $b)) {
+            $perThousand = round((float)$b['unit_price'], 2);
+            if ($perThousand < 0) ff_fail('السعر لازم يكون صفر أو أكبر');
+            if ($perThousand > 10000) ff_fail('السعر مش منطقي: الخانة دي سعر الألف إصبعية، مش سعر السمكة.');
+            $cost = $perThousand > 0 ? round(((int)$lot['fish_count'] / 1000) * $perThousand, 2) : 0.0;
+            $pdo->prepare('UPDATE stocking_lots SET unit_price = ?, cost = ? WHERE id = ?')
+                ->execute([$perThousand > 0 ? $perThousand : null, $cost, $id]);
+            if (!empty($lot['entry_id'])) {
+                $pdo->prepare('UPDATE entries SET amount = ? WHERE id = ?')->execute([$cost, (int)$lot['entry_id']]);
+            }
+            ff_cycle_stock_sync($pdo, (int)$lot['cycle_id']);
         }
         ff_json(['stockingLots' => ff_stocking_lots($pdo, $farmId)]);
     }
@@ -1474,9 +1489,10 @@ if ($r === 'workers' && $id) {
                 $cycleId, 'expense', 'عمالة', 'مرتب ' . $w['name'], $amount, $id, $w['name'],
                 $b['note'] ?? null, (string)($b['entry_date'] ?? ff_today()), ff_now(),
             ]);
+        $entryId = (int)$pdo->lastInsertId();
         $st2 = $pdo->prepare('SELECT * FROM cycles WHERE id = ?');
         $st2->execute([$cycleId]);
-        ff_json(['workers' => ff_workers($pdo, $farmId), 'cycle' => ff_cycle_payload($st2->fetch(PDO::FETCH_ASSOC))], 201);
+        ff_json(['workers' => ff_workers($pdo, $farmId), 'entry_id' => $entryId, 'cycle' => ff_cycle_payload($st2->fetch(PDO::FETCH_ASSOC))], 201);
     }
     if ($method === 'DELETE') {
         // الحساب لازم يفضل مظبوط: عامل عليه دفعات بيتوقف مش بيتسحل
@@ -1583,7 +1599,18 @@ if ($r === 'fuel' && $method === 'POST') {
     if ($price > 50) ff_fail('السعر مش منطقي: ' . number_format($price) . ' جنيه للتر. الخانة دي سعر اللتر الواحد، مش إجمالي التعبئة.');
     $pdo->prepare('INSERT INTO fuel_logs (machine_id, liters, price_per_liter, amount, hours, entry_date, note, created_at) VALUES (?,?,?,?,?,?,?,?)')
         ->execute([$machineId, $liters, $price, $amount, (float)($b['hours'] ?? 0), (string)($b['entry_date'] ?? ff_today()), $b['note'] ?? null, ff_now()]);
-    ff_json(['machines' => ff_machines($pdo, ff_farm_id($pdo))], 201);
+    ff_json(['machines' => ff_machines($pdo, ff_farm_id($pdo)), 'fuel_id' => (int)$pdo->lastInsertId()], 201);
+}
+
+// تعبئة اتسجلت غلط: القيد السريع بيسجّل السطر على طول، فلازم يكون فيه طريق يترجع منه
+if ($r === 'fuel' && $id && $method === 'DELETE') {
+    ff_require_user();
+    $farmId = ff_farm_id($pdo);
+    $st = $pdo->prepare('SELECT f.id FROM fuel_logs f JOIN machines m ON m.id = f.machine_id WHERE f.id = ? AND m.farm_id = ?');
+    $st->execute([$id, $farmId]);
+    if (!$st->fetchColumn()) ff_fail('التعبئة مش موجودة', 404);
+    $pdo->prepare('DELETE FROM fuel_logs WHERE id = ?')->execute([$id]);
+    ff_json(['machines' => ff_machines($pdo, ff_farm_id($pdo))]);
 }
 
 if ($r === 'services' && $method === 'POST') {

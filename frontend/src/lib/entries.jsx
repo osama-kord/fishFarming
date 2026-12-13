@@ -346,7 +346,7 @@ export async function openLotSheet({ pondId, cycleId, fishTypes, dryings, onSave
       { name: 'species', label: 'نوع السمك', type: 'select', options: opts, defaultValue: opts[0]?.value || 'بلطي' },
       { name: 'fish_count', label: 'عدد الإصبعية', type: 'number', required: true },
       { name: 'avg_g', label: 'وزن الإصبعية (جرام للسمكة)', type: 'number', hint: 'الوزن وقت التسكين، بيدخل في حساب النمو' },
-      { name: 'unit_price', label: 'السعر للألف (جنيه)', type: 'number', hint: 'التكلفة بتتحسب لوحدها' },
+      { name: 'unit_price', label: 'السعر للألف (جنيه)', type: 'number', hint: 'من غيره تكلفة الدورة تفضل ناقصة' },
       { name: 'supplier', label: 'المفرخ (اختياري)', type: 'text' },
       { name: 'lot_date', label: 'التاريخ', type: 'date', defaultValue: today(), hint: 'يوم / شهر / سنة' },
       ...(dryings && dryings.length ? [{ name: 'drying_id', label: 'الحوض كان قافل قبله؟', type: 'select', options: dryOpts, defaultValue: '', hint: 'لو التسكينة بعد تجفيف، الدورة تبدأ من هنا' }] : []),
